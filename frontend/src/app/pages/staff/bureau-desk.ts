@@ -199,6 +199,16 @@ export class BureauDocDesk implements OnChanges {
     this.patch(row.version, { final: !row.final });
   }
 
+  /** เวอร์ชันล่าสุดที่เปิดในตัวแก้ไขได้ (สร้างในระบบหรือ AI ช่วยร่าง) */
+  protected get editableVersion(): number {
+    return [...this.docs].reverse().find((row) => row.source === 'created' || row.source === 'ai')?.version ?? 0;
+  }
+
+  protected openLatest(): void {
+    const version = this.editableVersion;
+    if (version) this.openEditor(version);
+  }
+
   protected openRow(row: DeskDoc): void {
     if (row.source === 'created' || row.source === 'ai') {
       this.openEditor(row.version);

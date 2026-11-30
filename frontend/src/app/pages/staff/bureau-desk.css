@@ -412,7 +412,8 @@ table:has(.col-no) {
   justify-content: center;
 }
 
-.draft-agenda-table td input[type='text'] {
+.draft-agenda-table td input[type='text'],
+.rsvp-table td input[type='text'] {
   width: 100%;
   min-width: 180px;
   height: 32px;
@@ -425,7 +426,8 @@ table:has(.col-no) {
   line-height: 21px;
 }
 
-.draft-agenda-table td input[type='text']:focus {
+.draft-agenda-table td input[type='text']:focus,
+.rsvp-table td input[type='text']:focus {
   outline: none;
   border-color: var(--color-primary, #0e2346);
   box-shadow: 0 0 0 2px var(--state-focus-ring, rgba(14, 35, 70, 0.16));
@@ -1535,4 +1537,32 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   outline: none;
   box-shadow: var(--state-focus-ring);
   border-radius: 4px;
+}
+
+.rsvp-table .rsvp-who {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  white-space: normal;
+}
+
+.rsvp-table .rsvp-who strong {
+  font-weight: 500;
+}
+
+.rsvp-table .rsvp-who input[type='text'] {
+  min-width: 0;
+}
+
+.rsvp-table .rsvp-proxy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rsvp-table .rsvp-at {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
 }

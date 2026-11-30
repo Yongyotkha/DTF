@@ -540,45 +540,31 @@
                 </section>
   
                 <section class="bz-card bz-card--pad">
-                  <h2 class="bz-h2">ผู้เข้าร่วมประชุม — มา {{ count(meeting, 'come') }} · ไม่มา {{ count(meeting, 'no') }} · ส่งผู้แทน {{ count(meeting, 'proxy') }} · รอตอบรับ {{ count(meeting, 'wait') }}</h2>
+                  <header class="bz-meet-head">
+                    <div>
+                      <h2 class="bz-h2">ผู้เข้าร่วมประชุม — มา {{ count(meeting, 'come') }} · ไม่มา {{ count(meeting, 'no') }} · ส่งผู้แทน {{ count(meeting, 'proxy') }} · รอตอบรับ {{ count(meeting, 'wait') }}</h2>
+                      <p class="bz-note bz-note--tight">บันทึกคำตอบ กำหนดรูปแบบการเข้าร่วม (ในห้องหรือผ่านสื่ออิเล็กทรอนิกส์) และระบุผู้แทนที่ขั้น “ติดตามการตอบรับ มา/ไม่มา”</p>
+                    </div>
+                    <app-button type="outline" [label]="meeting.state === 'prep' && !meeting.steps['rsvp'] ? 'บันทึกการตอบรับ' : 'เปิดดู'" (click)="openStepId(meeting, 'rsvp')" />
+                  </header>
                   <div class="bz-table">
                     <table>
                       <thead>
-                        <tr><th class="col-no">ที่</th><th>ตำแหน่ง</th><th>สถานะ</th><th>กดสถานะ</th></tr>
+                        <tr><th class="col-no">ที่</th><th>ตำแหน่ง / ชื่อ</th><th>สถานะ</th><th>เข้าร่วมแบบ</th><th>ตอบกลับทาง</th></tr>
                       </thead>
                       <tbody>
                         @for (row of meeting.invitees; track row.id; let i = $index) {
                           <tr>
                             <td class="col-no">{{ i + 1 }}</td>
-                            <td>{{ row.role }}</td>
+                            <td>{{ whoOf(row) }}</td>
                             <td><app-status-tag variant="soft" [tone]="row.rsvp === 'come' ? 'success' : row.rsvp === 'wait' ? 'neutral' : 'warning'" [label]="rsvpLabel(row.rsvp)" /></td>
-                            <td>
-                              @if (meeting.state === 'prep') {
-                                <span class="bz-rsvp">
-                                  <button type="button" [class.on]="row.rsvp === 'come'" (click)="setRsvp(row, 'come', meeting)">มา</button>
-                                  <button type="button" [class.on]="row.rsvp === 'no'" (click)="setRsvp(row, 'no', meeting)">ไม่มา</button>
-                                  <button type="button" [class.on]="row.rsvp === 'proxy'" (click)="setRsvp(row, 'proxy', meeting)">ส่งผู้แทน</button>
-                                  <button type="button" (click)="setRsvp(row, 'wait', meeting)">ล้าง</button>
-                                </span>
-                              } @else {
-                                <small>{{ row.by || '—' }}</small>
-                              }
-                            </td>
+                            <td>{{ row.rsvp === 'come' || row.rsvp === 'proxy' ? modeLabelOf(row) : '—' }}</td>
+                            <td>{{ row.rsvp !== 'wait' && row.replyVia ? replyLabelOf(row.replyVia) : '—' }}</td>
                           </tr>
                         }
                       </tbody>
                     </table>
                   </div>
-                  @if (meeting.state === 'prep') {
-                    <div class="bz-form">
-                      <label class="board-filter bz-wide">
-                        <span>เพิ่มผู้เข้าร่วมที่ไม่เคยมีชื่อในระบบ</span>
-                        <input class="bz-input" aria-label="ตำแหน่งหรือชื่อผู้เข้าร่วม" placeholder="ตำแหน่งหรือชื่อ" [value]="inviteRole" (input)="inviteRole = $any($event.target).value" />
-                      </label>
-                      <app-button type="outline" label="เพิ่มชื่อ" [state]="inviteRole.trim() ? 'default' : 'disabled'" (click)="addInvitee(meeting)" />
-                      <app-button type="secondary" label="ตั้งผู้รอตอบรับเป็นมาทั้งหมด" (click)="allCome(meeting)" />
-                    </div>
-                  }
                 </section>
                 <ng-container [ngTemplateOutlet]="refTpl" />
                 </div>

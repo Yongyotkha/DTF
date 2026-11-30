@@ -14,7 +14,7 @@ import { StepDocDef, STEP_DOCS } from './bureau-draft';
 import { downloadDeskDoc, viewDeskDoc } from './bureau-files';
 import {
   AgendaItem, DeskDoc, getUploaded, putUploaded, TECH_SECTORS, techRoles, BODY_LABEL, BodyId, BureauStore, CommentRow, DESK_TODAY, FilingRow, GROUPS, GazetteRow, Invitee, ItemFile, KIT_ROOT, Meeting,
-  POST_STEPS, PREP_STEPS, STEP_AFTER, VISIT_STEPS, GZ_NOTICE, Rsvp, SAMPLE_ROOT, StepDef, VisitRow, daysFromToday, monthKey, planMonths, shortDate, validDate, MONTHS_TH, PLAN_YEARS, monthLabelOf,
+  POST_STEPS, PREP_STEPS, STEP_AFTER, VISIT_STEPS, GZ_NOTICE, MODE_LABEL, REPLY_LABEL, ReplyVia, Rsvp, SAMPLE_ROOT, StepDef, VisitRow, daysFromToday, modeOf, monthKey, planMonths, shortDate, validDate, whoOf, MONTHS_TH, PLAN_YEARS, monthLabelOf,
 } from './bureau-store';
 
 export type BureauView = 'home' | 'inbox' | 'plan' | 'meeting' | 'minutes' | 'finance' | 'gazette' | 'filing';
@@ -117,7 +117,6 @@ export class BureauPage implements OnInit {
   protected formError = '';
   protected toast = '';
 
-  protected inviteRole = '';
   protected openComment = '';
 
   ngOnInit(): void {
@@ -915,24 +914,14 @@ export class BureauPage implements OnInit {
     return RSVP_LABEL[value];
   }
 
-  protected setRsvp(row: Invitee, value: Rsvp, meeting: Meeting): void {
-    row.rsvp = value;
-    row.by = value === 'wait' ? '' : 'กลุ่ม บท. กดสถานะ';
-    if (value === 'wait' && meeting.steps['rsvp']) this.store.undoStep(meeting, 'rsvp');
-    this.store.save();
+  protected readonly whoOf = whoOf;
+
+  protected modeLabelOf(row: Invitee): string {
+    return MODE_LABEL[modeOf(row)];
   }
 
-  protected allCome(meeting: Meeting): void {
-    meeting.invitees.forEach((row) => { if (row.rsvp === 'wait') { row.rsvp = 'come'; row.by = 'กลุ่ม บท. กดสถานะ'; } });
-    this.store.save();
-  }
-
-  protected addInvitee(meeting: Meeting): void {
-    const role = this.inviteRole.trim();
-    if (!role) return;
-    meeting.invitees = [...meeting.invitees, { id: `x${Date.now()}`, role, rsvp: 'wait', by: '' }];
-    this.inviteRole = '';
-    this.store.save();
+  protected replyLabelOf(value: ReplyVia): string {
+    return REPLY_LABEL[value];
   }
 
   protected count(meeting: Meeting, value: Rsvp): number {

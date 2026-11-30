@@ -1,4 +1,4 @@
-import { AgendaItem, CommentRow, DESK_TODAY, GZ_NOTICE, GazetteRow, Invitee, KIT_ROOT, Meeting, MeetingWork, SAMPLE_ROOT, SeatLayout, VisitRow, attendeesOf, daysFromToday, shortDate } from './bureau-store';
+import { AgendaItem, CommentRow, DESK_TODAY, GZ_NOTICE, GazetteRow, Invitee, KIT_ROOT, Meeting, MeetingWork, SAMPLE_ROOT, SeatLayout, VisitRow, attendeesOf, daysFromToday, modeOf, shortDate, whoOf } from './bureau-store';
 
 /**
  * ตัวช่วยร่างเอกสารของ บท.
@@ -317,11 +317,11 @@ function rank(role: string, index: number): number {
 
 /** ผู้ที่ต้องมีที่นั่งในห้อง (ไม่รวมผู้ที่แจ้งไม่มา และผู้ที่เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์) */
 export function seatAttendees(invitees: Invitee[]): Invitee[] {
-  return invitees.filter((row) => row.rsvp !== 'no' && !isElectronic(`${row.role} ${row.by}`));
+  return invitees.filter((row) => row.rsvp !== 'no' && modeOf(row) === 'onsite');
 }
 
 export function onlineAttendees(invitees: Invitee[]): Invitee[] {
-  return invitees.filter((row) => row.rsvp !== 'no' && isElectronic(`${row.role} ${row.by}`));
+  return invitees.filter((row) => row.rsvp !== 'no' && modeOf(row) === 'online');
 }
 
 export async function aiSeat(invitees: Invitee[]): Promise<{ order: string[]; notes: string[] }> {
@@ -369,8 +369,8 @@ function seatBlock(ctx: DocCtx, final: boolean): string {
     p(`รูปแบบโต๊ะ: ${esc(SEAT_LAYOUTS.find((entry) => entry.id === layout)?.label ?? '')}`, 'text-align:center'),
     p(seatSvg(layout, rows.length), 'text-align:center'),
     blank(),
-    table(['ที่นั่ง', 'ตำแหน่ง', 'สถานะ', 'ลงชื่อ'], rows.map((row, index) => [String(index + 1), row.role, row.rsvp === 'proxy' ? 'ส่งผู้แทน' : row.rsvp === 'come' ? 'มา' : 'รอตอบรับ', ''])),
-    online.length ? [blank(), bold('ผู้เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์ (ไม่จัดที่นั่ง)'), ...online.map((row, index) => line(`${index + 1}. ${row.role}`))].join('') : '',
+    table(['ที่นั่ง', 'ตำแหน่ง', 'สถานะ', 'ลงชื่อ'], rows.map((row, index) => [String(index + 1), whoOf(row), row.rsvp === 'proxy' ? 'ส่งผู้แทน' : row.rsvp === 'come' ? 'มา' : 'รอตอบรับ', ''])),
+    online.length ? [blank(), bold('ผู้เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์ (ไม่จัดที่นั่ง)'), ...online.map((row, index) => line(`${index + 1}. ${whoOf(row)}`))].join('') : '',
   ].join('');
 }
 
@@ -439,7 +439,7 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
         memo(`ขอใช้ห้องประชุมและขอจัดเตรียมอาหารว่างสำหรับการประชุม${name}`, 'ผู้อำนวยการสำนักบริหารกลาง (ผ่านผู้อำนวยการกองปกป้องและตอบโต้ทางการค้า)'),
         para(`กลุ่ม บท. ขอใช้ ${where(meeting)} สำหรับการประชุม${name} ใน${when(meeting)} มีผู้เข้าร่วมประชุมประมาณ ${guests} คน`),
         para(work.snack ? `และขอจัดเตรียมอาหารว่างและเครื่องดื่มสำหรับผู้เข้าร่วมประชุม จำนวน ${guests} ชุด` : 'ไม่ขอจัดเตรียมอาหารว่างและเครื่องดื่ม'),
-        para(isElectronic(meeting.place) ? 'การประชุมมีผู้เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์ จึงขอให้ตรวจสอบระบบภาพและเสียงก่อนวันประชุม' : 'ขอให้จัดเตรียมไมโครโฟน เครื่องฉายภาพ และป้ายชื่อตามผังที่นั่งก่อนเวลาประชุมอย่างน้อย 30 นาที'),
+        para(isElectronic(meeting.place) || onlineAttendees(meeting.invitees).length ? 'การประชุมมีผู้เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์ จึงขอให้ตรวจสอบระบบภาพและเสียงก่อนวันประชุม' : 'ขอให้จัดเตรียมไมโครโฟน เครื่องฉายภาพ และป้ายชื่อตามผังที่นั่งก่อนเวลาประชุมอย่างน้อย 30 นาที'),
         para('จึงเรียนมาเพื่อโปรดพิจารณาอนุเคราะห์'),
         sign(meeting.signer),
       ].join('');
@@ -447,7 +447,7 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
       return [
         letter(`เชิญประชุม${name}`, 'ท่านกรรมการและผู้เกี่ยวข้อง (ตามรายชื่อแนบท้าย)', '1. ระเบียบวาระการประชุม  2. เอกสารประกอบการประชุม'),
         para(`ด้วยกรมการค้าต่างประเทศ กำหนดจัดการประชุม${name} ใน${when(meeting)} ณ ${where(meeting)} โดยมี${meeting.chair}เป็นประธาน เพื่อพิจารณาเรื่องสำคัญ ${items.length} เรื่อง รายละเอียดปรากฏตามระเบียบวาระที่แนบ`),
-        para(isElectronic(meeting.place) ? 'ผู้ที่ประสงค์เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์ โปรดแจ้งอีเมลเพื่อรับลิงก์เข้าประชุม' : 'โปรดมาถึงสถานที่ประชุมก่อนเวลาอย่างน้อย 15 นาที เพื่อลงทะเบียน'),
+        para(isElectronic(meeting.place) || onlineAttendees(meeting.invitees).length ? 'ผู้ที่ประสงค์เข้าร่วมผ่านสื่ออิเล็กทรอนิกส์ โปรดแจ้งอีเมลเพื่อรับลิงก์เข้าประชุม' : 'โปรดมาถึงสถานที่ประชุมก่อนเวลาอย่างน้อย 15 นาที เพื่อลงทะเบียน'),
         para('หากไม่สามารถเข้าร่วมได้ โปรดแจ้งตอบรับหรือส่งผู้แทนมายังกลุ่ม บท. ก่อนวันประชุมอย่างน้อย 3 วันทำการ'),
         para('จึงเรียนมาเพื่อโปรดเข้าร่วมประชุมตามวันและเวลาดังกล่าว'),
         p('ขอแสดงความนับถือ', 'padding-left:50%;text-align:center'),
@@ -508,7 +508,7 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
         memo(`ขออนุมัติเบิกจ่ายเบี้ยประชุม${name}`, 'อธิบดีกรมการค้าต่างประเทศ (ผ่านผู้อำนวยการกองปกป้องและตอบโต้ทางการค้า)'),
         para(`ตามที่กรมฯ กำหนดจัดการประชุม${name} ใน${when(meeting)} กลุ่ม บท. ขออนุมัติเบิกจ่ายเบี้ยประชุมให้กรรมการและผู้เข้าร่วมประชุมที่มีสิทธิ์ จำนวน ${list.length} คน`),
         para(rate > 0 ? `อัตราคนละ ${money(rate)} บาท เป็นเงินรวมทั้งสิ้น ${money(rate * list.length)} บาท` : 'อัตราคนละ ........ บาท เป็นเงินรวมทั้งสิ้น ........ บาท (ระบุอัตราตามระเบียบ)'),
-        table(['ที่', 'ตำแหน่ง', 'จำนวนเงิน (บาท)'], list.map((row, index) => [String(index + 1), row.role, rate > 0 ? money(rate) : ''])),
+        table(['ที่', 'ตำแหน่ง', 'จำนวนเงิน (บาท)'], list.map((row, index) => [String(index + 1), whoOf(row), rate > 0 ? money(rate) : ''])),
         para('จำนวนผู้มีสิทธิ์เบิกจะปรับตามรายชื่อผู้เข้าร่วมประชุมจริง ก่อนส่งเบิกหลังประชุม'),
         para('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ'),
         sign(meeting.signer),
@@ -549,9 +549,9 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
         p(esc(`${when(meeting)} ณ ${where(meeting)}`), 'text-align:center'),
         blank(),
         bold('ผู้มาประชุม'),
-        ...inRoom.map((row, index) => line(`${index + 1}. ${row.role}${row.rsvp === 'proxy' ? ' (ผู้แทน)' : ''}`)),
+        ...inRoom.map((row, index) => line(`${index + 1}. ${whoOf(row)}`)),
         online.length ? bold('ผู้เข้าร่วมประชุมผ่านสื่ออิเล็กทรอนิกส์') : '',
-        ...online.map((row, index) => line(`${index + 1}. ${row.role}`)),
+        ...online.map((row, index) => line(`${index + 1}. ${whoOf(row)}`)),
         bold('ผู้ไม่มาประชุม'),
         ...(absent.length ? absent.map((row, index) => line(`${index + 1}. ${row.role}${row.by ? ` (${row.by})` : ''}`)) : [line('- ไม่มี')]),
         bold('ผู้เข้าร่วมประชุม'),
@@ -594,7 +594,7 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
         sign(meeting.signer),
         blank(),
         bold('รายชื่อกรรมการผู้รับรายงาน'),
-        ...attended.map((row, index) => line(`${index + 1}. ${row.role}`)),
+        ...attended.map((row, index) => line(`${index + 1}. ${whoOf(row)}`)),
       ].join('');
     }
     case 'fixlist':
@@ -620,7 +620,7 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
       return [
         memo(`ขอเบิกค่าอาหารว่างและเครื่องดื่ม การประชุม${name}`, 'อธิบดีกรมการค้าต่างประเทศ (ผ่านผู้อำนวยการกองปกป้องและตอบโต้ทางการค้า)'),
         para(`ตามที่กรมฯ ได้จัดการประชุม${name} เมื่อ${when(meeting)} มีผู้เข้าร่วมประชุมจริง ${attended.length} คน ขอเบิกค่าอาหารว่างและเครื่องดื่ม${rate > 0 ? ` อัตราคนละ ${money(rate)} บาท เป็นเงิน ${money(rate * attended.length)} บาท` : ' (ระบุอัตราตามระเบียบ)'}`),
-        table(['ที่', 'ผู้เข้าร่วมประชุม', 'ลายมือชื่อ'], attended.map((row, index) => [String(index + 1), row.role, ''])),
+        table(['ที่', 'ผู้เข้าร่วมประชุม', 'ลายมือชื่อ'], attended.map((row, index) => [String(index + 1), whoOf(row), ''])),
         para('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ'),
         sign(meeting.signer),
       ].join('');
@@ -632,7 +632,7 @@ export function meetingDocHtml(key: string, ctx: DocCtx): string {
         memo(`ขอเบิกเงินเบี้ยประชุม${name}`, 'อธิบดีกรมการค้าต่างประเทศ (ผ่านผู้อำนวยการกองปกป้องและตอบโต้ทางการค้า)'),
         para(`ตามที่ได้รับอนุมัติให้เบิกจ่ายเบี้ยประชุม${name} แล้วนั้น การประชุมจัดขึ้นเมื่อ${when(meeting)} มีผู้มีสิทธิ์รับเบี้ยประชุมที่เข้าร่วมประชุมจริง ${list.length} คน`),
         para(rate > 0 ? `อัตราคนละ ${money(rate)} บาท เป็นเงินรวมทั้งสิ้น ${money(rate * list.length)} บาท` : 'อัตราคนละ ........ บาท (ระบุตามที่ได้รับอนุมัติ)'),
-        table(['ที่', 'ตำแหน่ง', 'จำนวนเงิน (บาท)', 'ลายมือชื่อผู้รับเงิน'], list.map((row, index) => [String(index + 1), row.role, rate > 0 ? money(rate) : '', ''])),
+        table(['ที่', 'ตำแหน่ง', 'จำนวนเงิน (บาท)', 'ลายมือชื่อผู้รับเงิน'], list.map((row, index) => [String(index + 1), whoOf(row), rate > 0 ? money(rate) : '', ''])),
         para('จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติเบิกจ่าย'),
         sign(meeting.signer),
       ].join('');

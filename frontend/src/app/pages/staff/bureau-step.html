@@ -99,6 +99,25 @@
                           }
                         </div>
                         <ng-container *ngTemplateOutlet="itemTable" />
+                        @if (carriedPrev.length) {
+                          <h3>วาระที่ 2 รับรองรายงาน{{ prevName }}</h3>
+                          <p class="link-detail">ความเห็นที่ลงวาระรับรองจากงานหลังประชุมครั้งก่อน ข้อความเดิมและข้อความหลังแก้ไปอยู่ในระเบียบวาระที่ AI ช่วยร่าง</p>
+                          @for (row of carriedPrev; track row.id) {
+                            <article class="bz-comment">
+                              <header>
+                                <div>
+                                  <b>{{ row.by }}</b>
+                                  <small>{{ row.ref }} · {{ row.group }}</small>
+                                </div>
+                                <app-status-tag variant="soft" tone="success" label="ลงวาระที่ 2 แล้ว" />
+                              </header>
+                              <div class="bz-diff">
+                                <div><small>ข้อความเดิม</small><span>{{ row.before }}</span></div>
+                                <div><small>ข้อความหลังแก้</small><span>{{ row.after }}</span></div>
+                              </div>
+                            </article>
+                          }
+                        }
                       </section>
                     }
                     @case ('chair') {
@@ -276,7 +295,7 @@
                               @for (row of m.invitees; track row.id) {
                                 <tr>
                                   <td class="col-no"><input type="checkbox" [disabled]="locked" [attr.aria-label]="'มีสิทธิ์เบิก ' + row.role" [checked]="paid(row)" (change)="togglePay(row)" /></td>
-                                  <td>{{ row.role }}</td>
+                                  <td>{{ who(row) }}</td>
                                 </tr>
                               }
                             </tbody>
@@ -288,8 +307,8 @@
                       <section class="notice-block" aria-label="การตอบรับ">
                         <div class="notice-files-head">
                           <div>
-                            <h3>การตอบรับ — มา {{ count('come') }} · ไม่มา {{ count('no') }} · ส่งผู้แทน {{ count('proxy') }} · รอตอบรับ {{ count('wait') }}</h3>
-                            <p class="link-detail">ช่วงใกล้วันประชุม บท. กดสถานะรายคน ถ้าไม่เคยมีชื่อในระบบ เพิ่มชื่อเองได้</p>
+                            <h3>การตอบรับ — มา {{ count('come') }} · ไม่มา {{ count('no') }} · ส่งผู้แทน {{ count('proxy') }} · รอตอบรับ {{ count('wait') }} · ผ่านสื่ออิเล็กทรอนิกส์ {{ online.length }}</h3>
+                            <p class="link-detail">ช่วงใกล้วันประชุม บท. บันทึกคำตอบรายคน กำหนดว่าเข้าร่วมในห้องหรือผ่านสื่ออิเล็กทรอนิกส์ ถ้าส่งผู้แทนให้ระบุชื่อผู้แทน ถ้าไม่เคยมีชื่อในระบบ เพิ่มชื่อเองได้</p>
                           </div>
                           @if (!locked) {
                             <div class="doc-tools">
@@ -300,9 +319,13 @@
                         <ng-container *ngTemplateOutlet="rsvpTable" />
                         @if (!locked) {
                           <div class="bz-form">
-                            <label class="board-filter bz-wide">
-                              <span>เพิ่มผู้เข้าร่วมที่ไม่เคยมีชื่อในระบบ</span>
-                              <input class="bz-input" aria-label="ตำแหน่งหรือชื่อผู้เข้าร่วม" placeholder="ตำแหน่งหรือชื่อ" [value]="inviteRole" (input)="inviteRole = $any($event.target).value" />
+                            <label class="board-filter">
+                              <span>เพิ่มผู้เข้าร่วมที่ไม่เคยมีชื่อในระบบ · ตำแหน่ง</span>
+                              <input class="bz-input" aria-label="ตำแหน่งผู้เข้าร่วม" placeholder="ตำแหน่ง" [value]="inviteRole" (input)="inviteRole = $any($event.target).value" />
+                            </label>
+                            <label class="board-filter">
+                              <span>ชื่อ-สกุล (ถ้ามี)</span>
+                              <input class="bz-input" aria-label="ชื่อผู้เข้าร่วม" placeholder="ชื่อ-สกุล" [value]="inviteName" (input)="inviteName = $any($event.target).value" />
                             </label>
                             <app-button type="outline" label="เพิ่มชื่อ" [state]="inviteRole.trim() ? 'default' : 'disabled'" (click)="addInvitee()" />
                           </div>
@@ -355,11 +378,52 @@
                       </section>
                     }
                     @case ('circulate') {
-                      <section class="notice-block" aria-label="กำหนดส่งความเห็น">
-                        <h3>ส่งรายงานให้กรรมการรับรอง<span class="req">*</span></h3>
+                      <section class="notice-block" aria-label="ส่งรายงานให้กรรมการรับรอง">
+                        <div class="notice-files-head">
+                          <div>
+                            <h3>ส่งรายงานให้กรรมการรับรอง ({{ certifyRows.length }} ราย)<span class="req">*</span></h3>
+                            <p class="link-detail">ส่งทั้งอีเมลและฉบับจริง (e-Office) เมื่อบันทึกว่าเสร็จ ระบบบันทึกว่าส่งถึงทุกรายตามช่องทางที่เลือก</p>
+                          </div>
+                          @if (!locked) {
+                            <label class="wk__inline step-inline">
+                              <span>ตั้งช่องทางทั้งหมด</span>
+                              <select class="bz-select" aria-label="ตั้งช่องทางส่งรายงานทั้งหมด" (change)="setAllCert($any($event.target).value)">
+                                @for (channel of channels; track channel.id) {
+                                  <option [value]="channel.id">{{ channel.label }}</option>
+                                }
+                              </select>
+                            </label>
+                          }
+                        </div>
                         <div class="bz-grid wk">
                           <app-input-field class="block bz-field" kind="text" label="ให้แจ้งแก้ไขภายใน (วันทำการ)" [required]="true" [editable]="!locked" [digitsOnly]="true" [maxLength]="1" helper="3–7 วันทำการ" [value]="work.replyDays ?? ''" (valueChange)="setWork('replyDays', $event)" />
-                          <p class="bz-note wk__sum">ส่งทั้งอีเมลและฉบับจริงถึงกรรมการ {{ attendees.length }} ท่าน</p>
+                        </div>
+                        <div class="table-wrap consult-table">
+                          <table>
+                            <thead><tr><th class="col-no">ลำดับ</th><th>กรรมการ</th><th class="col-fit">ช่องทางส่ง</th><th class="col-fit">สถานะ</th></tr></thead>
+                            <tbody>
+                              @for (row of certifyRows; track row.id; let i = $index) {
+                                <tr>
+                                  <td class="col-no">{{ i + 1 }}</td>
+                                  <td>{{ who(row) }}</td>
+                                  <td class="col-fit">
+                                    @if (row.certAt || locked) {
+                                      {{ channelLabel(certChannelOf(row)) }}
+                                    } @else {
+                                      <select class="bz-select" [attr.aria-label]="'ช่องทางส่งรายงานถึง ' + row.role" (change)="setCert(row, $any($event.target).value)">
+                                        @for (channel of channels; track channel.id) {
+                                          <option [value]="channel.id" [selected]="certChannelOf(row) === channel.id">{{ channel.label }}</option>
+                                        }
+                                      </select>
+                                    }
+                                  </td>
+                                  <td class="col-fit"><app-status-tag variant="soft" [tone]="row.certAt ? 'success' : 'neutral'" [label]="row.certAt ? 'ส่งแล้ว ' + shortDate(row.certAt) : 'ยังไม่ส่ง'" /></td>
+                                </tr>
+                              } @empty {
+                                <tr><td colspan="4" class="notice-files__empty">ยังไม่มีรายชื่อกรรมการ</td></tr>
+                              }
+                            </tbody>
+                          </table>
                         </div>
                       </section>
                     }
@@ -421,13 +485,26 @@
                         </div>
                         <div class="table-wrap consult-table">
                           <table>
-                            <thead><tr><th class="col-no">มาจริง</th><th>ตำแหน่ง</th><th class="col-fit">ตอบรับ</th></tr></thead>
+                            <thead><tr><th class="col-no">มาจริง</th><th>ตำแหน่ง / ผู้แทน</th><th class="col-fit">ตอบรับ</th><th class="col-fit">เข้าร่วมแบบ</th></tr></thead>
                             <tbody>
                               @for (row of invitees; track row.id) {
                                 <tr>
                                   <td class="col-no"><input type="checkbox" [disabled]="locked || !confirmed(row)" [attr.aria-label]="'มาจริง ' + row.role" [checked]="present(row)" (change)="togglePresent(row)" /></td>
-                                  <td>{{ row.role }}</td>
+                                  <td>{{ who(row) }}</td>
                                   <td class="col-fit"><app-status-tag variant="soft" [tone]="rsvpTone(row.rsvp)" [label]="rsvpLabel(row.rsvp)" /></td>
+                                  <td class="col-fit">
+                                    @if (present(row) && !locked) {
+                                      <select class="bz-select" [attr.aria-label]="'เข้าร่วมจริงแบบ ' + row.role" (change)="setMode(row, $any($event.target).value)">
+                                        @for (mode of modes; track mode.id) {
+                                          <option [value]="mode.id" [selected]="modeOf(row) === mode.id">{{ mode.label }}</option>
+                                        }
+                                      </select>
+                                    } @else if (present(row)) {
+                                      {{ modeLabel(row) }}
+                                    } @else {
+                                      —
+                                    }
+                                  </td>
                                 </tr>
                               }
                             </tbody>
@@ -446,7 +523,7 @@
                               @for (row of claimRows; track row.id; let i = $index) {
                                 <tr>
                                   <td class="col-no">{{ i + 1 }}</td>
-                                  <td>{{ row.role }}</td>
+                                  <td>{{ who(row) }}</td>
                                   <td class="col-fit">{{ money(rate) }}</td>
                                 </tr>
                               } @empty {
@@ -643,15 +720,70 @@
 </ng-template>
 
 <ng-template #rsvpTable>
-  <div class="table-wrap consult-table">
+  <div class="table-wrap consult-table rsvp-table">
     <table>
-      <thead><tr><th class="col-no">ลำดับ</th><th>ตำแหน่ง</th><th class="col-fit">สถานะ</th><th class="col-fit">กดสถานะ</th></tr></thead>
+      <thead><tr><th class="col-no">ลำดับ</th><th>ตำแหน่ง / ชื่อ</th><th class="col-fit">ตอบรับ</th><th class="col-fit">เข้าร่วมแบบ</th><th class="col-fit">ตอบกลับทาง</th><th class="col-fit">บันทึกคำตอบ</th></tr></thead>
       <tbody>
         @for (row of invitees; track row.id; let i = $index) {
           <tr>
             <td class="col-no">{{ i + 1 }}</td>
-            <td>{{ row.role }}</td>
-            <td class="col-fit"><app-status-tag variant="soft" [tone]="rsvpTone(row.rsvp)" [label]="rsvpLabel(row.rsvp)" /></td>
+            <td>
+              <div class="rsvp-who">
+              <strong>{{ row.role }}</strong>
+              @if (!locked) {
+                <input type="text" [attr.aria-label]="'ชื่อผู้ดำรงตำแหน่ง ' + row.role" placeholder="ชื่อ-สกุล (ถ้ามี)" [value]="row.name ?? ''" (input)="setName(row, $any($event.target).value)" />
+              } @else if (row.name) {
+                <small>{{ row.name }}</small>
+              }
+              @if (row.rsvp === 'proxy') {
+                @if (!locked) {
+                  <span class="rsvp-proxy">
+                    <input type="text" [attr.aria-label]="'ชื่อผู้แทนของ ' + row.role" placeholder="ชื่อผู้แทน" [value]="row.proxyName ?? ''" (input)="setProxy(row, 'proxyName', $any($event.target).value)" />
+                    <input type="text" [attr.aria-label]="'ตำแหน่งผู้แทนของ ' + row.role" placeholder="ตำแหน่งผู้แทน (ถ้ามี)" [value]="row.proxyRole ?? ''" (input)="setProxy(row, 'proxyRole', $any($event.target).value)" />
+                  </span>
+                } @else {
+                  <small>ผู้แทน: {{ row.proxyName || '—' }} {{ row.proxyRole }}</small>
+                }
+              }
+              @if (!locked && row.id.startsWith('x')) {
+                <button type="button" class="bz-link" (click)="removeInvitee(row)">ลบชื่อที่เพิ่ม</button>
+              }
+              </div>
+            </td>
+            <td class="col-fit">
+              <app-status-tag variant="soft" [tone]="rsvpTone(row.rsvp)" [label]="rsvpLabel(row.rsvp)" />
+              @if (row.replyAt) { <small class="rsvp-at">{{ shortDate(row.replyAt) }}</small> }
+            </td>
+            <td class="col-fit">
+              @if (row.rsvp === 'come' || row.rsvp === 'proxy') {
+                @if (!locked) {
+                  <select class="bz-select" [attr.aria-label]="'รูปแบบเข้าร่วมของ ' + row.role" (change)="setMode(row, $any($event.target).value)">
+                    @for (mode of modes; track mode.id) {
+                      <option [value]="mode.id" [selected]="modeOf(row) === mode.id">{{ mode.label }}</option>
+                    }
+                  </select>
+                } @else {
+                  {{ modeLabel(row) }}
+                }
+              } @else {
+                —
+              }
+            </td>
+            <td class="col-fit">
+              @if (row.rsvp !== 'wait') {
+                @if (!locked) {
+                  <select class="bz-select" [attr.aria-label]="'ตอบกลับทางของ ' + row.role" (change)="setReply(row, $any($event.target).value)">
+                    @for (reply of replies; track reply.id) {
+                      <option [value]="reply.id" [selected]="(row.replyVia ?? 'email') === reply.id">{{ reply.label }}</option>
+                    }
+                  </select>
+                } @else {
+                  {{ replyLabel(row) }}
+                }
+              } @else {
+                —
+              }
+            </td>
             <td class="col-fit">
               @if (!locked) {
                 <span class="bz-rsvp">
@@ -716,7 +848,7 @@
         @for (row of seatRows; track row.id; let i = $index; let last = $last) {
           <li>
             <span class="bz-agenda__no">{{ i + 1 }}</span>
-            <span>{{ row.role }}<small>{{ rsvpLabel(row.rsvp) }}</small></span>
+            <span>{{ who(row) }}<small>{{ rsvpLabel(row.rsvp) }}</small></span>
             @if (!locked) {
               <span class="bz-move">
                 <button type="button" class="bz-link" [disabled]="i === 0" [attr.aria-label]="'เลื่อนที่นั่งขึ้น ' + row.role" (click)="moveSeat(i, -1)">ขึ้น</button>

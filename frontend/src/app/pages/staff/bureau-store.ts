@@ -77,7 +77,29 @@ export const STEP_AFTER: Record<string, string[]> = {
 };
 
 export type InviteChannel = 'email' | 'paper' | 'both';
-export type Invitee = { id: string; role: string; rsvp: Rsvp; by: string; channel?: InviteChannel; sentAt?: string };
+export type AttendMode = 'onsite' | 'online';
+export type ReplyVia = 'email' | 'phone' | 'letter' | 'staff';
+export type Invitee = {
+  id: string;
+  /** ตำแหน่ง */
+  role: string;
+  rsvp: Rsvp;
+  by: string;
+  channel?: InviteChannel;
+  sentAt?: string;
+  certChannel?: InviteChannel;
+  certAt?: string;
+  /** ชื่อผู้ดำรงตำแหน่ง (ถ้ามี) */
+  name?: string;
+  /** เข้าร่วมในห้องหรือผ่านสื่ออิเล็กทรอนิกส์ */
+  mode?: AttendMode;
+  /** ตอบกลับทางใด และเมื่อไร */
+  replyVia?: ReplyVia;
+  replyAt?: string;
+  /** กรณีส่งผู้แทน */
+  proxyName?: string;
+  proxyRole?: string;
+};
 /** เอกสารของขั้นเตรียมประชุม — ร่างในระบบ (system) หรือไฟล์ที่ บท. แนบเอง (upload) */
 export type MadeDoc = { step: string; name: string; href: string; at: string; key?: string; source?: 'system' | 'upload' };
 
@@ -116,6 +138,21 @@ export function workOf(meeting: Meeting): MeetingWork {
  */
 export type DeskSource = 'created' | 'ai' | 'upload' | 'sample';
 export type DeskDoc = { version: number; title: string; at: string; source: DeskSource; html: string; href: string; fileName: string; final: boolean };
+
+export const MODE_LABEL: Record<AttendMode, string> = { onsite: 'ในห้องประชุม', online: 'ผ่านสื่ออิเล็กทรอนิกส์' };
+export const REPLY_LABEL: Record<ReplyVia, string> = { email: 'อีเมล', phone: 'โทรศัพท์', letter: 'หนังสือตอบรับ', staff: 'แจ้งผ่านเจ้าหน้าที่' };
+
+/** รูปแบบการเข้าร่วม — ใช้ค่าที่ บท. กำหนด ถ้ายังไม่กำหนดดูจากข้อความในรายชื่อเดิม */
+export function modeOf(row: Invitee): AttendMode {
+  return row.mode ?? (/อิเล็กทรอนิกส์/.test(`${row.role} ${row.by}`) ? 'online' : 'onsite');
+}
+
+/** ตำแหน่ง ชื่อ และผู้แทน สำหรับแสดงในตารางและเอกสาร */
+export function whoOf(row: Invitee): string {
+  const base = row.name ? `${row.role} (${row.name})` : row.role;
+  if (row.rsvp === 'proxy' && row.proxyName) return `${base} — ผู้แทน: ${row.proxyName}${row.proxyRole ? ` ${row.proxyRole}` : ''}`;
+  return base;
+}
 
 /** ผู้ที่มาประชุมจริง (ตอบรับมา/ส่งผู้แทน และไม่ถูกบันทึกว่าไม่มา) */
 export function attendeesOf(meeting: Meeting): Invitee[] {
@@ -268,7 +305,11 @@ function subRoster(rsvp: Rsvp = 'wait'): Invitee[] {
     ['ผู้แทนกรมศุลกากร', 'no', 'ลาประชุม'],
     ['ผู้ทรงคุณวุฒิด้านเศรษฐศาสตร์', 'no', 'ลาประชุม'],
   ];
-  return rows.map(([role, state, by], index) => ({ id: `s${index + 1}`, role, rsvp: state, by }));
+  return rows.map(([role, state, by], index) => ({
+    id: `s${index + 1}`, role, rsvp: state, by,
+    ...(state === 'no' ? {} : { mode: /อิเล็กทรอนิกส์/.test(role) ? 'online' as const : 'onsite' as const }),
+    ...(state === 'no' ? {} : { replyVia: 'email' as const }),
+  }));
 }
 
 function techSeats(sector: string, rsvp: Rsvp = 'wait'): Invitee[] {
@@ -346,7 +387,16 @@ function inboxFile(role: 'agenda' | 'ppt', name: string, title: string, at: stri
 
 function seedMeetings(): Meeting[] {
   return [
-    meeting({ id: 'tdc-4-68', body: 'tdc', no: '4/2568', name: 'ทตอ. ครั้งที่ 4/2568', month: 'ส.ค. 2568', on: '07/08/2568', state: 'held', time: '10.00 น.', place: PLACE_SUB, steps: steps({ ...(Object.fromEntries(PREP_STEPS.map((step) => [step.id, '05/08/2568'])) as Record<string, string>), transcript: '11/08/2568', sign: '14/08/2568', circulate: '18/08/2568' }), invitees: seats('come').map((row, index) => (index === 6 ? { ...row, rsvp: 'no' as Rsvp } : row)) }),
+    meeting({ id: 'tdc-4-68', body: 'tdc', no: '4/2568', name: 'ทตอ. ครั้งที่ 4/2568', month: 'ส.ค. 2568', on: '07/08/2568', state: 'held', time: '10.00 น.', place: PLACE_SUB, steps: steps({ ...(Object.fromEntries(PREP_STEPS.map((step) => [step.id, '05/08/2568'])) as Record<string, string>), transcript: '11/08/2568', sign: '14/08/2568', circulate: '18/08/2568' }), invitees: seats('come').map((row, index) => ({
+      ...row,
+      rsvp: index === 6 ? 'no' as Rsvp : index === 4 ? 'proxy' as Rsvp : row.rsvp,
+      by: index === 6 ? 'ลาประชุม' : 'กลุ่ม บท. กดสถานะ',
+      replyAt: '04/08/2568',
+      replyVia: (index === 4 ? 'letter' : index === 9 ? 'phone' : 'email') as ReplyVia,
+      ...(index === 6 ? {} : { mode: (index === 9 ? 'online' : 'onsite') as AttendMode }),
+      ...(index === 4 ? { proxyName: 'นางสาว ก. ตัวอย่าง', proxyRole: '(รักษาการแทนผู้อำนวยการกอง)' } : {}),
+      certChannel: 'both' as const, certAt: '18/08/2568',
+    })) }),
     meeting({ id: 'cpp-aug68', body: 'cpp', no: 'ส.ค. 2568', name: 'คปป./อนุฯ ไต่สวน SG (8 ส.ค. 2568)', month: 'ส.ค. 2568', on: '08/08/2568', state: 'closed', time: '14.30 น.', steps: steps(Object.fromEntries([...PREP_STEPS, ...POST_STEPS].map((step) => [step.id, '20/08/2568'])) as Record<string, string>), invitees: seats('come') }),
     meeting({ id: 'sub-4-68', body: 'sub', no: '4/2568', name: 'อนุฯ ไต่สวน ครั้งที่ 4/2568', month: 'มิ.ย. 2568', on: '16/06/2568', state: 'closed', steps: steps(Object.fromEntries([...PREP_STEPS, ...POST_STEPS].map((step) => [step.id, '16/06/2568'])) as Record<string, string>), invitees: subRoster('come') }),
     meeting({ id: 'sub-5-68', body: 'sub', no: '5/2568', name: 'อนุฯ ไต่สวน ครั้งที่ 5/2568', month: 'ก.ค. 2568', on: '14/07/2568', state: 'closed', time: '13.30 น.', steps: steps(Object.fromEntries([...PREP_STEPS, ...POST_STEPS].map((step) => [step.id, '14/07/2568'])) as Record<string, string>), invitees: subRoster('come') }),
@@ -495,7 +545,8 @@ function seedComments(): CommentRow[] {
   return [
     { id: 'k1', meetingId: 'tdc-4-68', by: 'ผู้ทรงคุณวุฒิ ด้านกฎหมาย', ref: 'วาระ 3 ย่อหน้าที่ 2', text: 'ขอให้แก้ถ้อยคำเกี่ยวกับมติให้ตรงกับที่ประชุมตกลง', group: 'ปค./กลุ่ม 1', status: 'new', before: 'ที่ประชุมมีมติเห็นชอบร่างผลการไต่สวนชั้นที่สุด ตามที่เสนอ', after: 'ที่ประชุมมีมติเห็นชอบร่างผลการไต่สวนชั้นที่สุด โดยให้ปรับถ้อยคำในส่วนอัตราอากรตามความเห็นของคณะกรรมการ', heavy: false, notify: null },
     { id: 'k2', meetingId: 'tdc-4-68', by: 'ผู้แทนสำนักงานเศรษฐกิจอุตสาหกรรม', ref: 'วาระ 4 ตารางอัตราอากร', text: 'ขอให้ระบุที่มาของตัวเลขส่วนต่างราคาให้ชัดเจน', group: 'ปค./กลุ่ม 2', status: 'new', before: 'ส่วนต่างราคาที่คำนวณได้ร้อยละ 6.20', after: 'ส่วนต่างราคาที่คำนวณได้ร้อยละ 6.20 (คำนวณจากราคาส่งออกถัวเฉลี่ยถ่วงน้ำหนัก ตามตารางแนบท้าย)', heavy: false, notify: null },
-    { id: 'k3', meetingId: 'tdc-4-68', by: 'ผู้ทรงคุณวุฒิ ด้านเศรษฐศาสตร์', ref: 'วาระ 2 หน้า 5', text: 'แก้ไขหลายจุดในส่วนผลกระทบต่ออุตสาหกรรมต่อเนื่อง', group: 'ปค./กลุ่ม 4', status: 'new', before: 'ผลกระทบต่ออุตสาหกรรมต่อเนื่องอยู่ในระดับต่ำ', after: 'ผลกระทบต่ออุตสาหกรรมต่อเนื่องอยู่ในระดับต่ำถึงปานกลาง และปรับตารางต้นทุน 3 จุดตามที่กรรมการเสนอ', heavy: true, notify: null },
+    { id: 'k3', meetingId: 'tdc-4-68', by: 'ผู้ทรงคุณวุฒิ ด้านเศรษฐศาสตร์', ref: 'วาระ 2 หน้า 5', text: 'แก้ไขหลายจุดในส่วนผลกระทบต่ออุตสาหกรรมต่อเนื่อง', group: 'ปค./กลุ่ม 4', status: 'fixed', before: 'ผลกระทบต่ออุตสาหกรรมต่อเนื่องอยู่ในระดับต่ำ', after: 'ผลกระทบต่ออุตสาหกรรมต่อเนื่องอยู่ในระดับต่ำถึงปานกลาง และปรับตารางต้นทุน 3 จุดตามที่กรรมการเสนอ', heavy: true, notify: null },
+    { id: 'k4', meetingId: 'sub-5-68', by: 'ผู้ทรงคุณวุฒิ ด้านกฎหมาย', ref: 'วาระ 3.1 ย่อหน้ามติ', text: 'ขอให้ระบุว่าที่ประชุมเห็นชอบร่างผล และให้กลุ่มปรับถ้อยคำก่อนเสนอ ทตอ.', group: 'ปค./กลุ่ม 1', status: 'carried', before: 'ที่ประชุมมีมติเห็นชอบตามที่ฝ่ายเลขานุการเสนอ', after: 'ที่ประชุมมีมติเห็นชอบร่างผลการพิจารณาตามที่ ปค./กลุ่ม 1 เสนอ และให้ปรับถ้อยคำก่อนเสนอคณะกรรมการ ทตอ.', heavy: false, notify: null },
   ];
 }
 
@@ -583,6 +634,16 @@ function seedDesk(): Record<string, DeskDoc[]> {
   put('tdc-4-68:resolution', 'มติ ทตอ. 4/2568 (ถอดเทปประธานและมติ)', ad('draft/tdc-4 มติ ทตอ. 9 กย 64.docx'), '11/08/2568');
   put('tdc-4-68:signed', 'มติ ทตอ. 4/2568 ฉบับที่ประธานเห็นชอบและลงนาม', ad('draft/tdc-4 มติ ทตอ. 9 กย 64.docx'), '14/08/2568');
   put('tdc-4-68:minutes', 'รายงานการประชุม ทตอ. 4/2568', ad('draft/tdc-6 รายงาน ทตอ 9 กย 64.docx'), '18/08/2568');
+  put('tdc-4-68:circular', 'หนังสือส่งรายงานการประชุมให้กรรมการรับรอง ทตอ. 4/2568', kit('4. หนังสือครุฑ.docx'), '18/08/2568');
+  put('sub-5-68:circular', 'หนังสือส่งรายงานการประชุมอนุฯ ไต่สวน 5/2568', kit('4. หนังสือครุฑ.docx'), '21/07/2568');
+  put('sub-5-68:fixlist', 'สรุปความเห็นกรรมการ ลงวาระที่ 2 ของครั้งที่ 6/2568', ad('draft/sub-5 รายงานอนุไต่ฯ 31 สค 64.docx'), '24/07/2568');
+  put('sub-5-68:report', 'บันทึกเสนอกรม รายงานมติอนุฯ ไต่สวน 5/2568', ad('draft/sub-5 รายงานอนุไต่ฯ 31 สค 64.docx'), '28/07/2568');
+  put('sub-5-68:snack', 'รายชื่อเคลียร์เบรก อนุฯ ไต่สวน 5/2568', kit('13. เบิกค่าอาหารว่าง ประชุม คปป. (4-69).docx'), '16/07/2568');
+  put('sub-5-68:claim', 'บันทึกเบิกเบี้ยประชุมตามรายชื่อผู้มาจริง อนุฯ 5/2568', kit('6. ขอเบิกค่าเบี้ยปรระชุมคปป..docx'), '18/07/2568');
+  put('cpp-aug68:signed', 'มติ คปป. ฉบับลงนาม', kit('11. มติ คปป 4-69.docx'), '14/08/2568');
+  put('cpp-aug68:circular', 'หนังสือส่งรายงาน คปป. ให้กรรมการรับรอง', kit('4. หนังสือครุฑ.docx'), '15/08/2568');
+  put('cpp-aug68:report', 'บันทึกเสนอกรม รายงานมติ คปป.', kit('12. รายงาน คปป. 4-69.docx'), '18/08/2568');
+  put('cpp-aug68:claim', 'บันทึกเบิกเบี้ยประชุมตามรายชื่อผู้มาจริง คปป.', kit('6. ขอเบิกค่าเบี้ยปรระชุมคปป..docx'), '20/08/2568');
   // อนุฯ ไต่สวน 5/2568 — ปิดงานแล้ว
   put('sub-5-68:agenda', 'ระเบียบวาระอนุฯ ไต่สวน 5/2568', ad('draft/sub-2 วาระ 3.1 ร่างผลอนุไต่สวน HR VN EG.docx'), '07/07/2568');
   put('sub-5-68:chair', 'บันทึกเสนอขอเวลาประธานอนุฯ', ad('draft/sub-1 บันทึกเสนอเข้าอนุฯ ร่างผล.docx'), '07/07/2568');
@@ -626,7 +687,7 @@ function seedDesk(): Record<string, DeskDoc[]> {
 }
 
 const STORE_KEY = 'dft-bureau-desk-v1';
-const REV = 11;
+const REV = 13;
 
 export function toDays(text: string): number | null {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text.trim());
@@ -745,6 +806,26 @@ export class BureauStore {
     const pending = this.pendingComments(meeting.id);
     if (stepId === 'comments' && pending) return `ยังมีความเห็น ${pending} รายการที่ยังไม่ลงวาระครั้งถัดไป`;
     return '';
+  }
+
+  /** บันทึกการตอบรับของผู้เข้าร่วม (มา / ไม่มา / ส่งผู้แทน / ล้าง) พร้อมค่าเริ่มต้นของรูปแบบเข้าร่วมและช่องทางตอบกลับ */
+  setRsvp(row: Invitee, value: Rsvp): void {
+    row.rsvp = value;
+    if (value === 'wait') {
+      row.by = '';
+      row.replyAt = '';
+      row.replyVia = undefined;
+      row.mode = undefined;
+      row.proxyName = '';
+      row.proxyRole = '';
+    } else {
+      row.by = 'กลุ่ม บท. กดสถานะ';
+      row.replyAt = DESK_TODAY;
+      row.replyVia ??= 'email';
+      row.mode = value === 'no' ? undefined : row.mode ?? 'onsite';
+      if (value !== 'proxy') { row.proxyName = ''; row.proxyRole = ''; }
+    }
+    this.save();
   }
 
   /** ยกเลิกการทำเสร็จของขั้น และขั้นที่ต้องทำต่อจากขั้นนั้น */

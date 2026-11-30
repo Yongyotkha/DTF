@@ -12,19 +12,19 @@
         @if (docs.length) { · ฉบับสมบูรณ์ {{ finalCount }} / {{ docs.length }} ไฟล์ }
       </p>
     </div>
-    @if (!open && !locked) {
+    @if (!open) {
       <div class="doc-tools draft-agenda-actions notice-letter-actions">
         @if (!def.upload) {
-          <app-button class="icon-before" type="outline" label="สร้างเอกสาร" (click)="requestCreate()">
+          <app-button class="icon-before" type="outline" label="สร้างเอกสาร" [state]="locked ? 'disabled' : 'default'" (click)="requestCreate()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4zM13 7l4 4" /></svg>
           </app-button>
           @if (maker) {
-            <app-button class="icon-before ask-ai" type="outline" label="AI ช่วยร่าง" [state]="aiBusy ? 'disabled' : 'default'" (click)="requestAi()">
+            <app-button class="icon-before ask-ai" type="outline" label="AI ช่วยร่าง" [state]="locked || aiBusy ? 'disabled' : 'default'" (click)="requestAi()">
               <img src="assets/icons/chat-avatar.svg" width="22" height="22" alt="" />
             </app-button>
           }
         }
-        <app-button class="icon-before" type="outline" label="อัปเดตไฟล์" (click)="picker.click()">
+        <app-button class="icon-before" type="outline" label="อัปเดตไฟล์" [state]="locked ? 'disabled' : 'default'" (click)="!locked && picker.click()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 20h14" /></svg>
         </app-button>
         <input
@@ -135,6 +135,12 @@
       </section>
     </section>
   } @else {
+    <div class="desk-shelf draft-agenda-shelf" role="tablist" [attr.aria-label]="def.label">
+      <div class="draft-agenda-shelf__tabs">
+        <button type="button" role="tab" class="on" aria-selected="true">ไฟล์</button>
+        <button type="button" role="tab" [disabled]="!editableVersion" (click)="openLatest()">เอกสาร</button>
+      </div>
+    </div>
     <div class="notice-files">
       <div class="table-wrap consult-table pack-table draft-agenda-table">
         <table>

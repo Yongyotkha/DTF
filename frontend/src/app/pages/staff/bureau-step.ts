@@ -15,8 +15,8 @@ import {
 } from './bureau-draft';
 import { downloadHref, viewHref } from './bureau-files';
 import {
-  AgendaItem, BODY_LABEL, BureauStore, CommentRow, DESK_TODAY, GZ_NOTICE, GazetteRow, InviteChannel, Invitee, ItemFile, Meeting, MeetingWork, POST_STEPS, PREP_STEPS, Rsvp, STEP_AFTER, SeatLayout, StepDef,
-  VISIT_STEPS, VisitRow, attendeesOf, daysFromToday, shortDate, validDate, workOf,
+  AgendaItem, AttendMode, BODY_LABEL, BureauStore, CommentRow, DESK_TODAY, GZ_NOTICE, GazetteRow, InviteChannel, Invitee, ItemFile, MODE_LABEL, Meeting, MeetingWork, POST_STEPS, PREP_STEPS, REPLY_LABEL, ReplyVia, Rsvp, STEP_AFTER, SeatLayout, StepDef,
+  VISIT_STEPS, VisitRow, attendeesOf, daysFromToday, modeOf, shortDate, validDate, whoOf, workOf,
 } from './bureau-store';
 
 type Area = 'meeting' | 'minutes' | 'gazette' | 'visit';
@@ -51,6 +51,9 @@ export class BureauStepPage {
   protected readonly store = inject(BureauStore);
 
   protected readonly shortDate = shortDate;
+  protected readonly who = whoOf;
+  protected readonly modes = Object.entries(MODE_LABEL).map(([id, label]) => ({ id, label }));
+  protected readonly replies = Object.entries(REPLY_LABEL).map(([id, label]) => ({ id, label }));
   protected readonly money = money;
   protected readonly gzNotice = GZ_NOTICE;
   protected readonly layouts = SEAT_LAYOUTS;
@@ -80,6 +83,8 @@ export class BureauStepPage {
     this.area = (this.route.snapshot.data['area'] as Area | undefined) ?? 'meeting';
     this.rowId = params.get('id') ?? '';
     this.stepId = params.get('step') ?? '';
+    // เปลี่ยนขั้นแล้วให้เริ่มที่หัวข้อของขั้นนั้น ไม่ค้างตำแหน่งเลื่อนเดิม
+    window.scrollTo({ top: 0, behavior: 'instant' });
     this.info = '';
     this.error = '';
     this.notes = [];
@@ -356,6 +361,10 @@ export class BureauStepPage {
           return gap >= 0 ? `วาระ 3.${gap + 1} ยังไม่มี Chairman’s note หรือร่างมติ` : '';
         }
         case 'allow': return !(Number(this.work.rate) > 0) ? 'ระบุอัตราเบี้ยประชุมต่อคนตามระเบียบ' : !this.payable ? 'ยังไม่มีผู้มีสิทธิ์รับเบี้ยประชุม' : '';
+        case 'rsvp': {
+          const open = meeting.invitees.find((row) => row.rsvp === 'proxy' && !(row.proxyName ?? '').trim());
+          return open ? `ระบุชื่อผู้แทนของ ${open.role}` : '';
+        }
         case 'seat': return this.seatRows.length ? '' : 'ยังไม่มีผู้เข้าร่วมที่ต้องจัดที่นั่ง';
         case 'transcript': {
           const gap = this.items.findIndex((row) => !this.minute(row.id).resolution.trim());
@@ -363,6 +372,7 @@ export class BureauStepPage {
         }
         case 'circulate': {
           const days = Number(this.work.replyDays);
+          if (!this.certifyRows.length) return 'ยังไม่มีรายชื่อกรรมการที่จะส่งรายงานให้รับรอง';
           return days >= 3 && days <= 7 ? '' : 'กำหนดวันให้กรรมการแจ้งแก้ไขภายใน 3–7 วันทำการ';
         }
         case 'clearbreak': return Number(this.work.snackRate) > 0 ? '' : 'ระบุค่าอาหารว่างต่อคน';
@@ -390,6 +400,13 @@ export class BureauStepPage {
           if (row.sentAt) return;
           row.channel ??= 'email';
           row.sentAt = DESK_TODAY;
+        });
+      }
+      if (this.stepId === 'circulate') {
+        this.certifyRows.forEach((row) => {
+          if (row.certAt) return;
+          row.certChannel ??= 'both';
+          row.certAt = DESK_TODAY;
         });
       }
       meeting.steps = { ...meeting.steps, [this.stepId]: DESK_TODAY };
@@ -544,6 +561,40 @@ export class BureauStepPage {
     this.store.save();
   }
 
+  protected certChannelOf(row: Invitee): InviteChannel {
+    return row.certChannel ?? 'both';
+  }
+
+  protected setCert(row: Invitee, value: string): void {
+    if (this.locked || row.certAt) return;
+    row.certChannel = value as InviteChannel;
+    this.store.save();
+  }
+
+  protected setAllCert(value: string): void {
+    if (this.locked) return;
+    this.certifyRows.forEach((row) => { if (!row.certAt) row.certChannel = value as InviteChannel; });
+    this.store.save();
+  }
+
+  /** กรรมการที่ต้องส่งรายงานให้รับรอง — ผู้มาจริง ถ้ายังไม่บันทึกผู้มาใช้รายชื่อที่ไม่ได้ตอบไม่มา */
+  protected get certifyRows(): Invitee[] {
+    const came = this.attendees;
+    return came.length ? came : this.invitees.filter((row) => row.rsvp !== 'no');
+  }
+
+  protected get carriedPrev(): CommentRow[] {
+    const meeting = this.meeting;
+    const prev = meeting ? this.store.prevMeetingOf(meeting) : undefined;
+    return prev ? this.store.commentsOf(prev.id).filter((row) => row.status === 'carried') : [];
+  }
+
+  protected get prevName(): string {
+    const meeting = this.meeting;
+    const prev = meeting ? this.store.prevMeetingOf(meeting) : undefined;
+    return prev ? ` ${prev.name}` : '';
+  }
+
   protected setAllChannel(value: string): void {
     if (this.locked || !this.meeting) return;
     this.meeting.invitees.forEach((row) => { if (!row.sentAt) row.channel = value as InviteChannel; });
@@ -660,23 +711,70 @@ export class BureauStepPage {
 
   protected setRsvp(row: Invitee, value: Rsvp): void {
     if (this.locked) return;
-    row.rsvp = value;
-    row.by = value === 'wait' ? '' : 'กลุ่ม บท. กดสถานะ';
-    this.store.save();
+    this.store.setRsvp(row, value);
   }
 
   protected allCome(): void {
     if (this.locked) return;
-    this.meeting?.invitees.forEach((row) => { if (row.rsvp === 'wait') { row.rsvp = 'come'; row.by = 'กลุ่ม บท. กดสถานะ'; } });
+    this.meeting?.invitees.forEach((row) => { if (row.rsvp === 'wait') this.store.setRsvp(row, 'come'); });
+  }
+
+  protected modeOf(row: Invitee): AttendMode {
+    return modeOf(row);
+  }
+
+  protected modeLabel(row: Invitee): string {
+    return MODE_LABEL[modeOf(row)];
+  }
+
+  protected replyLabel(row: Invitee): string {
+    return row.replyVia ? REPLY_LABEL[row.replyVia] : '—';
+  }
+
+  protected setMode(row: Invitee, value: string): void {
+    if (this.locked || row.rsvp === 'wait' || row.rsvp === 'no') return;
+    row.mode = value as AttendMode;
     this.store.save();
   }
+
+  protected setReply(row: Invitee, value: string): void {
+    if (this.locked) return;
+    row.replyVia = value as ReplyVia;
+    this.store.save();
+  }
+
+  protected setName(row: Invitee, value: string): void {
+    if (this.locked) return;
+    row.name = value;
+    this.store.save();
+  }
+
+  protected setProxy(row: Invitee, field: 'proxyName' | 'proxyRole', value: string): void {
+    if (this.locked) return;
+    row[field] = value;
+    this.store.save();
+  }
+
+  protected get online(): Invitee[] {
+    return onlineAttendees(this.meeting?.invitees ?? []);
+  }
+
+  protected removeInvitee(row: Invitee): void {
+    const meeting = this.meeting;
+    if (!meeting || this.locked || !row.id.startsWith('x')) return;
+    meeting.invitees = meeting.invitees.filter((entry) => entry.id !== row.id);
+    this.store.save();
+  }
+
+  protected inviteName = '';
 
   protected addInvitee(): void {
     const role = this.inviteRole.trim();
     const meeting = this.meeting;
     if (!role || !meeting || this.locked) return;
-    meeting.invitees = [...meeting.invitees, { id: `x${Date.now()}`, role, rsvp: 'wait', by: '' }];
+    meeting.invitees = [...meeting.invitees, { id: `x${Date.now()}`, role, name: this.inviteName.trim() || undefined, rsvp: 'wait', by: '' }];
     this.inviteRole = '';
+    this.inviteName = '';
     this.store.save();
   }
 
@@ -699,10 +797,6 @@ export class BureauStepPage {
   protected get seatRows(): Invitee[] {
     const rows = new Map((this.meeting?.invitees ?? []).map((row) => [row.id, row]));
     return this.orderIds().map((id) => rows.get(id)).filter((row): row is Invitee => !!row);
-  }
-
-  protected get online(): Invitee[] {
-    return onlineAttendees(this.meeting?.invitees ?? []);
   }
 
   protected get absent(): number {
