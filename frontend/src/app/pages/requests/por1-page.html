@@ -6132,7 +6132,7 @@
                             </tbody>
                           </table>
                         </div>
-                        <p class="link-detail">กำหนดรวม: ส่งคืนภายใน {{ inquiryReturnDue }} เวลา {{ inquiryReturnTime }} น. (37 วันนับจากวันส่ง) · การขยายเวลารายราย ขยายได้ครั้งละไม่เกิน 30 วัน ตามคำขอของผู้นั้น แยกจากกำหนดรวม</p>
+                        <p class="link-detail">กำหนดรวม: ส่งคืนภายใน {{ inquiryReturnDue }} เวลา {{ inquiryReturnTime }} น. (37 วันนับจากวันส่ง) · การขยายเวลารายราย รวมไม่เกิน 30 วันต่อบริษัท (ขยายเป็นงวดได้) ตามคำขอของผู้นั้น แยกจากกำหนดรวม</p>
                         <div class="made-actions">
                           @for (round of letterRounds; track round.id) {
                             <app-button [type]="letterView === round.id ? 'primary' : 'outline'" [label]="round.title" (click)="pickLetterView(round.id)" />
@@ -6607,6 +6607,49 @@
                             </tbody>
                           </table>
                         </div>
+                        <p class="slip-file-label">แบบสอบถาม: จัดทำจากแม่แบบ ตรวจแก้ ยืนยันฉบับ FINAL แล้วโพสต์เว็บไซต์</p>
+                        <p class="link-detail">กรอกตารางสินค้าและช่วงเวลาข้อมูลครั้งเดียว ระบบเติมลงทุกส่วนของแบบ เจ้าหน้าที่ตรวจแก้ก่อนยืนยัน เมื่อยืนยันเป็นฉบับ FINAL แล้วจึงส่งให้ผู้ตอบและโพสต์บนเว็บไซต์ได้ ผู้ตอบส่งคำตอบได้ 2 ช่องทางเท่านั้น คือในระบบ หรือเจ้าหน้าที่อัปโหลดให้</p>
+                        <div class="draft-form">
+                          <app-input-field class="block wide" kind="textarea" label="ตารางสินค้าที่ถูกพิจารณา" [required]="true" [editable]="!qnFinalOn" [value]="tplGoods" (valueChange)="tplGoods = $event" />
+                          <app-thai-date-field label="ช่วงเวลาข้อมูล เริ่ม" [required]="true" [editable]="!qnFinalOn" [value]="tplFrom" (valueChange)="tplFrom = $event" />
+                          <app-thai-date-field label="ช่วงเวลาข้อมูล สิ้นสุด" [required]="true" [editable]="!qnFinalOn" [value]="tplTo" (valueChange)="tplTo = $event" />
+                        </div>
+                        @if (activeQuestion; as part) {
+                          <div class="table-wrap consult-table pack-table">
+                            <table>
+                              <thead>
+                                <tr><th class="col-no">ลำดับ</th><th>ส่วนของแบบ ({{ inquiryQuestionLabel(part.id) }})</th><th>ข้อมูลที่เติมให้อัตโนมัติ</th></tr>
+                              </thead>
+                              <tbody>
+                                @for (item of qnTplPreview(part.id); track item.part; let n = $index) {
+                                  <tr><td class="col-no">{{ n + 1 }}</td><td>{{ item.part }}</td><td>{{ item.fill }}</td></tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        }
+                        @if (tplError) {
+                          <p class="qn-error" role="alert">{{ tplError }}</p>
+                        }
+                        <div class="made-actions">
+                          @if (qnFinalOn) {
+                            <app-status-tag variant="soft" tone="success" [label]="'ฉบับ FINAL ยืนยันแล้ว ' + qnFinalOn" />
+                          } @else {
+                            <app-status-tag variant="soft" tone="neutral" label="ฉบับร่าง" />
+                          }
+                          @if (qnPostedOn) {
+                            <app-status-tag variant="soft" tone="success" [label]="'โพสต์บนเว็บไซต์แล้ว ' + qnPostedOn" />
+                          }
+                        </div>
+                        <footer class="doc-foot">
+                          @if (!qnFinalOn) {
+                            <app-button type="outline" label="บันทึกฉบับร่าง" (click)="saveQnTemplate()" />
+                            <app-button type="primary" label="ยืนยันเป็นฉบับ FINAL" (click)="confirmQnFinal()" />
+                          } @else {
+                            <app-button type="primary" label="โพสต์แบบสอบถามบนเว็บไซต์" [state]="qnPostedOn ? 'disabled' : 'default'" (click)="postQnToWeb()" />
+                            <app-button type="outline" label="แก้ไขฉบับ" [state]="qnPostedOn ? 'disabled' : 'default'" (click)="reopenQnFinal()" />
+                          }
+                        </footer>
                         <nav class="assign-steps" aria-label="กลุ่มผู้ตอบแบบสอบถาม">
                           @for (row of inquiryQuestions; track row.id) {
                             <button type="button" [class.on]="activeQuestion?.id === row.id" (click)="pickInquiryParty(row.id)">{{ inquiryQuestionLabel(row.id) }}</button>
@@ -6692,8 +6735,11 @@
                                     </table>
                                   </div>
                                 }
+                                <p class="link-detail">สิทธิขยายเวลา: ใช้ไปแล้ว {{ qnLedgerOf(t).used }} วัน คงเหลือ {{ qnLedgerOf(t).left }} วัน จากเพดานรวม {{ qnExtendLimit }} วันต่อบริษัท (ขยายเป็นงวดได้) · ขอแล้ว {{ qnLedgerOf(t).asks }} ครั้ง</p>
                                 @if (qnPickedState === 'done') {
                                   <p class="link-detail">ตรวจคำตอบผ่านแล้ว ไม่ต้องดำเนินการเพิ่ม</p>
+                                } @else if (qnPickedState === 'unrelated') {
+                                  <p class="link-detail">ผู้นี้แจ้งว่าไม่เกี่ยวข้อง เก็บหนังสือเป็นหลักฐานไว้แล้ว ถ้าร้องขอ ยังส่งข่าวสารของเคสให้ต่อได้</p>
                                 } @else {
                                   @if (qnPickedState === 'draft') {
                                     <div class="slip-line">
@@ -6709,7 +6755,7 @@
                                   } @else if (qnPickedState === 'waiting' || qnPickedState === 'revise') {
                                     <p class="link-detail">{{ t.via === 'system' ? 'ส่งให้ตอบในระบบแล้ว รอผู้ตอบส่งคำตอบ' : 'แจ้งนอกระบบแล้ว รอรับคำตอบ' }} · ครบกำหนด {{ t.dueOn }} ถ้าผู้ตอบส่งมานอกระบบ ให้บันทึกและอัปโหลดไฟล์ที่ได้รับด้านล่าง</p>
                                   } @else if (qnPickedState === 'extend') {
-                                    <p class="link-detail">ผู้ตอบขอขยายเวลา อนุมัติได้ครั้งละไม่เกิน 30 วัน</p>
+                                    <p class="link-detail">ขอขยาย {{ qnGrantInfo(t).asked }} วัน · คงเหลือสิทธิ {{ qnGrantInfo(t).ledger.left }} วัน · อนุมัติได้ {{ qnGrantInfo(t).grant }} วัน ระบบคำนวณวันครบกำหนดใหม่และร่างข้อความหนังสือตอบให้แล้ว แก้ไขได้ก่อนส่ง</p>
                                   } @else if (qnPickedState === 'replied') {
                                     <p class="link-detail">ตรวจคำตอบ แล้วเลือกผ่านหรือส่งกลับให้ปรับปรุง</p>
                                   }
@@ -6743,10 +6789,20 @@
                                       <p class="link-detail">{{ name }} <button type="button" class="office-view office-view--text" (click)="qnRemoveFile(name)">ลบ</button></p>
                                     }
                                   }
+                                  @if (qnLateWarn) {
+                                    <p class="qn-error" role="alert">{{ qnLateWarn }}</p>
+                                    <label class="trust">
+                                      <input type="checkbox" [checked]="qnLateOk" (change)="qnLateOk = $any($event.target).checked" />
+                                      <span>ยืนยันรับคำขอที่ยื่นไม่ทันกำหนด 7 วัน</span>
+                                    </label>
+                                  }
                                   @if (qnError) {
                                     <p class="qn-error" role="alert">{{ qnError }}</p>
                                   }
                                   <footer class="doc-foot">
+                                    @if (qnPickedState === 'draft' || qnPickedState === 'waiting' || qnPickedState === 'revise') {
+                                      <app-button type="outline" label="แจ้งว่าไม่เกี่ยวข้อง (เก็บหลักฐาน)" (click)="qnUnrelated()" />
+                                    }
                                     @if (qnPickedState === 'draft') {
                                       <app-button type="primary" [label]="qnVia === 'system' ? 'ส่งแบบสอบถามในระบบ' : 'บันทึกว่าแจ้งนอกระบบแล้ว'" (click)="qnSend()" />
                                     } @else if (qnPickedState === 'waiting' || qnPickedState === 'revise') {
@@ -6764,6 +6820,141 @@
                               </div>
                             }
                           }
+                          <p class="slip-file-label">ทะเบียนเอกสารรับ-ส่งของกลุ่มนี้</p>
+                          <p class="link-detail">AI สรุป (จำลอง): {{ qnAiSummary(row.id) }}</p>
+                          <nav class="assign-steps" aria-label="ประเภทเอกสาร">
+                            <button type="button" [class.on]="qnTab === 'ans'" (click)="qnTab = 'ans'">คำตอบแบบสอบถาม</button>
+                            <button type="button" [class.on]="qnTab === 'ext'" (click)="qnTab = 'ext'">ขอขยายเวลา</button>
+                          </nav>
+                          <p class="link-detail">เลขลำดับนับต่อเนื่องต่อบริษัท รวมหนังสือที่กรมออกและเอกสารที่บริษัทส่งมา ({{ qnTab === 'ext' ? 'หนังสือขอขยายเวลาและหนังสือตอบ' : 'แบบสอบถาม คำตอบ และหนังสือขอข้อมูลเพิ่มเติม/แก้ไข' }}) ชื่อไฟล์ที่ AI แนะนำสร้างจากชื่อบริษัท ลำดับ ประเภท และวันที่</p>
+                          <div class="table-wrap consult-table pack-table">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th class="col-no">ครั้งที่</th>
+                                  <th>วันที่</th>
+                                  <th>ทิศทาง</th>
+                                  <th>เอกสาร</th>
+                                  <th>รายละเอียด / ชื่อไฟล์ที่ AI แนะนำ</th>
+                                </tr>
+                              </thead>
+                              @for (group of qnRegister(row.id); track group.id; let g = $index) {
+                                <tbody>
+                                  <tr>
+                                    <th colspan="5" scope="colgroup">{{ g + 1 }}. {{ group.name }}@if (qnTab === 'ext') { · ใช้ไปแล้ว {{ group.ledger.used }} วัน คงเหลือ {{ group.ledger.left }} วัน (เพดาน {{ qnExtendLimit }} วัน) }</th>
+                                  </tr>
+                                  @for (doc of group.rows; track doc.no) {
+                                    <tr>
+                                      <td class="col-no">{{ doc.no }}</td>
+                                      <td>{{ doc.at }}</td>
+                                      <td>{{ doc.out ? 'กรมส่งไป' : 'ส่งมาที่กรม' }}</td>
+                                      <td>{{ doc.kind }}</td>
+                                      <td>
+                                        <div class="approval-list__doc">
+                                          <strong>{{ doc.text }}</strong>
+                                          <small>{{ doc.aiName }}</small>
+                                          @for (file of doc.files; track file) { <small>แนบ {{ file }}</small> }
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              } @empty {
+                                <tbody><tr><td colspan="5">ยังไม่มีเอกสารในแท็บนี้</td></tr></tbody>
+                              }
+                            </table>
+                          </div>
+                          <p class="slip-file-label">ตรวจสอบสถานะอุตสาหกรรมภายใน (หัวข้อบังคับของวาระ)</p>
+                          <p class="link-detail">ทุกครั้งที่เสนอวาระ ต้องมีหัวข้อตรวจสอบสถานะอุตสาหกรรมภายใน: ตอนยื่นคำขอต้องมีผู้สนับสนุนไม่น้อยกว่าร้อยละ {{ standingFiling }} และหลังเปิดไต่สวนต้องเกินร้อยละ {{ standingOpen }} ของปริมาณผลิตรวม กรอกปริมาณผลิตของผู้ผลิตแต่ละรายด้านล่าง ระบบคำนวณสัดส่วนของผู้ที่ตอบแล้ว</p>
+                          <div class="table-wrap consult-table pack-table">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th class="col-no">ลำดับ</th>
+                                  <th>ผู้ผลิตภายใน</th>
+                                  <th>สถานะ</th>
+                                  <th>ปริมาณผลิต (ตัน)</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (rcp of qnRows('domestic'); track rcp.id; let n = $index) {
+                                  <tr>
+                                    <td class="col-no">{{ n + 1 }}</td>
+                                    <td>{{ rcp.name }}</td>
+                                    <td>{{ qnLabelOf(rcp) }}</td>
+                                    <td><input type="text" inputmode="decimal" [attr.aria-label]="'ปริมาณผลิต ' + rcp.name" [value]="qnProd(rcp.id)" (input)="setQnProd(rcp.id, $any($event.target).value)" /></td>
+                                  </tr>
+                                } @empty {
+                                  <tr><td colspan="4">ยังไม่มีผู้ผลิตภายในในรายชื่อ</td></tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                          <div class="made-actions">
+                            <app-status-tag variant="soft" [tone]="standing.entered ? (standing.filingOk ? 'success' : 'warning') : 'neutral'" [label]="'ตอบแล้วร้อยละ ' + standing.share.toFixed(1) + ' ของปริมาณที่ระบุ (' + standing.entered + '/' + standing.rows + ' ราย)'" />
+                            <app-status-tag variant="soft" [tone]="standing.entered && standing.filingOk ? 'success' : 'neutral'" [label]="standing.filingOk ? 'ผ่านเกณฑ์ ร้อยละ ' + standingFiling + ' ขึ้นไป (ยื่นคำขอ)' : 'ยังไม่ถึงร้อยละ ' + standingFiling + ' (ยื่นคำขอ)'" />
+                            <app-status-tag variant="soft" [tone]="standing.entered && standing.openOk ? 'success' : 'neutral'" [label]="standing.openOk ? 'ผ่านเกณฑ์เกินร้อยละ ' + standingOpen + ' (หลังเปิดไต่สวน)' : 'ยังไม่เกินร้อยละ ' + standingOpen + ' (หลังเปิดไต่สวน)'" />
+                          </div>
+                          <p class="slip-file-label">แบบสอบถามฉบับย่อสำหรับผู้ผลิตภายในที่ยังไม่ตอบฉบับเต็ม</p>
+                          <p class="link-detail">ส่งให้ผู้ผลิตภายในที่ยังไม่ตอบ {{ shortTargets.length }} ราย พร้อมช่วงข้อมูลที่ปรับใหม่ ระบบบันทึกเป็นหนังสือขอข้อมูลเพิ่มเติมในทะเบียนด้านบน</p>
+                          <div class="draft-form">
+                            <app-thai-date-field label="ช่วงข้อมูลที่ปรับ เริ่ม" [required]="true" [value]="shortFrom" (valueChange)="shortFrom = $event" />
+                            <app-thai-date-field label="ช่วงข้อมูลที่ปรับ สิ้นสุด" [required]="true" [value]="shortTo" (valueChange)="shortTo = $event" />
+                          </div>
+                          @if (shortError) {
+                            <p class="qn-error" role="alert">{{ shortError }}</p>
+                          }
+                          @if (shortSentOn) {
+                            <p class="link-detail">ส่งฉบับย่อแล้ว: {{ shortSentOn }}</p>
+                          }
+                          <footer class="doc-foot">
+                            <app-button type="outline" label="ส่งแบบสอบถามฉบับย่อ" [state]="shortTargets.length ? 'default' : 'disabled'" (click)="sendShortQuestionnaire()" />
+                          </footer>
+                          <p class="slip-file-label">หัวข้อที่จะเสนอเข้าวาระ</p>
+                          @for (topic of agendaTopics; track topic; let n = $index) {
+                            <p class="link-detail">{{ n + 1 }}. {{ topic }}</p>
+                          }
+                          <div class="draft-form">
+                            <app-input-field class="block wide" label="หัวข้ออื่นๆ ที่จะเสนอ" [required]="false" [value]="agendaOther" (valueChange)="agendaOther = $event" />
+                          </div>
+                          <footer class="doc-foot">
+                            <app-button type="outline" label="บันทึกหัวข้ออื่นๆ" (click)="saveAgendaOther()" />
+                          </footer>
+                          <p class="slip-file-label">แดชบอร์ดสถานะผู้มีส่วนได้เสีย</p>
+                          <div class="table-wrap consult-table pack-table">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>กลุ่ม</th>
+                                  <th>ทั้งหมด</th>
+                                  <th>ผ่านแล้ว</th>
+                                  <th>ตอบแล้วรอตรวจ</th>
+                                  <th>รอตอบ/ยังไม่ส่ง</th>
+                                  <th>เลยกำหนด</th>
+                                  <th>ขอขยายเวลา</th>
+                                  <th>ไม่เกี่ยวข้อง</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (d of qnDash(); track d.label) {
+                                  <tr>
+                                    <td>{{ d.label }}</td>
+                                    <td>{{ d.total }}</td>
+                                    <td>{{ d.done }}</td>
+                                    <td>{{ d.replied }}</td>
+                                    <td>{{ d.waiting }}</td>
+                                    <td>{{ d.overdue }}</td>
+                                    <td>{{ d.extend }}</td>
+                                    <td>{{ d.unrelated }}</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                          <p class="link-detail">ผู้ที่ไม่ตอบหรือเลยกำหนดยังคงอยู่ในรายชื่อ ยังไม่ส่งแบบสอบถาม {{ qnNotSent }} ราย · รอตอบ {{ qnNoReply }} ราย</p>
+                          <footer class="doc-foot">
+                            <app-button type="primary" [label]="qnClosed ? 'เปิดรอบรับคำตอบอีกครั้ง' : 'ปิดรอบรับคำตอบ'" [state]="!qnClosed && qnNotSent ? 'disabled' : 'default'" (click)="toggleQnClosed()" />
+                          </footer>
                           <footer class="doc-foot">
                             <app-button type="outline" label="เริ่มตัวอย่างใหม่" (click)="qnRestart()" />
                           </footer>
@@ -6804,48 +6995,6 @@
                               </table>
                             </div>
                           }
-                          <p class="slip-file-label">ผู้รับหนังสือแจ้งรายราย (รับคืนแล้ว {{ recipientBackCount(row.id) }})</p>
-                          <div class="table-wrap consult-table pack-table">
-                            <table>
-                              <thead>
-                                <tr>
-                                  <th class="col-no">ลำดับ</th>
-                                  <th>ผู้รับ</th>
-                                  <th>ส่งวันที่</th>
-                                  <th>ส่งคืนภายใน</th>
-                                  <th>สถานะ</th>
-                                  <th class="col-act">การจัดการ</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                @for (rcp of recipientsOf(row.id); track rcp.key; let n = $index) {
-                                  <tr>
-                                    <td class="col-no">{{ n + 1 }}</td>
-                                    <td>
-                                      <div class="approval-list__doc">
-                                        <strong>{{ rcp.label }}</strong>
-                                        <small>{{ rcp.group }} · {{ rcp.name }}</small>
-                                      </div>
-                                    </td>
-                                    <td>{{ rcp.sentOn }}</td>
-                                    <td>{{ rcp.dueOn }} {{ rcp.dueTime }} น.</td>
-                                    <td><app-status-tag variant="soft" [tone]="rcp.back ? 'success' : 'neutral'" [label]="rcp.back ? 'รับคืนแล้ว' : 'รอรับคืน'" /></td>
-                                    <td class="col-act">
-                                      <div class="made-actions">
-                                        <button type="button" class="office-view" (click)="openQuestionFile(rcp.href)">ดู</button>
-                                        <button type="button" class="office-view" (click)="downloadQuestionFile(rcp.href, rcp.name)">โหลด</button>
-                                        <button type="button" class="office-view" (click)="toggleRecipientBack(rcp.key)">{{ rcp.back ? 'ยกเลิกรับคืน' : 'บันทึกรับคืน' }}</button>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                } @empty {
-                                  <tr>
-                                    <td colspan="6">ยังไม่มีรายชื่อผู้รับ</td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
-                          </div>
                           <p class="slip-file-label">เอกสารตามขั้นตอนของกลุ่มนี้ ({{ questionFlowCount(row.id) }} ฉบับ)</p>
                           <div class="table-wrap consult-table pack-table">
                             <table>
@@ -6884,114 +7033,19 @@
                               }
                             </table>
                           </div>
-                          <div class="receipt__view">
-                              @if (exchangeStage(row) === 'done') {
-                                <p>กลุ่มนี้จบแล้ว ไม่ส่งกลับแก้ไข</p>
-                              } @else if (exchangeStage(row) === 'prepare') {
-                                <div class="slip-line">
-                                  <span>ประเภท<span class="req">*</span></span>
-                                  <div class="slip-choices">
-                                    <button type="button" (click)="exchangeKind = 'form'"><img [src]="exchangeKind === 'form' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />แบบสอบถาม</button>
-                                    <button type="button" (click)="exchangeKind = 'docs'"><img [src]="exchangeKind === 'docs' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />รับ-ส่งเอกสาร</button>
-                                  </div>
-                                </div>
-                                @if (exchangeKind === 'form') {
-                                  @for (part of questionnaireParts(row.id); track part) {
-                                    <p class="link-detail">{{ part }}</p>
-                                  }
-                                } @else {
-                                  <div class="slip-choices">
-                                    @for (head of exchangeHeads; track head) {
-                                      <button type="button" (click)="toggleHead(head)"><img [src]="pickedHeads.includes(head) ? 'assets/icons/por1-check-on.svg' : 'assets/icons/por1-check-off.svg'" width="24" height="24" alt="" />{{ head }}</button>
-                                    }
-                                  </div>
-                                }
-                                <div class="slip-line">
-                                  <span>การตอบกลับ<span class="req">*</span></span>
-                                  <div class="slip-choices">
-                                    <button type="button" (click)="exchangeReply = 'yes'"><img [src]="exchangeReply === 'yes' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ต้องตอบกลับ</button>
-                                    <button type="button" (click)="exchangeReply = 'no'"><img [src]="exchangeReply === 'no' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไม่ต้องตอบกลับ</button>
-                                  </div>
-                                </div>
-                                <div class="draft-form">
-                                  <app-thai-date-field label="วันที่" [required]="true" [value]="inquiryPaperOn" (valueChange)="inquiryPaperOn = $event" />
-                                  <app-input-field class="block wide" kind="textarea" label="คำนำส่ง" [required]="true" [value]="inquiryPaperNote" (valueChange)="inquiryPaperNote = $event" />
-                                </div>
-                                <footer class="doc-foot">
-                                  <app-button type="primary" label="ส่ง" [state]="inquiryPaperNote.trim() && (exchangeKind === 'form' || pickedHeads.length) ? 'default' : 'disabled'" (click)="sendExchange()" />
-                                </footer>
-                              } @else if (exchangeStage(row) === 'extend') {
-                                <p class="link-detail">ขอขยายเวลาได้ก่อนวันครบกำหนด 7 วัน ถ้าไม่ขอ ให้บันทึกคำตอบที่ส่งกลับ</p>
-                                <div class="draft-form">
-                                  <app-thai-date-field label="วันที่" [required]="true" [value]="inquiryPaperOn" (valueChange)="inquiryPaperOn = $event" />
-                                  <app-input-field class="block wide" kind="textarea" label="เนื้อความ" [required]="true" [value]="inquiryPaperNote" (valueChange)="inquiryPaperNote = $event" />
-                                </div>
-                                <footer class="doc-foot">
-                                  <app-button type="outline" label="ส่งหนังสือขอขยายเวลา" [state]="inquiryPaperNote.trim() ? 'default' : 'disabled'" (click)="recordExtensionAsk()" />
-                                  <app-button type="primary" label="บันทึกคำตอบ" [state]="inquiryPaperNote.trim() ? 'default' : 'disabled'" (click)="recordAnswer()" />
-                                </footer>
-                              } @else if (exchangeStage(row) === 'grant') {
-                                <p class="link-detail">กำหนดวันส่งคืนใหม่ ส่งแบบสอบถามใหม่ และส่งหนังสือตอบรับให้ขยายเวลา</p>
-                                <div class="draft-form">
-                                  <app-thai-date-field label="วันที่" [required]="true" [value]="inquiryPaperOn" (valueChange)="inquiryPaperOn = $event" />
-                                  <app-thai-date-field label="วันครบกำหนดใหม่" [required]="true" [value]="inquiryPaperDue" (valueChange)="inquiryPaperDue = $event" />
-                                  <app-input-field class="block wide" kind="textarea" label="เนื้อความ" [required]="true" [value]="inquiryPaperNote" (valueChange)="inquiryPaperNote = $event" />
-                                </div>
-                                <footer class="doc-foot">
-                                  <app-button type="primary" label="ส่งหนังสือตอบรับให้ขยายเวลา" [state]="inquiryPaperNote.trim() ? 'default' : 'disabled'" (click)="grantExtension()" />
-                                </footer>
-                              } @else {
-                                <p class="link-detail">ตรวจคำตอบแล้ว เลือกส่งกลับแก้ไขหรือจบกลุ่มนี้</p>
-                                @if (!questionOpen(row.id)) {
-                                  <footer class="doc-foot">
-                                    <app-button type="outline" label="เผยแพร่ฉบับเปิดเผย" (click)="publishQuestion(row.id)" />
-                                  </footer>
-                                }
-                                <div class="draft-form">
-                                  <app-thai-date-field label="วันที่" [required]="true" [value]="inquiryPaperOn" (valueChange)="inquiryPaperOn = $event" />
-                                  <app-input-field class="block wide" kind="textarea" label="เนื้อความแจ้งแก้ไข" [required]="true" [value]="inquiryPaperNote" (valueChange)="inquiryPaperNote = $event" />
-                                </div>
-                                <footer class="doc-foot">
-                                  <app-button type="primary" label="ไม่ส่งกลับแก้ไข" (click)="passInquiryQuestion(row.id)" />
-                                  <app-button type="outline" label="ส่งหนังสือแจ้งแก้ไข" [state]="inquiryPaperNote.trim() ? 'default' : 'disabled'" (click)="sendCorrection()" />
-                                </footer>
-                              }
-                              <p class="slip-file-label">ไฟล์เอกสาร</p>
-                              <div class="table-wrap slip-files">
-                                <table>
-                                  <thead>
-                                    <tr>
-                                      <th>ชื่อเอกสาร</th>
-                                      <th>วันที่บันทึก</th>
-                                      <th class="col-manage">การจัดการ</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    @for (paper of row.papers; track paper.docId) {
-                                      <tr>
-                                        <td>{{ inquiryLoopLabel(paper.kind) }} ครั้งที่ {{ paper.round }}</td>
-                                        <td>{{ paper.at }}</td>
-                                        <td>
-                                          @if (issuedDoc(paper.docId); as file) {
-                                            <div class="made-actions">
-                                              <button type="button" class="office-view" (click)="openEmbassyFile(file)">ดู</button>
-                                              <button type="button" class="office-view" (click)="downloadEmbassyFile(file)">ดาวน์โหลด</button>
-                                            </div>
-                                          }
-                                        </td>
-                                      </tr>
-                                    } @empty {
-                                      <tr>
-                                        <td>-</td>
-                                        <td>-</td>
-                                        <td></td>
-                                      </tr>
-                                    }
-                                  </tbody>
-                                </table>
-                              </div>
-                            </div>
                         }
+                          <p class="slip-file-label">คำตอบด้านเทคนิค (ประกบข้อมูลสองฝั่งในวาระอนุกรรมการด้านเทคนิค)</p>
+                          <p class="link-detail">ต้นเรื่องมักมาจากความเห็นผู้มีส่วนได้เสีย เจ้าหน้าที่ส่งหนังสือถามอุตสาหกรรมภายในหรือสมาคมโดยไม่ระบุชื่อผู้ร้อง แล้วนำข้อมูลสองฝั่งมาประกบในวาระ</p>
+                          @if (!laterPhase.visit) {
+                            <app-file-field label="แนบคำตอบด้านเทคนิค" [required]="false" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" (valueChange)="addTechAnswer($event)" />
+                          } @else {
+                            <p class="link-detail">ปิดการแนบแล้ว เพราะตรวจสถานประกอบการเสร็จแล้ว</p>
+                          }
+                          @for (name of techAnswerFolder; track name) {
+                            <p class="link-detail">{{ name }} <button type="button" class="office-view office-view--text" (click)="removeTechAnswer(name)">ลบ</button></p>
+                          } @empty {
+                            <p class="link-detail">ยังไม่มีคำตอบด้านเทคนิคในโฟลเดอร์</p>
+                          }
                         @if (inquiryQuestionsDone) {
                           <p>แบบสอบถามทั้งสามกลุ่มผ่านแล้ว ขั้นต่อไปในกลุ่มนี้คือตรวจสถานประกอบการ</p>
                         }
@@ -7114,6 +7168,82 @@
                               }
                             </table>
                           </div>
+                          @if (visitPhaseNow === 'tour') {
+                            <p class="link-detail">ชมโรงงานไม่บังคับ ทำเมื่อใดก็ได้ ไม่ต้องรอขั้นอื่น และไม่ขวางการตรวจข้อมูลหรือการบันทึกผลการไต่สวน</p>
+                          }
+                          @if (visitView === 'dom' && visitPhaseNow === 'before') {
+                            <div class="slip-line">
+                              <span>วิธีตรวจในประเทศ<span class="req">*</span></span>
+                              <div class="slip-choices">
+                                <button type="button" (click)="setVisitMode('onsite')"><img [src]="visitMode === 'onsite' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไปตรวจที่ทำการบริษัท</button>
+                                <button type="button" (click)="setVisitMode('zoom')"><img [src]="visitMode === 'zoom' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ตรวจผ่าน Zoom (ไม่ต้องขออนุมัติเดินทาง)</button>
+                              </div>
+                            </div>
+                            <p class="link-detail">ให้บริษัทเสนอวันตรวจก่อน แล้วเสนอ อธ. อนุมัติ และออกหนังสือแจ้งแยกรายบริษัท</p>
+                          }
+                          @if (visitView === 'for' && visitPhaseNow === 'before') {
+                            <div class="slip-line">
+                              <span>การเบิกจ่ายเดินทางต่างประเทศ<span class="req">*</span></span>
+                              <div class="slip-choices">
+                                <button type="button" (click)="setVisitPay('loan')"><img [src]="visitPay === 'loan' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ยืมเงินทดรองจ่าย</button>
+                                <button type="button" (click)="setVisitPay('reimburse')"><img [src]="visitPay === 'reimburse' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />สำรองจ่ายแล้วเบิกคืน</button>
+                              </div>
+                            </div>
+                            <div class="draft-form">
+                              <app-input-field label="งบประมาณการเดินทาง (บาท) ระบุก่อนเสนอขออนุมัติ" [required]="true" [editable]="!visitStageDone('for1')" [value]="visitBudget" (valueChange)="setVisitBudget($event)" />
+                            </div>
+                            <p class="link-detail">{{ visitBudget ? 'ระบุงบแล้ว ขออนุมัติเดินทางได้' : 'ต้องระบุงบประมาณก่อน จึงบันทึกขั้นขออนุมัติเดินทางได้' }} · ขอจองตั๋ว หนังสือเดินทางและวีซ่าผ่านกองการต่างประเทศ</p>
+                          }
+                          @if (visitPhaseNow === 'during' || visitPhaseNow === 'after') {
+                            <p class="slip-file-label">โฟลเดอร์เอกสารการตรวจ ({{ visitView === 'dom' ? 'ในประเทศ' : 'ต่างประเทศ' }})</p>
+                            <p class="link-detail">เลือกไฟล์แล้วระบบบันทึกชื่อไฟล์เข้าโฟลเดอร์ของเคส (หน้านี้ยังไม่เก็บตัวไฟล์ไว้ในเซิร์ฟเวอร์)</p>
+                            @for (folder of visitFolders; track folder.id) {
+                              <app-file-field [label]="folder.label" [required]="false" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" (valueChange)="addVisitFolderFile(folder.id, $event)" />
+                              @for (name of visitFolderFiles(folder.id); track name) {
+                                <p class="link-detail">{{ folder.label }}: {{ name }} <button type="button" class="office-view office-view--text" (click)="removeVisitFolderFile(folder.id, name)">ลบ</button></p>
+                              }
+                            }
+                          }
+                          @if (visitPhaseNow === 'after') {
+                            <footer class="doc-foot">
+                              <app-button type="outline" label="ให้ AI ตรวจใบแจ้งหนี้และใบสำคัญ (จำลอง)" (click)="visitAiChecked = true" />
+                            </footer>
+                            @if (visitAiChecked) {
+                              <p class="link-detail">ผลตรวจ (จำลองด้วยกฎเทียบตัวเลข ไม่ได้อ่านภาพใบเสร็จจริง)</p>
+                              <div class="table-wrap consult-table pack-table">
+                                <table>
+                                  <thead><tr><th class="col-no">ลำดับ</th><th>รายการ</th><th>ผลตรวจ</th><th class="col-fit">สถานะ</th></tr></thead>
+                                  <tbody>
+                                    @for (row of visitInvoiceCheck; track row.item; let n = $index) {
+                                      <tr>
+                                        <td class="col-no">{{ n + 1 }}</td>
+                                        <td>{{ row.item }}</td>
+                                        <td>{{ row.text }}</td>
+                                        <td class="col-fit"><app-status-tag variant="soft" [tone]="row.ok ? 'success' : 'warning'" [label]="row.ok ? 'ผ่าน' : 'ต้องตรวจ'" /></td>
+                                      </tr>
+                                    }
+                                  </tbody>
+                                </table>
+                              </div>
+                            }
+                          }
+                          @if (visitPhaseNow !== 'tour') {
+                            <p class="slip-file-label">กรณีข้อมูลไม่เพียงพอ</p>
+                            @if (visitSkipReason) {
+                              <p class="link-detail">ข้ามการตรวจ{{ visitView === 'for' ? 'ต่างประเทศ' : 'ในประเทศ' }}แล้ว ใช้ข้อเท็จจริงที่มีอยู่ เหตุผล: {{ visitSkipReason }}</p>
+                              <footer class="doc-foot">
+                                <app-button type="outline" label="ยกเลิกการข้าม" [state]="laterPhase.visit ? 'disabled' : 'default'" (click)="clearVisitSkip()" />
+                              </footer>
+                            } @else {
+                              <p class="link-detail">ถ้าข้อมูลที่ได้รับไม่เพียงพอหรือบริษัทไม่ร่วมมือ ข้ามการตรวจได้ ระบบบันทึกเหตุผลและใช้ข้อเท็จจริงที่มีอยู่ตามมาตรา 27</p>
+                              <div class="draft-form">
+                                <app-input-field class="block wide" kind="textarea" label="เหตุผลที่ข้ามการตรวจ" [required]="false" [value]="visitSkipDraft" (valueChange)="visitSkipDraft = $event" />
+                              </div>
+                              <footer class="doc-foot">
+                                <app-button type="outline" label="บันทึกข้ามการตรวจ" [state]="visitSkipDraft.trim() && !laterPhase.visit ? 'default' : 'disabled'" (click)="saveVisitSkip()" />
+                              </footer>
+                            }
+                          }
                           @if ((visitView === 'dom' && visitPhaseNow === 'tour') || (visitView === 'for' && visitPhaseNow === 'after')) {
                           <p class="slip-file-label">สรุปการเบิกจ่ายและเคลียร์เงินยืม ({{ visitView === 'dom' ? 'ชมโรงงานในประเทศ' : 'เดินทางตรวจต่างประเทศ' }} · ข้อมูลจำลองเพื่อสาธิต)</p>
                           <div class="table-wrap consult-table pack-table">
@@ -7574,6 +7704,44 @@
                   </div>
                 }
               </dl>
+              <section class="notice-form" aria-label="มาตรการชั่วคราว">
+                <h3>มาตรการชั่วคราว (ใช้ได้ 4 เดือน ขยายได้ไม่เกิน 2 เดือน)</h3>
+                <p class="link-detail">นับจากวันที่ ทตอ. มีมติและออกประกาศเรียกเก็บอากรชั่วคราว ระบบคำนวณวันสิ้นสุดให้ และต้องบันทึกสถิติอากรที่เก็บได้ระหว่างมาตรการ ข้อมูลรายสัปดาห์ผ่านการกรองรหัสอากรที่เกี่ยวข้องและตัดรายการซ้ำแล้ว (ทีม Data Mining)</p>
+                <div class="draft-form">
+                  <app-thai-date-field label="วันที่เริ่มใช้มาตรการชั่วคราว" [required]="true" [editable]="!provStart" [value]="provStart || provStartDraft" (valueChange)="provStartDraft = $event" />
+                </div>
+                @if (!provStart) {
+                  <footer class="doc-foot">
+                    <app-button type="primary" label="บันทึกวันที่เริ่ม" [state]="provStartDraft ? 'default' : 'disabled'" (click)="saveProvStart()" />
+                  </footer>
+                } @else {
+                  <div class="slip-line">
+                    <span>ขยายเวลามาตรการ</span>
+                    <div class="slip-choices">
+                      <button type="button" [disabled]="laterPhase.measures" (click)="setProvExtend(0)"><img [src]="provExtend === 0 ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไม่ขยาย (4 เดือน)</button>
+                      <button type="button" [disabled]="laterPhase.measures" (click)="setProvExtend(1)"><img [src]="provExtend === 1 ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ขยาย 1 เดือน (รวม 5)</button>
+                      <button type="button" [disabled]="laterPhase.measures" (click)="setProvExtend(2)"><img [src]="provExtend === 2 ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ขยาย 2 เดือน (รวมสูงสุด 6)</button>
+                    </div>
+                  </div>
+                  <p class="link-detail">วันที่เริ่ม {{ provStart }} · วันสิ้นสุดมาตรการ {{ provEnd }} · {{ provRemainDays >= 0 ? 'เหลืออีก ' + provRemainDays + ' วัน' : 'เลยกำหนดแล้ว' }}</p>
+                }
+                <p class="slip-file-label">สถิติการเรียกเก็บอากรระหว่างมาตรการชั่วคราว</p>
+                @if (provStat; as stat) {
+                  <p class="link-detail">ยอดอากรที่เก็บได้ {{ stat.amount }} บาท จาก {{ stat.count }} รายการ (กรองแล้ว) บันทึกเมื่อ {{ stat.at }}</p>
+                } @else {
+                  <p class="link-detail">ยังไม่มีสถิติ ต้องบันทึกก่อนจึงปิดมาตรการ</p>
+                }
+                <div class="draft-form">
+                  <app-input-field label="ยอดอากรที่เก็บได้ (บาท)" [required]="true" [editable]="true" [value]="provStatAmount" (valueChange)="provStatAmount = $event" />
+                  <app-input-field label="จำนวนรายการหลังกรองและตัดซ้ำ" [required]="true" [editable]="true" [value]="provStatCount" (valueChange)="provStatCount = $event" />
+                </div>
+                @if (provError) {
+                  <p class="qn-error" role="alert">{{ provError }}</p>
+                }
+                <footer class="doc-foot">
+                  <app-button type="outline" label="บันทึกสถิติอากร" [state]="provStatAmount.trim() && provStatCount.trim() ? 'default' : 'disabled'" (click)="saveProvStat()" />
+                </footer>
+              </section>
               <div class="sheet__split">
                 <nav class="toc" aria-label="ผลขั้นต้น">
                   @for (step of prelimNav; track step.id; let i = $index) {
@@ -7834,6 +8002,44 @@
               </div>
                 }
               </dl>
+              <section class="notice-form" aria-label="การโพสต์และการถอนคำขอ">
+                <h3>การโพสต์ร่างผลบนเว็บไซต์รายกลุ่ม</h3>
+                <p class="link-detail">แต่ละกลุ่มเลือกเองว่าจะโพสต์ร่างผลหรือไม่ (ยังรอ ผอ. ยืนยันว่าจะบังคับทุกเคสหรือไม่)</p>
+                <div class="table-wrap consult-table pack-table">
+                  <table>
+                    <thead><tr><th class="col-no">ลำดับ</th><th>กลุ่มผู้มีส่วนได้เสีย</th><th class="col-fit">สถานะ</th><th class="col-act">เลือก</th></tr></thead>
+                    <tbody>
+                      @for (group of postGroups; track group.id; let n = $index) {
+                        <tr>
+                          <td class="col-no">{{ n + 1 }}</td>
+                          <td>{{ group.label }}</td>
+                          <td class="col-fit"><app-status-tag variant="soft" [tone]="postChoiceOf(group.id) === 'post' ? 'success' : postChoiceOf(group.id) === 'skip' ? 'neutral' : 'warning'" [label]="postChoiceOf(group.id) === 'post' ? 'โพสต์' : postChoiceOf(group.id) === 'skip' ? 'ไม่โพสต์' : 'ยังไม่เลือก'" /></td>
+                          <td class="col-act">
+                            <div class="made-actions">
+                              <button type="button" class="office-view" [disabled]="laterPhase.draftFinal" (click)="setPostChoice(group.id, 'post')">โพสต์</button>
+                              <button type="button" class="office-view" [disabled]="laterPhase.draftFinal" (click)="setPostChoice(group.id, 'skip')">ไม่โพสต์</button>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <p class="slip-file-label">ขอถอนคำขอ (ทำได้ก่อนออกร่างผลสิ้นสุด และต้องมีมติ)</p>
+                @if (draftWithdrawInfo; as wd) {
+                  <p class="link-detail">ถอนคำขอแล้ว วันที่ {{ wd.on }} ตามมติ: {{ wd.motion }} ไม่ออกร่างผลสิ้นสุด</p>
+                } @else {
+                  <div class="draft-form">
+                    <app-input-field class="block wide" kind="textarea" label="มติที่ประชุมรองรับการถอนคำขอ" [required]="false" [value]="draftWithdrawMotion" (valueChange)="draftWithdrawMotion = $event" />
+                  </div>
+                  @if (provError) {
+                    <p class="qn-error" role="alert">{{ provError }}</p>
+                  }
+                  <footer class="doc-foot">
+                    <app-button type="outline" label="บันทึกการถอนคำขอ" [state]="draftWithdrawMotion.trim() && !laterPhase.draftFinal ? 'default' : 'disabled'" (click)="withdrawDraft()" />
+                  </footer>
+                }
+              </section>
               <div class="sheet__split">
                 <nav class="toc" aria-label="ร่างผลสิ้นสุด">
                   @for (step of draftNav; track step.id; let i = $index) {
@@ -7887,7 +8093,7 @@
                   </div>
                       </div>
                       <footer class="doc-foot">
-                        <app-button type="primary" label="บันทึกการส่งต่อ" [state]="draftSubstance ? 'default' : 'disabled'" (click)="closeDraft()" />
+                        <app-button type="primary" label="บันทึกการส่งต่อ" [state]="draftSubstance && !draftWithdrawn ? 'default' : 'disabled'" (click)="closeDraft()" />
                       </footer>
                     </section>
                   } @else {
@@ -8118,6 +8324,19 @@
                   </div>
                 }
               </dl>
+              <section class="notice-form" aria-label="มติการใช้มาตรการ">
+                <h3>มติการใช้มาตรการ</h3>
+                <div class="slip-line">
+                  <span>มติ ทตอ.<span class="req">*</span></span>
+                  <div class="slip-choices">
+                    <button type="button" [disabled]="laterPhase.finalResult" (click)="setFinalMeasure('yes')"><img [src]="!finalNoMeasure ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ใช้มาตรการ เรียกเก็บอากร</button>
+                    <button type="button" [disabled]="laterPhase.finalResult" (click)="setFinalMeasure('no')"><img [src]="finalNoMeasure ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไม่ใช้มาตรการ</button>
+                  </div>
+                </div>
+                @if (finalNoMeasure) {
+                  <p class="link-detail">ไม่ใช้มาตรการ: ไม่ต้องออกประกาศเรียกเก็บอากร แต่ต้องแจ้งผลให้ผู้มีส่วนได้เสียทุกคน ไม่ต้องทำขั้นทบทวนและคืนอากร</p>
+                }
+              </section>
               <div class="sheet__split">
                 <nav class="toc" aria-label="ผลสิ้นสุด">
                   @for (step of finalNav; track step.id; let i = $index) {
@@ -12225,17 +12444,58 @@
                           <p class="slip-file-label">ผู้ลงทะเบียน {{ registerRows.length }} ราย · รอตรวจ {{ stakeholderPendingCount }} ราย · จะได้รับหนังสือแจ้ง {{ hearingRecipients.length }} ราย</p>
                           <div class="made-actions">
                             <app-button type="primary" label="อนุมัติทั้งหมดที่รอตรวจ" [state]="stakeholderPendingCount ? 'default' : 'disabled'" (click)="approveAllStakeholders()" />
+                            <app-button type="outline" [label]="outsideOpen ? 'ปิดฟอร์มคีย์นอกระบบ' : 'คีย์ผู้แจ้งความจำนงนอกระบบ'" (click)="outsideOpen = !outsideOpen" />
                           </div>
+                          @if (outsideOpen) {
+                            <p class="link-detail">ผู้ที่แจ้งความจำนงทางหนังสือ อีเมล หรือโทรศัพท์ เจ้าหน้าที่คีย์ข้อมูลและแนบเอกสารสแกนที่ได้รับ รายการจะแสดงในตารางนี้เป็น "นอกระบบ" และต้องผ่านการตรวจเหมือนรายอื่น</p>
+                            <div class="draft-form">
+                              <app-input-field class="block wide" label="ชื่อผู้มีส่วนได้เสีย / บริษัท" [required]="true" [editable]="true" [value]="outsideName" (valueChange)="outsideName = $event" />
+                              <app-input-field label="ผู้ติดต่อ" [required]="true" [editable]="true" [value]="outsideContact" (valueChange)="outsideContact = $event" />
+                              <app-input-field label="โทรศัพท์ / อีเมล" [required]="false" [editable]="true" [value]="outsideTel" (valueChange)="outsideTel = $event" />
+                              <app-input-field label="จำนวนผู้เข้าร่วม (คน)" [required]="true" [editable]="true" [value]="outsideHead" (valueChange)="outsideHead = $event" />
+                            </div>
+                            <div class="slip-line">
+                              <span>ประเภท<span class="req">*</span></span>
+                              <div class="slip-choices">
+                                @for (item of outsideKinds; track item.id) {
+                                  <button type="button" (click)="outsideKind = item.id"><img [src]="outsideKind === item.id ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />{{ item.label }}</button>
+                                }
+                              </div>
+                            </div>
+                            <div class="slip-line">
+                              <span>รูปแบบการเข้าร่วม<span class="req">*</span></span>
+                              <div class="slip-choices">
+                                <button type="button" (click)="outsideSpeak = true"><img [src]="outsideSpeak ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />แถลงด้วย</button>
+                                <button type="button" (click)="outsideSpeak = false"><img [src]="!outsideSpeak ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />เข้าร่วมอย่างเดียว</button>
+                              </div>
+                            </div>
+                            <app-file-field label="เอกสารสแกนที่ได้รับ" [required]="true" accept=".pdf,.png,.jpg,.jpeg" note="เพิ่มได้หลายไฟล์ เลือกทีละไฟล์" (valueChange)="outsideFile = $event; addOutsideFile()" />
+                            @for (name of outsideFiles; track name) {
+                              <p class="link-detail">{{ name }} <button type="button" class="office-view office-view--text" (click)="removeOutsideFile(name)">ลบ</button></p>
+                            }
+                            <div class="draft-form">
+                              <app-file-field label="หนังสือมอบอำนาจ (ถ้ามี)" [required]="false" accept=".pdf,.png,.jpg,.jpeg" [value]="outsidePoa" (valueChange)="outsidePoa = $event" />
+                              @if (outsidePoa) {
+                                <app-thai-date-field label="วันที่หนังสือมอบอำนาจ" [required]="true" limit="untilToday" [value]="outsidePoaDate" (valueChange)="outsidePoaDate = $event" />
+                              }
+                            </div>
+                            @if (outsideError) {
+                              <p class="qn-error" role="alert">{{ outsideError }}</p>
+                            }
+                            <footer class="doc-foot">
+                              <app-button type="primary" label="บันทึกผู้แจ้งนอกระบบ" (click)="saveOutsideStakeholder()" />
+                            </footer>
+                          }
                           <div class="table-wrap consult-table pack-table">
                             <table>
                               <thead>
                                 <tr>
                                   <th class="col-no">ลำดับ</th>
                                   <th>ผู้มีส่วนได้เสีย</th>
-                                  <th>การลงทะเบียน</th>
+                                  <th>ช่องทาง</th>
                                   <th class="col-fit">สถานะ</th>
                                   <th>จุดประสงค์ที่แจ้ง</th>
-                                  <th>การแจ้งเข้าร่วม</th>
+                                  <th>การเข้าร่วม</th>
                                   <th class="col-act">การดำเนินการ</th>
                                 </tr>
                               </thead>
@@ -12248,9 +12508,17 @@
                                         <strong>{{ row.name }}</strong>
                                         <small>{{ row.kinds }}</small>
                                         @if (row.fixNote) { <small>{{ row.fixNote }}</small> }
+                                        @if (row.contact) { <small>ผู้ติดต่อ {{ row.contact }}</small> }
+                                        @if (row.poa) { <small>หนังสือมอบอำนาจ {{ row.poa }}</small> }
+                                        @for (file of row.files; track file) { <small>แนบ {{ file }}</small> }
                                       </div>
                                     </td>
-                                    <td>{{ row.window }}</td>
+                                    <td>
+                                      <div class="approval-list__doc">
+                                        <strong>{{ row.viaLabel }}</strong>
+                                        <small>{{ row.window }}</small>
+                                      </div>
+                                    </td>
                                     <td class="col-fit"><app-status-tag variant="soft" [tone]="row.tone" [label]="row.status" /></td>
                                     <td>
                                       <div class="approval-list__doc">
@@ -12261,6 +12529,7 @@
                                     <td>
                                       <div class="approval-list__doc">
                                         <small>{{ row.notice }}</small>
+                                        @if (row.speakLabel) { <small>{{ row.speakLabel }} · {{ row.headcount }} คน</small> }
                                         @if (row.attend) { <small>{{ row.attend }}</small> }
                                       </div>
                                     </td>

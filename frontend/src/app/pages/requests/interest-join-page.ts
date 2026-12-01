@@ -2,6 +2,9 @@ import { Component } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Accounts } from '../../accounts';
 import { DftButton } from '../../button/button';
+import { FileField } from '../../fields/file-field';
+import { thaiDateOk } from '../../fields/field-rules';
+import { ThaiDateField } from '../../fields/thai-date-field';
 import { InputField } from '../../input-field/input-field';
 import { AuthShell } from '../auth-shell/auth-shell';
 import { InterestKind, InterestPhase, InterestPurpose, interestPurposeLabel, interestPurposes, saveInterestFiling } from './interest-invite';
@@ -9,7 +12,7 @@ import { archiveCases, findListedCase } from './request-cases';
 
 @Component({
   selector: 'app-interest-join-page',
-  imports: [AuthShell, InputField, DftButton, RouterLink],
+  imports: [AuthShell, InputField, DftButton, RouterLink, FileField, ThaiDateField],
   templateUrl: './interest-join-page.html',
   styleUrl: '../login/login-page.css',
 })
@@ -31,6 +34,9 @@ export class InterestJoinPage {
   protected company = '';
   protected companyKinds: InterestKind[] = [];
   protected companySigned = false;
+  /** หนังสือมอบอำนาจที่สแกน แนบครั้งเดียวตอนลงทะเบียน พร้อมวันที่ใช้ */
+  protected poaFile = '';
+  protected poaDate = '';
   protected receipt = '';
   protected companyReceipt = '';
   protected error = '';
@@ -109,6 +115,10 @@ export class InterestJoinPage {
       this.error = 'กรอกหน่วยงานที่ทำการแทน เลือกประเภท แล้วลงนาม';
       return;
     }
+    if (this.acting && (!this.poaFile || !thaiDateOk(this.poaDate, 'untilToday'))) {
+      this.error = 'แนบหนังสือมอบอำนาจที่สแกนและระบุวันที่ใช้ให้ถูกต้อง (แนบครั้งเดียวตอนลงทะเบียน)';
+      return;
+    }
     const result = this.accounts.registerInterest(this.taxId, this.password, this.name, this.company);
     if (result === 'invalid') {
       this.error = 'กรอกชื่อ เลข 13 หลัก และรหัสผ่านอย่างน้อย 8 ตัว';
@@ -140,6 +150,8 @@ export class InterestJoinPage {
       group: '',
       fixNote: '',
       fixDue: '',
+      via: 'system',
+      ...(this.acting ? { poaFile: this.poaFile, poaDate: this.poaDate } : {}),
     });
     this.error = '';
     this.step = 'sent';

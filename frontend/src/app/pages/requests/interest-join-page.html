@@ -59,6 +59,9 @@
         <span>{{ kindLabel(kind) }}</span>
       </label>
     }
+    <p class="lead">หนังสือมอบอำนาจ แนบครั้งเดียวตอนลงทะเบียน เจ้าหน้าที่ตรวจและรับรองตามดุลยพินิจ</p>
+    <app-file-field label="หนังสือมอบอำนาจ (สแกน)" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [value]="poaFile" (valueChange)="poaFile = $event" />
+    <app-thai-date-field label="วันที่ใช้หนังสือมอบอำนาจ" [required]="true" limit="untilToday" [value]="poaDate" (valueChange)="poaDate = $event" />
     <label class="trust">
       <input type="checkbox" [checked]="companySigned" (change)="companySigned = $any($event.target).checked" />
       <span>ลงนามในนามหน่วยงาน</span>

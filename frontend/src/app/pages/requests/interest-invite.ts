@@ -36,7 +36,28 @@ export type InterestFiling = {
   group: InterestKind | '';
   fixNote: string;
   fixDue: string;
+  /** ไม่ระบุ = ลงทะเบียนเองผ่านระบบ, outside = เจ้าหน้าที่คีย์ให้จากผู้ที่ติดต่อนอกระบบ */
+  via?: InterestVia;
+  /** ผู้ติดต่อของรายที่คีย์นอกระบบ */
+  contact?: string;
+  contactTel?: string;
+  /** แถลงด้วย หรือเข้าร่วมเฉยๆ */
+  speak?: boolean;
+  headcount?: number;
+  /** หนังสือมอบอำนาจที่สแกนแนบ (ชื่อไฟล์) และวันที่ใช้ ตอนลงทะเบียนครั้งเดียว */
+  poaFile?: string;
+  poaDate?: string;
+  /** ไฟล์อื่นที่สแกนแนบ */
+  files?: string[];
+  note?: string;
 };
+
+export type InterestVia = 'system' | 'outside';
+
+/** แสดงเป็นข้อความ ไม่ใช้สีแยก */
+export function interestViaLabel(via: InterestVia | undefined): string {
+  return via === 'outside' ? 'นอกระบบ' : 'ในระบบ';
+}
 
 // เก็บใน localStorage เพื่อให้หน้าลงทะเบียนของผู้มีส่วนได้เสียกับหน้าเจ้าหน้าที่ใช้ข้อมูลชุดเดียวกันข้ามแท็บ
 const filingKey = 'dft-interest-filings';

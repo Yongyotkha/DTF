@@ -6,8 +6,10 @@
  */
 export type QnParty = 'importer' | 'domestic' | 'exporter';
 export type QnVia = 'system' | 'outside';
-export type QnStep = 'send' | 'extend-ask' | 'extend-grant' | 'extend-deny' | 'reply' | 'revise' | 'accept';
-export type QnState = 'draft' | 'waiting' | 'extend' | 'replied' | 'revise' | 'done';
+export type QnStep = 'send' | 'extend-ask' | 'extend-grant' | 'extend-deny' | 'reply' | 'revise' | 'accept' | 'unrelated';
+export type QnState = 'draft' | 'waiting' | 'extend' | 'replied' | 'revise' | 'done' | 'unrelated';
+/** ประเภทเอกสารในทะเบียน: หนังสือขอขยายเวลา / แบบสอบถามและคำตอบ / หนังสือขอข้อมูลเพิ่มเติมหรือแก้ไข */
+export type QnDocKind = 'extension' | 'answer' | 'info';
 
 export type QnEvent = {
   id: string;
@@ -143,6 +145,7 @@ export function qnState(row: QnThread): QnState {
   const last = row.events.at(-1);
   if (!last) return 'draft';
   const lastAt = (step: QnStep) => row.events.map((event) => event.step).lastIndexOf(step);
+  if (last.step === 'unrelated') return 'unrelated';
   if (last.step === 'accept') return 'done';
   if (last.step === 'reply') return 'replied';
   if (last.step === 'extend-ask') return 'extend';
@@ -155,12 +158,13 @@ export function qnStateLabel(state: QnState): string {
   if (state === 'revise') return 'รอตอบฉบับปรับปรุง';
   if (state === 'extend') return 'ขอขยายเวลา รอพิจารณา';
   if (state === 'replied') return 'ตอบแล้ว รอตรวจ';
+  if (state === 'unrelated') return 'ไม่เกี่ยวข้อง (เก็บเป็นหลักฐาน)';
   return 'ผ่านแล้ว';
 }
 
 export function qnStateTone(state: QnState): 'success' | 'warning' | 'info' | 'neutral' {
   if (state === 'done') return 'success';
-  if (state === 'draft') return 'neutral';
+  if (state === 'draft' || state === 'unrelated') return 'neutral';
   if (state === 'replied') return 'info';
   return 'warning';
 }
@@ -172,6 +176,7 @@ export function qnStepLabel(step: QnStep): string {
   if (step === 'extend-deny') return 'ไม่อนุมัติขยายเวลา';
   if (step === 'reply') return 'ส่งคำตอบ';
   if (step === 'revise') return 'ขอให้ปรับปรุง';
+  if (step === 'unrelated') return 'แจ้งว่าไม่เกี่ยวข้อง';
   return 'ตรวจแล้วผ่าน';
 }
 
@@ -186,3 +191,72 @@ export function qnWho(event: QnEvent): string {
 }
 
 export const qnFormRoot = 'assets/samples/ad1046/qn/';
+
+export function qnDocKind(step: QnStep): QnDocKind {
+  if (step === 'extend-ask' || step === 'extend-grant' || step === 'extend-deny') return 'extension';
+  if (step === 'revise') return 'info';
+  return 'answer';
+}
+
+export const qnDocKindLabel: Record<QnDocKind, string> = {
+  extension: 'หนังสือขอขยายเวลา',
+  answer: 'แบบสอบถามและคำตอบ',
+  info: 'หนังสือขอข้อมูลเพิ่มเติม/แก้ไข',
+};
+
+/** เอกสารที่กรมออก (เรา → บริษัท) หรือบริษัทส่งมา */
+export function qnDirection(event: QnEvent): 'out' | 'in' {
+  if (event.step === 'send' || event.step === 'extend-grant' || event.step === 'extend-deny' || event.step === 'revise' || event.step === 'accept') return 'out';
+  if (event.step === 'unrelated') return 'in';
+  return 'in';
+}
+
+/** จำนวนวันจาก a ถึง b (บวก = b อยู่หลัง a) ใช้วันที่ไทย dd/mm/yyyy พ.ศ. */
+export function qnDaysBetween(a: string, b: string): number {
+  const parse = (value: string): number | null => {
+    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value.trim());
+    return match ? Date.UTC(Number(match[3]) - 543, Number(match[2]) - 1, Number(match[1])) : null;
+  };
+  const from = parse(a);
+  const to = parse(b);
+  if (from === null || to === null) return 0;
+  return Math.round((to - from) / 86400000);
+}
+
+/** เพดานการขยายเวลา: รวมไม่เกิน 30 วันต่อบริษัท แบ่งขยายเป็นงวดได้ */
+export const qnExtendLimit = 30;
+/** ขอขยายเวลาก่อนครบกำหนดน้อยกว่า 7 วัน ให้เตือนและขอการยืนยัน */
+export const qnExtendNoticeDays = 7;
+
+export type QnLedger = { limit: number; used: number; left: number; asks: number; grants: number; denies: number };
+
+/** ตารางวันที่ขยายไปแล้วและคงเหลือของบริษัทนี้ นับจากวันครบกำหนดก่อนหน้าถึงวันครบกำหนดใหม่ที่อนุมัติ */
+export function qnLedger(row: QnThread): QnLedger {
+  let current = '';
+  let used = 0;
+  let asks = 0;
+  let grants = 0;
+  let denies = 0;
+  for (const event of row.events) {
+    if ((event.step === 'send' || event.step === 'revise') && event.due) current = event.due;
+    if (event.step === 'extend-ask') asks += 1;
+    if (event.step === 'extend-deny') denies += 1;
+    if (event.step === 'extend-grant' && event.due) {
+      used += Math.max(0, qnDaysBetween(current || row.dueOn, event.due));
+      current = event.due;
+      grants += 1;
+    }
+  }
+  return { limit: qnExtendLimit, used, left: Math.max(0, qnExtendLimit - used), asks, grants, denies };
+}
+
+/** ใส่ผู้ตอบของเคสตามรายชื่อที่กำหนด (ใช้กับเคสตัวอย่างที่มีรายชื่อจริง) */
+export function qnSeedWith(caseId: string, list: { slug: string; party: QnParty; name: string; username?: string }[]): void {
+  if (!caseId) return;
+  const rows = readQn();
+  if (rows.some((row) => row.caseId === caseId)) return;
+  writeQn([
+    ...rows,
+    ...list.map((row) => ({ id: `${caseId}:${row.slug}`, caseId, party: row.party, name: row.name, username: row.username ?? '', via: 'outside' as QnVia, dueOn: '', events: [] })),
+  ]);
+}

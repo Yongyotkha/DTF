@@ -35,8 +35,8 @@ import { cvdChosen, readFilingIntent } from './filing-intent';
 import { downloadFormTemplate } from './form-template';
 import { requestForms } from './form-catalog';
 import { caseKey, findListedCase, type ListedCase } from './request-cases';
-import { qnAct, qnAddDays, qnFormRoot, qnForCase, qnReset, qnSeed, qnSetVia, qnState, qnStateLabel, qnStateTone, qnStepLabel, qnToday, qnViaLabel, qnWho, type QnEvent, type QnThread, type QnVia } from './qn-exchange';
-import { filingsFor, interestKindLabel, interestPurposeLabel, invitePath, joinedFor, readInterestFilings, rememberJoined, removeInterestFilings, saveInterestFiling, updateInterestFiling, type InterestFilingStatus, type InterestKind, type InterestPhase, type InterestPurpose } from './interest-invite';
+import { qnAct, qnAddDays, qnDaysBetween, qnDirection, qnDocKind, qnDocKindLabel, qnExtendLimit, qnExtendNoticeDays, qnFormRoot, qnForCase, qnLedger, qnReset, qnSeed, qnSeedWith, qnSetVia, qnState, qnStateLabel, qnStateTone, qnStepLabel, qnToday, qnViaLabel, qnWho, type QnDocKind, type QnEvent, type QnLedger, type QnThread, type QnVia } from './qn-exchange';
+import { filingsFor, interestKindLabel, interestViaLabel, interestPurposeLabel, invitePath, joinedFor, readInterestFilings, rememberJoined, removeInterestFilings, saveInterestFiling, updateInterestFiling, type InterestFilingStatus, type InterestKind, type InterestPhase, type InterestPurpose } from './interest-invite';
 import QRCode from 'qrcode';
 import { TextEditorToolbar } from '../../text-editor-toolbar/text-editor-toolbar';
 import {
@@ -267,20 +267,21 @@ const VISIT_FOREIGN_SCHEDULE: VisitSchedule[] = [
 type VisitPhase = 'tour' | 'before' | 'during' | 'after';
 type VisitStageDef = { id: string; scope: VisitScope; phase: VisitPhase; title: string; hint: string; on: string; kinds: string[]; files: number[] };
 const VISIT_STAGE_DEFS: VisitStageDef[] = [
-  { id: 'dom0', scope: 'dom', phase: 'tour', title: 'ชมโรงงานก่อนเปิดไต่สวน', hint: 'ไปชมสายการผลิตของผู้ผลิตภายในเพื่อเข้าใจสินค้าและกระบวนการผลิต', on: '25/06/2563', kinds: ['บันทึกขออนุมัติไปชมโรงงาน', 'หนังสือแจ้งผู้ผลิตขอเข้าชมสายการผลิต'], files: [0] },
+  { id: 'dom0', scope: 'dom', phase: 'tour', title: 'ชมโรงงาน (ไม่บังคับ ทำเมื่อใดก็ได้)', hint: 'ไม่บังคับ ทำตอนไหนก็ได้ ไม่ต้องรอขั้นอื่น และไม่นับรวมเงื่อนไขของการตรวจข้อมูล ไปชมสายการผลิตของผู้ผลิตภายในเพื่อเข้าใจสินค้าและกระบวนการผลิต', on: '25/06/2563', kinds: ['บันทึกขออนุมัติไปชมโรงงาน', 'หนังสือแจ้งผู้ผลิตขอเข้าชมสายการผลิต'], files: [0] },
   { id: 'dom0x', scope: 'dom', phase: 'tour', title: 'เบิกค่าเดินทางชมโรงงานและส่งใบสำคัญ', hint: 'เจ้าหน้าที่ 2 คนเดินทางโดยรถราชการ ไม่มีการยืมเงิน ส่งใบเบิกค่าใช้จ่ายและใบรับรองแทนใบเสร็จให้กองคลัง', on: '08/07/2563', kinds: ['บันทึกขอเบิกค่าใช้จ่ายเดินทางชมโรงงาน'], files: [8] },
-  { id: 'dom1', scope: 'dom', phase: 'before', title: 'ขออนุมัติตรวจสอบและยกเว้นการบันทึกเวลา', hint: 'เสนอ อธ. อนุมัติให้เจ้าหน้าที่ตรวจข้อมูลผู้ผลิตในประเทศ พร้อมแจ้ง สล. ยกเว้นการสแกนเข้างาน', on: '30/04/2564', kinds: ['บันทึกขออนุมัติตรวจข้อมูลในประเทศ', 'บันทึกถึง สล. ยกเว้นการสแกนเข้างาน'], files: [1] },
-  { id: 'dom2', scope: 'dom', phase: 'before', title: 'ส่งหนังสือแจ้งบริษัททางอีเมล', hint: 'แจ้งวัน วิธีตรวจ และรายการเอกสารที่ให้เตรียมล่วงหน้า', on: '10/05/2564', kinds: ['หนังสือแจ้งขอตรวจข้อมูลในประเทศ'], files: [2] },
+  { id: 'dom1a', scope: 'dom', phase: 'before', title: 'บริษัทเสนอวันตรวจก่อน', hint: 'ประสานให้บริษัทเสนอวันที่สะดวกก่อน แล้วจึงเสนอ อธ. อนุมัติตามวันที่ตกลง', on: '20/04/2564', kinds: ['อีเมลบริษัทเสนอวันที่สะดวกให้ตรวจ'], files: [] },
+  { id: 'dom1', scope: 'dom', phase: 'before', title: 'ขออนุมัติตรวจสอบและยกเว้นการบันทึกเวลา', hint: 'เสนอ อธ. อนุมัติให้เจ้าหน้าที่ตรวจข้อมูลผู้ผลิตในประเทศ พร้อมแจ้ง สล. ยกเว้นการสแกนเข้างาน (ถ้าตรวจผ่าน Zoom ไม่ต้องขออนุมัติเดินทางและไม่ต้องยกเว้นการสแกน)', on: '30/04/2564', kinds: ['บันทึกขออนุมัติตรวจข้อมูลในประเทศ', 'บันทึกถึง สล. ยกเว้นการสแกนเข้างาน'], files: [1] },
+  { id: 'dom2', scope: 'dom', phase: 'before', title: 'ส่งหนังสือแจ้งบริษัททางอีเมล', hint: 'ออกหนังสือแจ้งแยกรายบริษัท ระบุวัน วิธีตรวจ และรายการเอกสารที่ให้เตรียมล่วงหน้า', on: '10/05/2564', kinds: ['หนังสือแจ้งขอตรวจข้อมูลในประเทศ'], files: [2] },
   { id: 'dom3', scope: 'dom', phase: 'before', title: 'บริษัทยืนยันวันตรวจ', hint: 'บริษัทตอบรับทางอีเมล เจ้าหน้าที่ปรับวันตามที่ตกลง (ดูตารางกำหนดการด้านบน)', on: '28/05/2564', kinds: ['อีเมลตอบรับวันตรวจจากผู้ผลิตในประเทศ'], files: [] },
   { id: 'dom4', scope: 'dom', phase: 'during', title: 'ตรวจ ณ ที่ทำการและบันทึกผลรายบริษัท', hint: 'ตรวจยอดขาย ต้นทุน และข้อมูลตามแบบสอบถาม เก็บใบเซ็นชื่อผู้เข้าร่วม', on: '09/06/2564', kinds: ['ใบเซ็นชื่อผู้เข้าร่วมตรวจในประเทศ', 'บันทึกผลการตรวจรายบริษัท (ในประเทศ)'], files: [3] },
   { id: 'dom5', scope: 'dom', phase: 'after', title: 'สรุปผลและรายงานผู้บริหาร', hint: 'วิเคราะห์ข้อมูล สรุปผล เสนอ อธ. เพื่อทราบ (ฉบับกระดาษ)', on: '15/06/2564', kinds: ['บันทึกรายงานผลการตรวจข้อมูลในประเทศ'], files: [4] },
   { id: 'for0', scope: 'for', phase: 'before', title: 'ขอข้อมูลเพิ่มเติมเป็นลายลักษณ์อักษรก่อนออกตรวจ', hint: 'ขอให้ผู้ส่งออกปรับปรุงและเพิ่มเติมข้อมูล ครั้งที่ 1–2 ก่อนกำหนดวันตรวจ', on: '21/05/2564', kinds: ['หนังสือขอข้อมูลเพิ่มเติม ครั้งที่ 2 ถึงผู้ส่งออก'], files: [5] },
-  { id: 'for1', scope: 'for', phase: 'before', title: 'ขออนุมัติเดินทาง แจ้งรัฐบาลและ สคต.', hint: 'เสนอ อธ. อนุมัติเดินทาง แจ้งรัฐบาลประเทศผู้ส่งออก และ สพต./สคต. ประจำประเทศ', on: '29/06/2564', kinds: ['บันทึกขออนุมัติเดินทางตรวจข้อมูลต่างประเทศ', 'บันทึกแจ้งรัฐบาลประเทศผู้ส่งออก', 'บันทึกแจ้ง สพต./สคต. วันตรวจข้อมูล'], files: [] },
+  { id: 'for3', scope: 'for', phase: 'before', title: 'ผู้ส่งออกยินยอมให้ตรวจก่อน แล้วจึงเสนอขออนุมัติเดินทาง', hint: 'ผู้ส่งออกส่งหนังสือยินยอมให้ตรวจข้อมูล และตอบรับวัน (ดูตารางกำหนดการด้านบน) ต้องได้รับความยินยอมก่อนจึงเสนอบันทึกขออนุมัติเดินทาง', on: '12/07/2564', kinds: ['หนังสือยินยอมตรวจข้อมูลจากผู้ส่งออก'], files: [] },
+  { id: 'for1', scope: 'for', phase: 'before', title: 'ขออนุมัติเดินทาง แจ้งรัฐบาลและ สคต.', hint: 'เสนอ อธ. อนุมัติเดินทาง แจ้งรัฐบาลประเทศผู้ส่งออก และ สพต./สคต. ประจำประเทศ', on: '29/06/2564', kinds: ['บันทึกขออนุมัติเดินทางตรวจข้อมูลต่างประเทศ', 'บันทึกแจ้งรัฐบาลประเทศผู้ส่งออก', 'บันทึกแจ้ง สพต./สคต. วันตรวจข้อมูล', 'บันทึกถึงกองการต่างประเทศ ขอจองตั๋วเครื่องบิน หนังสือเดินทางและวีซ่า'], files: [] },
   { id: 'for1x', scope: 'for', phase: 'before', title: 'ประมาณการค่าใช้จ่ายและยืมเงินทดรองจ่าย', hint: 'จัดทำตารางประมาณการ ทำสัญญายืมเงิน (แบบ 8500) ยื่นกองคลัง และขอยกเว้นการบันทึกเวลาปฏิบัติงานของเจ้าหน้าที่', on: '01/07/2564', kinds: ['ตารางประมาณการค่าใช้จ่ายเดินทางต่างประเทศ', 'สัญญายืมเงินทดรองจ่ายเดินทางต่างประเทศ'], files: [6] },
   { id: 'for2', scope: 'for', phase: 'before', title: 'ส่งหนังสือแจ้งผู้ส่งออกทางอีเมล', hint: 'แจ้งวันตรวจ ผู้เข้าร่วม และรายการเอกสารที่ให้เตรียม', on: '30/06/2564', kinds: ['หนังสือแจ้งขอตรวจข้อมูลผู้ส่งออก'], files: [] },
-  { id: 'for3', scope: 'for', phase: 'before', title: 'ผู้ส่งออกยินยอมและยืนยันวันตรวจ', hint: 'ผู้ส่งออกส่งหนังสือยินยอมให้ตรวจข้อมูล และตอบรับวัน (ดูตารางกำหนดการด้านบน)', on: '12/07/2564', kinds: ['หนังสือยินยอมตรวจข้อมูลจากผู้ส่งออก'], files: [] },
   { id: 'for4', scope: 'for', phase: 'during', title: 'ตรวจ ณ ที่ทำการผู้ส่งออกและบันทึกผล', hint: 'ตรวจเอกสารต้นฉบับเทียบกับคำตอบแบบสอบถาม รายงานผลรายผู้ส่งออก', on: '21/07/2564', kinds: ['ใบเซ็นชื่อผู้เข้าร่วมตรวจต่างประเทศ', 'บันทึกผลการตรวจรายผู้ส่งออก'], files: [] },
-  { id: 'for5', scope: 'for', phase: 'after', title: 'สรุปผลและรายงานผู้บริหาร', hint: 'สรุปผลตรวจต่างประเทศ เสนอ อธ. เพื่อทราบ แล้วนำข้อมูลไปคำนวณส่วนเหลื่อมการทุ่มตลาด', on: '26/07/2564', kinds: ['บันทึกรายงานผลการตรวจข้อมูลต่างประเทศ'], files: [] },
+  { id: 'for5', scope: 'for', phase: 'after', title: 'สรุปผลและรายงานผู้บริหาร', hint: 'สรุปผลตรวจต่างประเทศ ทำรายงานแยกรายประเทศ เสนอ อธ. เพื่อทราบ แล้วนำข้อมูลไปคำนวณส่วนเหลื่อมการทุ่มตลาด', on: '26/07/2564', kinds: ['รายงานผลการตรวจ ประเทศเวียดนาม', 'รายงานผลการตรวจ ประเทศอียิปต์'], files: [] },
   { id: 'for6', scope: 'for', phase: 'after', title: 'เบิกค่าใช้จ่ายและคืนเงินยืม', hint: 'ส่งใบสำคัญหักล้างเงินยืมภายใน 30 วันนับจากวันเดินทางกลับ เบิกส่วนที่ขาด หรือคืนเงินส่วนที่เหลือให้กองคลัง', on: '12/08/2564', kinds: ['สรุปค่าใช้จ่ายการเดินทางตรวจสอบข้อมูลต่างประเทศ', 'บันทึกส่งใบสำคัญหักล้างเงินยืมและคืนเงินส่วนที่เหลือ'], files: [7] },
 ];
 const VISIT_FINDINGS: { scope: VisitScope; who: string; item: string; result: string; ok: boolean }[] = [
@@ -432,6 +433,30 @@ const VISIT_DOCS: Record<string, { on: string; subject: string; to: string; body
     subject: 'บันทึกผลการตรวจสอบข้อเท็จจริงของข้อมูลรายผู้ส่งออก',
     to: 'แฟ้มการตรวจสอบข้อเท็จจริง',
     body: 'สรุปผลตรวจ Section F ขายในประเทศ, G ส่งออกมาไทย, H ต้นทุนการผลิต และความสัมพันธ์กับบริษัทเกี่ยวข้อง พร้อมรายการที่ให้ส่งเพิ่ม (ดูตารางผลการตรวจด้านล่าง ข้อมูลจำลองเพื่อสาธิต)',
+  },
+  'อีเมลบริษัทเสนอวันที่สะดวกให้ตรวจ': {
+    on: '20/04/2564',
+    subject: 'ขอเสนอวันที่สะดวกให้เจ้าหน้าที่ตรวจสอบข้อมูล (ตอบกลับทางอีเมล)',
+    to: 'กองปกป้องและตอบโต้ทางการค้า กรมการค้าต่างประเทศ',
+    body: 'ผู้ผลิตภายในประเทศแจ้งวันที่สะดวกให้ตรวจสอบข้อมูลทางอีเมลก่อนที่กรมจะเสนอขออนุมัติ เจ้าหน้าที่รวมวันที่ของทุกบริษัทเป็นกำหนดการ แล้วเสนอ อธ. อนุมัติตามวันที่ตกลง (ข้อมูลจำลองเพื่อสาธิต)',
+  },
+  'บันทึกถึงกองการต่างประเทศ ขอจองตั๋วเครื่องบิน หนังสือเดินทางและวีซ่า': {
+    on: '30/06/2564',
+    subject: 'ขอให้ดำเนินการจองตั๋วเครื่องบิน หนังสือเดินทางราชการและวีซ่า เพื่อเดินทางตรวจสอบข้อมูลต่างประเทศ',
+    to: 'ผู้อำนวยการกองการต่างประเทศ',
+    body: 'ตามที่ อธ. อนุมัติให้เดินทางตรวจสอบข้อเท็จจริงของข้อมูลผู้ส่งออก ณ ประเทศเวียดนามและอียิปต์ ขอให้กองการต่างประเทศดำเนินการจองตั๋วเครื่องบินไป-กลับ จัดทำหนังสือเดินทางราชการ และขอวีซ่าให้คณะเดินทาง 3 คน ตามกำหนดการที่แนบ (ข้อมูลจำลองเพื่อสาธิต)',
+  },
+  'รายงานผลการตรวจ ประเทศเวียดนาม': {
+    on: '26/07/2564',
+    subject: 'รายงานผลการตรวจสอบข้อเท็จจริงของข้อมูลผู้ส่งออก ณ ประเทศเวียดนาม',
+    to: 'อธิบดีกรมการค้าต่างประเทศ (เพื่อทราบ)',
+    body: 'Formosa Ha Tinh (12–14 ก.ค. 2564): ราคาขายในประเทศและราคาส่งออกมายังไทยตรงกับเอกสารต้นฉบับ ปรับค่าขนส่งภายใน 2 รายการ ส่วนเหลื่อมที่คำนวณใหม่ ร้อยละ 24.38 (ข้อมูลจำลองเพื่อสาธิต แยกรายงานรายประเทศ)',
+  },
+  'รายงานผลการตรวจ ประเทศอียิปต์': {
+    on: '26/07/2564',
+    subject: 'รายงานผลการตรวจสอบข้อเท็จจริงของข้อมูลผู้ส่งออก ณ ประเทศอียิปต์',
+    to: 'อธิบดีกรมการค้าต่างประเทศ (เพื่อทราบ)',
+    body: 'Al Ezz Dekheila (19–21 ก.ค. 2564): ยืนยันบริษัทเกี่ยวข้อง ข้อมูลตรงกับระบบบัญชี ขอสำเนา Invoice เพิ่ม 3 ฉบับ ส่วนเหลื่อมที่คำนวณใหม่ ร้อยละ 4.74 (ข้อมูลจำลองเพื่อสาธิต แยกรายงานรายประเทศ)',
   },
   'บันทึกรายงานผลการตรวจข้อมูลต่างประเทศ': {
     on: '26/07/2564',
@@ -727,6 +752,14 @@ type StakeholderRow = {
   notify: boolean;
   notice: string;
   attend: string;
+  /** ช่องทางที่เข้าสู่รายการ แสดงเป็นข้อความ */
+  viaLabel: string;
+  outside: boolean;
+  contact: string;
+  speakLabel: string;
+  headcount: number;
+  poa: string;
+  files: string[];
 };
 
 type HearingRound = {
@@ -1493,7 +1526,10 @@ const inquiryPack: { step: 'draftAgenda' | 'subAgenda' | 'agenda' | 'notice' | '
   { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'บันทึกขออนุมัติเดินทางตรวจข้อมูลต่างประเทศ' },
   { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'บันทึกแจ้งรัฐบาลประเทศผู้ส่งออก' },
   { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'บันทึกแจ้ง สพต./สคต. วันตรวจข้อมูล' },
-  { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'บันทึกรายงานผลการตรวจข้อมูลต่างประเทศ' },
+  { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'รายงานผลการตรวจ ประเทศเวียดนาม' },
+  { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'รายงานผลการตรวจ ประเทศอียิปต์' },
+  { step: 'visit', group: 'ตรวจต่างประเทศ', kind: 'บันทึกถึงกองการต่างประเทศ ขอจองตั๋วเครื่องบิน หนังสือเดินทางและวีซ่า' },
+  { step: 'visit', group: 'ตรวจในประเทศ', kind: 'อีเมลบริษัทเสนอวันที่สะดวกให้ตรวจ' },
   { step: 'visit', group: 'ชมโรงงานก่อนเปิดไต่สวน', kind: 'บันทึกขออนุมัติไปชมโรงงาน' },
   { step: 'visit', group: 'ชมโรงงานก่อนเปิดไต่สวน', kind: 'หนังสือแจ้งผู้ผลิตขอเข้าชมสายการผลิต' },
   { step: 'visit', group: 'ตรวจในประเทศ', kind: 'อีเมลตอบรับวันตรวจจากผู้ผลิตในประเทศ' },
@@ -18732,6 +18768,7 @@ window.onload=function(){
     const all = VISIT_STAGE_DEFS.filter((def) => def.scope === scope);
     return all.filter((def) => !phase || def.phase === phase).map((def) => ({
       ...def,
+      ...this.visitStageAdjust(def),
       no: all.indexOf(def) + 1,
       done: this.visitStageDone(def.id),
       doneOn: this.laterPhase.notes[`visit-st:${def.id}`] || def.on,
@@ -18741,13 +18778,140 @@ window.onload=function(){
     }));
   }
 
+  // ---- ตรวจสถานประกอบการ: วิธีตรวจ ยืมเงิน/สำรองจ่าย ข้อมูลไม่เพียงพอ ----
+  protected get visitMode(): 'onsite' | 'zoom' {
+    return this.laterPhase.notes['visit-mode:dom'] === 'zoom' ? 'zoom' : 'onsite';
+  }
+
+  protected setVisitMode(mode: 'onsite' | 'zoom'): void {
+    if (this.laterPhase.visit) return;
+    this.keepNote('visit-mode:dom', mode);
+  }
+
+  protected get visitPay(): 'loan' | 'reimburse' {
+    return this.laterPhase.notes['visit-pay:for'] === 'reimburse' ? 'reimburse' : 'loan';
+  }
+
+  protected setVisitPay(pay: 'loan' | 'reimburse'): void {
+    if (this.laterPhase.visit || this.visitStageDone('for1x')) return;
+    this.keepNote('visit-pay:for', pay);
+  }
+
+  protected get visitBudget(): string {
+    return this.laterPhase.notes['visit-budget:for'] ?? '';
+  }
+
+  protected setVisitBudget(value: string): void {
+    if (this.laterPhase.visit || this.visitStageDone('for1')) return;
+    this.keepNote('visit-budget:for', value.trim());
+  }
+
+  /** ปรับรายการเอกสารของขั้นตามวิธีตรวจ (Zoom ไม่ต้องยกเว้นสแกน) และวิธีเบิกจ่าย (ยืมเงิน/สำรองจ่าย) */
+  private visitStageAdjust(def: VisitStageDef): { kinds: string[]; title: string; hint: string } {
+    let kinds = def.kinds;
+    let title = def.title;
+    let hint = def.hint;
+    if (def.id === 'dom1' && this.visitMode === 'zoom') {
+      kinds = kinds.filter((item) => !item.includes('สล.'));
+      hint = 'ตรวจผ่าน Zoom ไม่ต้องขออนุมัติเดินทางและไม่ต้องขอยกเว้นการสแกนเข้างาน เสนอ อธ. เฉพาะบันทึกขออนุมัติตรวจข้อมูล';
+    }
+    if (def.id === 'for1x' && this.visitPay === 'reimburse') {
+      kinds = kinds.filter((item) => !item.includes('สัญญายืมเงิน'));
+      title = 'ประมาณการค่าใช้จ่ายและงบประมาณ (สำรองจ่ายแล้วเบิกคืน)';
+      hint = 'ไม่ยืมเงิน เจ้าหน้าที่สำรองจ่ายเอง จัดทำตารางประมาณการและระบุงบประมาณล่วงหน้า แล้วเบิกคืนหลังกลับ';
+    }
+    if (def.id === 'for6' && this.visitPay === 'reimburse') {
+      kinds = kinds.filter((item) => !item.includes('หักล้างเงินยืม'));
+      title = 'เบิกค่าใช้จ่ายที่สำรองจ่าย';
+      hint = 'ส่งใบสำคัญและใบสรุปค่าใช้จ่ายเบิกคืนจากกองคลัง ไม่มีเงินยืมที่ต้องหักล้างหรือคืน';
+    }
+    return { kinds, title, hint };
+  }
+
+  protected get visitSkipReason(): string {
+    return this.laterPhase.notes[`visit-skip:${this.visitView === 'for' ? 'for' : 'dom'}`] ?? '';
+  }
+
+  protected visitSkipDraft = '';
+
+  /** ข้อมูลไม่เพียงพอหรือบริษัทไม่ร่วมมือ: ข้ามการตรวจ ใช้ข้อเท็จจริงที่มีอยู่ */
+  protected saveVisitSkip(): void {
+    const scope = this.visitView === 'for' ? 'for' : 'dom';
+    if (this.laterPhase.visit || !this.visitSkipDraft.trim()) return;
+    this.keepNote(`visit-skip:${scope}`, this.visitSkipDraft.trim());
+    this.visitSkipDraft = '';
+    this.syncVisitFlags();
+  }
+
+  protected clearVisitSkip(): void {
+    if (this.laterPhase.visit) return;
+    this.keepNote(`visit-skip:${this.visitView === 'for' ? 'for' : 'dom'}`, '');
+    this.syncVisitFlags();
+  }
+
+  // ---- โฟลเดอร์เอกสารการตรวจ (บันทึกชื่อไฟล์) และ AI ตรวจใบแจ้งหนี้ ----
+  protected readonly visitFolders = [
+    { id: 'signin', label: 'ใบเซ็นชื่อผู้เข้าร่วมตรวจ' },
+    { id: 'papers', label: 'กระดาษทำการ' },
+    { id: 'accounts', label: 'บัญชีและงบการเงินของบริษัท' },
+    { id: 'invoices', label: 'ใบแจ้งหนี้และใบสำคัญจ่าย' },
+  ];
+
+  protected visitFolderFiles(folder: string): string[] {
+    const scope = this.visitView === 'for' ? 'for' : 'dom';
+    return (this.laterPhase.notes[`visit-folder:${scope}:${folder}`] ?? '').split('|').filter(Boolean);
+  }
+
+  protected addVisitFolderFile(folder: string, name: string): void {
+    if (!name || this.laterPhase.visit) return;
+    const scope = this.visitView === 'for' ? 'for' : 'dom';
+    const files = this.visitFolderFiles(folder);
+    if (files.includes(name)) return;
+    this.keepNote(`visit-folder:${scope}:${folder}`, [...files, name].join('|'));
+  }
+
+  protected removeVisitFolderFile(folder: string, name: string): void {
+    if (this.laterPhase.visit) return;
+    const scope = this.visitView === 'for' ? 'for' : 'dom';
+    this.keepNote(`visit-folder:${scope}:${folder}`, this.visitFolderFiles(folder).filter((item) => item !== name).join('|'));
+  }
+
+  protected visitAiChecked = false;
+
+  /** AI ตรวจใบแจ้งหนี้ (จำลองด้วยกฎ): เทียบค่าใช้จ่ายจริงกับประมาณการและตรวจว่ามีใบสำคัญแนบ */
+  protected get visitInvoiceCheck(): { item: string; ok: boolean; text: string }[] {
+    const scope: VisitScope = this.visitView === 'for' ? 'for' : 'dom';
+    const num = (value: string): number | null => {
+      const n = Number(value.replace(/,/gu, ''));
+      return value.trim() && Number.isFinite(n) ? n : null;
+    };
+    const rows = this.visitMoneyOf(scope).filter((row) => !row.item.startsWith('รวม') && !row.item.startsWith('เงินยืมคงเหลือ'));
+    const out = rows.map((row) => {
+      const est = num(row.est);
+      const actual = num(row.actual);
+      if (actual === null) return { item: row.item, ok: false, text: 'ยังไม่มีตัวเลขค่าใช้จ่ายจริง' };
+      if (est === null) return { item: row.item, ok: true, text: `ค่าใช้จ่ายจริง ${row.actual} บาท (ไม่ยืมเงิน ไม่มีประมาณการให้เทียบ)` };
+      if (actual > est) return { item: row.item, ok: false, text: `เกินประมาณการ ${(actual - est).toLocaleString('en-US')} บาท ต้องมีหนังสือชี้แจง` };
+      return { item: row.item, ok: true, text: actual === est ? 'ตรงกับประมาณการ' : `ต่ำกว่าประมาณการ ${(est - actual).toLocaleString('en-US')} บาท` };
+    });
+    const invoices = this.visitFolderFiles('invoices').length;
+    out.push({ item: 'ใบสำคัญจ่ายที่แนบ', ok: invoices > 0, text: invoices ? `แนบแล้ว ${invoices} ไฟล์` : 'ยังไม่แนบใบแจ้งหนี้หรือใบสำคัญจ่ายในโฟลเดอร์' });
+    return out;
+  }
+
+  /** ขั้นที่ต้องทำให้ครบ ไม่รวมชมโรงงานที่ไม่บังคับ */
+  private visitRequiredDefs(scope: VisitScope): VisitStageDef[] {
+    return VISIT_STAGE_DEFS.filter((def) => def.scope === scope && def.phase !== 'tour');
+  }
+
   protected visitScopeCount(scope: VisitScope): string {
-    const defs = VISIT_STAGE_DEFS.filter((def) => def.scope === scope);
-    return `${defs.filter((def) => this.visitStageDone(def.id)).length}/${defs.length}`;
+    const defs = this.visitRequiredDefs(scope);
+    return this.laterPhase.notes[`visit-skip:${scope}`] ? 'ข้ามการตรวจ' : `${defs.filter((def) => this.visitStageDone(def.id)).length}/${defs.length}`;
   }
 
   protected visitScopeDone(scope: VisitScope): boolean {
-    return VISIT_STAGE_DEFS.filter((def) => def.scope === scope).every((def) => this.visitStageDone(def.id));
+    if (this.laterPhase.notes[`visit-skip:${scope}`]) return true;
+    return this.visitRequiredDefs(scope).every((def) => this.visitStageDone(def.id));
   }
 
   /** สรุปเงินยืมและค่าใช้จ่ายจริงของการเดินทาง (ข้อมูลจำลอง ตรงกับตัวเลขในแบบฟอร์ม) */
@@ -18776,9 +18940,13 @@ window.onload=function(){
 
   protected visitStageLocked(def: { id: string; scope: VisitScope }): boolean {
     if (this.laterPhase.visit || this.visitStageDone(def.id)) return true;
-    const list = VISIT_STAGE_DEFS.filter((item) => item.scope === def.scope);
+    // ชมโรงงานไม่บังคับ แยกลำดับของตัวเอง ไม่ขวางขั้นอื่น
+    const tour = VISIT_STAGE_DEFS.find((item) => item.id === def.id)?.phase === 'tour';
+    const list = VISIT_STAGE_DEFS.filter((item) => item.scope === def.scope && (item.phase === 'tour') === tour);
     const index = list.findIndex((item) => item.id === def.id);
     if (index > 0 && !this.visitStageDone(list[index - 1].id)) return true;
+    if (def.id === 'for1' && !this.visitBudget) return true;
+    if (tour) return false;
     return def.scope === 'for' && !this.visitScopeDone('dom');
   }
 
@@ -18806,8 +18974,8 @@ window.onload=function(){
   private seedVisitAndLater(): void {
     const caseId = this.inquiryCaseId;
     if (!caseId || this.inquiryOpen !== 'open' || this.sampleCase || !this.inquiryQuestionsDone || this.laterPhase.notes['case-seed'] !== 'ad1046-open-2563') return;
-    if (this.laterPhase.notes['visit-seed'] !== 'v3') {
-      const notes: Record<string, string> = { ...this.laterPhase.notes, 'visit-seed': 'v3' };
+    if (this.laterPhase.notes['visit-seed'] !== 'v4') {
+      const notes: Record<string, string> = { ...this.laterPhase.notes, 'visit-seed': 'v4', 'visit-budget:for': '228,300' };
       for (const def of VISIT_STAGE_DEFS) notes[`visit-st:${def.id}`] = def.on;
       this.laterPhase = { ...this.laterPhase, notes };
       writeLaterPhase(this.laterPhase);
@@ -18817,7 +18985,7 @@ window.onload=function(){
         if (this.committeeFormDone(kind)) return;
         const fields = this.inquiryDraft(kind);
         if (!fields) return;
-        created.push({ id: `visit-seed-${index}`, kind, at: VISIT_DOCS[kind]?.on ?? '15/06/2564', fields });
+        created.push({ id: `visit-seed4-${index}`, kind, at: VISIT_DOCS[kind]?.on ?? '15/06/2564', fields });
       });
       if (created.length) {
         this.madeDocs = [...this.madeDocs, ...created];
@@ -20018,6 +20186,13 @@ window.onload=function(){
           notify,
           notice,
           attend: LCWR_ATTEND[name] ?? '',
+          viaLabel: interestViaLabel(row.via),
+          outside: row.via === 'outside',
+          contact: [row.contact, row.contactTel].filter(Boolean).join(' · '),
+          speakLabel: row.speak === undefined ? '' : row.speak ? 'แถลงด้วย' : 'เข้าร่วมอย่างเดียว',
+          headcount: row.headcount ?? 1,
+          poa: row.poaFile ? `${row.poaFile}${row.poaDate ? ` · ${row.poaDate}` : ''}` : '',
+          files: row.files ?? [],
         };
       });
   }
@@ -20064,7 +20239,8 @@ window.onload=function(){
     const file = this.issueDoc(draft ? 'บันทึกสรุปจำนวนผู้เข้าร่วมร่างผลเสนออธิบดี' : 'บันทึกสรุปจำนวนผู้เข้าร่วมแถลงการณ์เสนออธิบดี', this.inquiryNoticeOn, [
       { label: 'Case ID', value: this.inquiryCaseId },
       { label: 'ลงทะเบียนทั้งหมด', value: `${this.registerRows.length} ราย` },
-      { label: 'ผ่านการตรวจและขอเข้าร่วม', value: `${recipients.length} ราย` },
+      { label: 'ผ่านการตรวจและขอเข้าร่วม', value: `${recipients.length} ราย (${this.registerHeadcount} คน)` },
+      { label: 'แจ้งนอกระบบ (เจ้าหน้าที่คีย์ให้)', value: `${recipients.filter((row) => row.outside).length} ราย` },
       { label: 'ผู้รับหนังสือแจ้ง', value: recipients.map((row) => row.name).join('\n'), long: true },
       { label: 'เรื่อง', value: draft ? 'ขออนุมัติจัดแถลงการณ์ร่างผลสิ้นสุด' : 'ขออนุมัติจัดแถลงการณ์เปิดไต่สวน' },
       { label: 'เรียน', value: 'อธิบดี' },
@@ -20077,9 +20253,9 @@ window.onload=function(){
   // ใช้รายชื่อจริงจากเคสเหล็กลวดคาร์บอนต่ำฯ จากจีน (หนังสือเชิญแถลงการณ์ 20 ก.พ. 2558 ส่ง 11 ราย)
   private seedStakeholderDemo(): void {
     const caseId = this.inquiryCaseId;
-    if (!caseId || this.laterPhase.notes[`stake-seed5:${caseId}`] === '1') return;
+    if (!caseId || this.laterPhase.notes[`stake-seed6:${caseId}`] === '1') return;
     removeInterestFilings(`if-seed-${caseId}-`);
-    this.keepNote(`stake-seed5:${caseId}`, '1');
+    this.keepNote(`stake-seed6:${caseId}`, '1');
     // ทุกรายเริ่มที่ "รอตรวจสอบ" หลังลงทะเบียนผ่านลิงก์เชิญ เจ้าหน้าที่อนุมัติทีละรายในตาราง
     const demo: { name: string; kind: InterestKind; status: InterestFilingStatus; fixNote: string }[] = [
       { name: 'บริษัท ทีพีซี สเตนเลส แอนด์ สตีล ฟาสเทนเนอร์ จำกัด', kind: 'importer', status: 'pending', fixNote: '' },
@@ -20116,13 +20292,142 @@ window.onload=function(){
         phase: 'inquiry',
         fixNote: row.fixNote,
         fixDue: row.status === 'fix' ? this.hearingRequestDue : '',
+        via: 'system',
+      }),
+    );
+    // ผู้ที่ติดต่อนอกระบบ เจ้าหน้าที่คีย์ให้พร้อมแนบสแกน (ข้อมูลตัวอย่าง)
+    const outside: { name: string; kind: InterestKind; contact: string; tel: string; speak: boolean; headcount: number; files: string[]; poa: string }[] = [
+      { name: 'บริษัท ตัวอย่างนำเข้า จำกัด', kind: 'importer', contact: 'คุณสมชาย ใจดี', tel: '081-000-0001', speak: true, headcount: 2, files: ['หนังสือแจ้งความจำนงทางไปรษณีย์.pdf'], poa: 'หนังสือมอบอำนาจ.pdf' },
+      { name: 'ผู้ผลิตภายใน (ตัวอย่าง) จำกัด', kind: 'domestic', contact: 'คุณสมหญิง รักไทย', tel: '02-000-0002', speak: false, headcount: 1, files: ['อีเมลแจ้งความจำนง.pdf'], poa: '' },
+    ];
+    outside.forEach((row, index) =>
+      saveInterestFiling({
+        id: `if-seed-${caseId}-out${index + 1}`,
+        caseId,
+        window: 'open',
+        name: row.name,
+        taxId: '',
+        kinds: [row.kind],
+        acceptDocs: true,
+        signed: true,
+        receipt: `RN-OUT-${index + 1}`,
+        acting: false,
+        company: row.name,
+        companyKinds: [],
+        companyReceipt: '',
+        status: 'pending',
+        group: row.kind,
+        purposes: ['hearing', 'opinion', 'questionnaire', 'news'],
+        phase: 'inquiry',
+        fixNote: '',
+        fixDue: '',
+        via: 'outside',
+        contact: row.contact,
+        contactTel: row.tel,
+        speak: row.speak,
+        headcount: row.headcount,
+        files: row.files,
+        ...(row.poa ? { poaFile: row.poa, poaDate: '10/12/2563' } : {}),
       }),
     );
   }
 
+  // ---- ผู้ติดต่อนอกระบบ: เจ้าหน้าที่คีย์ให้ ----
+  protected outsideOpen = false;
+  protected outsideName = '';
+  protected outsideKind: InterestKind = 'importer';
+  protected outsideContact = '';
+  protected outsideTel = '';
+  protected outsideSpeak = false;
+  protected outsideHead = '1';
+  protected outsideFiles: string[] = [];
+  protected outsideFile = '';
+  protected outsidePoa = '';
+  protected outsidePoaDate = '';
+  protected outsideError = '';
+  protected readonly outsideKinds: { id: InterestKind; label: string }[] = [
+    { id: 'importer', label: 'ผู้นำเข้า' },
+    { id: 'domestic', label: 'อุตสาหกรรมภายใน' },
+    { id: 'exporter', label: 'ผู้ส่งออก' },
+    { id: 'agency', label: 'หน่วยงานที่เกี่ยวข้อง' },
+  ];
+
+  protected addOutsideFile(): void {
+    if (!this.outsideFile) return;
+    this.outsideFiles = [...this.outsideFiles, this.outsideFile];
+    this.outsideFile = '';
+    this.view.markForCheck();
+  }
+
+  protected removeOutsideFile(name: string): void {
+    this.outsideFiles = this.outsideFiles.filter((item) => item !== name);
+  }
+
+  protected saveOutsideStakeholder(): void {
+    const head = Number.parseInt(this.outsideHead, 10);
+    if (this.outsideFile) this.addOutsideFile();
+    if (!this.outsideName.trim() || !this.outsideContact.trim() || !(head >= 1)) {
+      this.outsideError = 'กรอกชื่อผู้มีส่วนได้เสีย ผู้ติดต่อ และจำนวนผู้เข้าร่วมอย่างน้อย 1 คน';
+      return;
+    }
+    if (this.outsidePoa && !thaiDateOk(this.outsidePoaDate, 'untilToday')) {
+      this.outsideError = 'ระบุวันที่ของหนังสือมอบอำนาจให้ถูกต้อง';
+      return;
+    }
+    if (!this.outsideFiles.length) {
+      this.outsideError = 'แนบเอกสารสแกนที่ได้รับอย่างน้อย 1 ไฟล์ เป็นหลักฐานการแจ้งความจำนง';
+      return;
+    }
+    const phase: InterestPhase = this.hearingScope === 'draft' ? 'draft' : 'inquiry';
+    saveInterestFiling({
+      id: `if-out-${Date.now()}`,
+      caseId: this.inquiryCaseId,
+      phase,
+      purposes: ['hearing', 'opinion', 'questionnaire', 'news'],
+      window: 'open',
+      name: this.outsideName.trim(),
+      taxId: '',
+      kinds: [this.outsideKind],
+      acceptDocs: true,
+      signed: true,
+      receipt: `RN-OUT-${Date.now().toString().slice(-5)}`,
+      acting: false,
+      company: this.outsideName.trim(),
+      companyKinds: [],
+      companyReceipt: '',
+      status: 'pending',
+      group: this.outsideKind,
+      fixNote: '',
+      fixDue: '',
+      via: 'outside',
+      contact: this.outsideContact.trim(),
+      contactTel: this.outsideTel.trim(),
+      speak: this.outsideSpeak,
+      headcount: head,
+      files: this.outsideFiles,
+      ...(this.outsidePoa ? { poaFile: this.outsidePoa, poaDate: this.outsidePoaDate } : {}),
+    });
+    this.outsideName = '';
+    this.outsideContact = '';
+    this.outsideTel = '';
+    this.outsideSpeak = false;
+    this.outsideHead = '1';
+    this.outsideFiles = [];
+    this.outsidePoa = '';
+    this.outsidePoaDate = '';
+    this.outsideError = '';
+    this.outsideOpen = false;
+    this.view.markForCheck();
+  }
+
+  /** ผู้เข้าร่วมแถลงการณ์ทั้งหมด (รวมผู้ติดตาม) ใช้ในบันทึกสรุป */
+  protected get registerHeadcount(): number {
+    return this.hearingRecipients.reduce((sum, row) => sum + row.headcount, 0);
+  }
+
   protected get inquiryQuestionsDone(): boolean {
     const open = this.inquiryQuestions.filter((item) => item.sent || item.papers.length);
-    return open.length > 0 && open.every((item) => item.passed);
+    return (open.length > 0 && open.every((item) => item.passed)) || this.qnThreadsDone;
   }
 
   protected inquiryQuestionLabel(id: InquiryQuestion['id'] | ''): string {
@@ -20383,7 +20688,7 @@ window.onload=function(){
       { item: 'ผู้ที่ไม่ได้รับแบบสอบถาม ขอรับแบบสอบถามได้ภายใน 15 วัน', due: `ภายใน ${addThaiDays(this.inquiryGazetteOn, 15)}`, source: 'ประกาศ ข้อ 3' },
       { item: 'เสนอข้อเท็จจริง ความเห็น หรือขอแถลงด้วยวาจา ภายใน 30 วัน', due: `ภายใน ${addThaiDays(this.inquiryGazetteOn, 30)}`, source: 'ประกาศ ข้อ 4' },
       { item: 'ส่งแบบสอบถามคืนให้กรมการค้าต่างประเทศ', due: `ภายใน ${this.inquiryReturnDue} เวลา ${this.inquiryReturnTime} น.`, source: 'หนังสือแจ้งเปิดไต่สวนรายราย (ผู้ส่งออก 37 วันนับจากวันส่ง)' },
-      { item: 'ขยายเวลาส่งแบบสอบถามคืน (ผู้ที่ขอขยาย ขยายได้ครั้งละไม่เกิน 30 วัน)', due: `ภายใน ${addThaiDays(this.inquiryReturnDue, 30)} เวลา ${this.inquiryReturnTime} น.`, source: 'หนังสือตอบการขอขยายเวลาแต่ละฉบับ (ผู้นำเข้า Samsung C&T ได้ถึง 15/01/2564)' },
+      { item: 'ขยายเวลาส่งแบบสอบถามคืน (ผู้ที่ขอขยาย รวมไม่เกิน 30 วันต่อบริษัท ขยายเป็นงวดได้)', due: `ภายใน ${addThaiDays(this.inquiryReturnDue, 30)} เวลา ${this.inquiryReturnTime} น.`, source: 'หนังสือตอบการขอขยายเวลาแต่ละฉบับ (ผู้นำเข้า Samsung C&T ได้ถึง 15/01/2564)' },
     ];
     return rows;
   }
@@ -20481,9 +20786,81 @@ window.onload=function(){
   protected readonly qnWho = qnWho;
 
   private seedQnTracker(): void {
-    if (!this.inquiryCaseId || this.inquiryOpen !== 'open' || this.sampleCase) return;
-    qnSeed(this.inquiryCaseId);
+    const caseId = this.inquiryCaseId;
+    if (!caseId || this.inquiryOpen !== 'open' || this.sampleCase) return;
+    if (this.laterPhase.notes['case-seed'] === 'ad1046-open-2563') {
+      // เคสตัวอย่าง: ใช้รายชื่อผู้รับหนังสือจริงของเคส พร้อมประวัติรับ-ส่งตามลำดับจริง
+      const list = RECIPIENTS.map((row, index) => ({ slug: `r${index}`, party: row.party, name: row.label }));
+      if (this.laterPhase.notes[`qn-real1:${caseId}`] === '1') {
+        // หลังกด "เริ่มตัวอย่างใหม่": รายชื่อว่าง ใส่รายชื่อเปล่ากลับมาให้เริ่มส่งใหม่
+        if (!qnForCase(caseId).length) qnSeedWith(caseId, list);
+      } else {
+        qnReset(caseId);
+        qnSeedWith(caseId, list);
+        this.seedQnHistory(caseId);
+        this.keepNote(`qn-real1:${caseId}`, '1');
+        this.keepNote(`qn-tpl-goods:${caseId}`, VISIT_GOODS);
+        this.keepNote(`qn-tpl-from:${caseId}`, '01/01/2560');
+        this.keepNote(`qn-tpl-to:${caseId}`, '31/03/2562');
+        this.keepNote(`qn-final:${caseId}`, this.inquirySentOn);
+        this.keepNote(`qn-post:${caseId}`, this.inquiryGazetteOn);
+        this.keepNote(`qn-closed:${caseId}`, '1');
+      }
+    } else {
+      qnSeed(caseId);
+    }
+    this.loadQnTemplate();
     this.qnReload();
+  }
+
+  /** ประวัติรับ-ส่งตัวอย่างของเคส: ส่งทุกราย บางรายขอขยายเวลา ตอบ ปรับปรุง ผ่าน ที่เหลือยังไม่ตอบ */
+  private seedQnHistory(caseId: string): void {
+    const due = this.inquiryReturnDue;
+    const id = (label: string): string => `${caseId}:r${RECIPIENTS.findIndex((row) => row.label === label)}`;
+    const send = (label: string): void => {
+      qnAct(id(label), { step: 'send', by: 'officer', via: 'outside', at: this.inquirySentOn, note: 'ส่งพร้อมหนังสือแจ้งเปิดไต่สวนรายราย', due, medium: 'ไปรษณีย์' });
+    };
+    for (const row of RECIPIENTS) send(row.label);
+    type Step = { step: QnEvent['step']; by?: QnEvent['by']; at: string; note: string; due?: string };
+    const run = (label: string, steps: Step[]): void => {
+      for (const step of steps) qnAct(id(label), { step: step.step, by: step.by ?? (step.step === 'extend-ask' || step.step === 'reply' || step.step === 'unrelated' ? 'stakeholder' : 'officer'), via: 'outside', at: step.at, note: step.note, due: step.due, medium: 'ไปรษณีย์' });
+    };
+    const ask = (at: string, until: string): Step => ({ step: 'extend-ask', at, note: 'ขอขยายเวลาส่งคำตอบ', due: until });
+    const grant = (at: string, until: string, days: number): Step => ({ step: 'extend-grant', at, note: `ให้ขยายเวลา ${days} วัน เป็นวันที่ ${until}`, due: until });
+    run('Formosa Ha Tinh Steel Corporation (FHS)', [
+      ask('15/12/2563', '29/01/2564'), grant('17/12/2563', '29/01/2564', 30),
+      { step: 'reply', at: '29/01/2564', note: 'ส่งคำตอบแบบสอบถามพร้อมหนังสือมอบอำนาจ' },
+      { step: 'revise', at: '20/03/2564', note: 'ข้อมูลยังไม่ถูกต้องครบถ้วน ขอให้ปรับปรุงและเพิ่มเติม', due: '21/04/2564' },
+      { step: 'reply', at: '21/04/2564', note: 'ส่งคำตอบที่ปรับปรุงครั้งที่ 1' },
+      { step: 'accept', at: '25/04/2564', note: 'ตรวจแล้ว ผ่านเข้าสู่ขั้นตรวจสอบข้อมูล' },
+    ]);
+    run('Al Ezz Dekheila Steel Company – Alexandria (EZDK)', [
+      ask('23/12/2563', '29/01/2564'), grant('24/12/2563', '29/01/2564', 30),
+      { step: 'reply', at: '29/01/2564', note: 'ส่งคำตอบแบบสอบถามพร้อมหนังสือมอบอำนาจ' },
+      { step: 'accept', at: '12/02/2564', note: 'ตรวจแล้ว ผ่าน' },
+    ]);
+    run('สหวิริยาสตีลอินดัสตรี', [
+      ask('22/12/2563', '29/01/2564'), grant('24/12/2563', '29/01/2564', 30),
+      { step: 'reply', at: '27/01/2564', note: 'ส่งคำตอบทั้งฉบับปกปิดและฉบับเปิดเผย' },
+      { step: 'revise', at: '10/02/2564', note: 'เอกสารหลักฐานไม่ครบ ขอให้ปรับปรุงและเพิ่มเติม', due: '23/03/2564' },
+      { step: 'reply', at: '23/03/2564', note: 'ส่งคำตอบที่ปรับปรุง' },
+      { step: 'accept', at: '25/03/2564', note: 'ตรวจแล้ว ผ่าน' },
+    ]);
+    run('ทวีโชคพาณิช', [
+      ask('18/12/2563', '15/01/2564'), grant('21/12/2563', '15/01/2564', 16),
+      { step: 'reply', at: '15/01/2564', note: 'ส่งคำตอบแบบสอบถามผู้นำเข้า' },
+      { step: 'accept', at: '25/01/2564', note: 'ตรวจแล้ว ผ่าน' },
+    ]);
+    for (const label of ['จี สตีล', 'จี เจ สตีล', 'โอเชี่ยนไพพ์']) {
+      run(label, [
+        { step: 'reply', at: '29/01/2564', note: 'ส่งคำตอบแบบสอบถาม' },
+        { step: 'accept', at: '10/02/2564', note: 'ตรวจแล้ว ผ่าน' },
+      ]);
+    }
+    // ยื่นขอขยายเวลาใกล้ครบกำหนด (3 วัน) รอพิจารณา แสดงการเตือนไม่ถึง 7 วัน
+    run('ทีเอ็มที สตีล', [ask('27/12/2563', '29/01/2564')]);
+    // แจ้งว่าไม่เกี่ยวข้อง เก็บเป็นหลักฐาน
+    run('ผู้นำเข้า 6', [{ step: 'unrelated', at: '05/01/2564', note: 'แจ้งว่าไม่ได้นำเข้าสินค้าที่ถูกพิจารณา' }]);
   }
 
   /** ผู้ตอบตอบในระบบจากอีกแท็บ แล้วหน้านี้รับข้อมูลใหม่ทันที */
@@ -20499,8 +20876,13 @@ window.onload=function(){
   /** ล้างรอบตัวอย่างแล้วเริ่มใหม่ ใช้ตอนสาธิตซ้ำ */
   protected qnRestart(): void {
     if (!this.inquiryCaseId) return;
-    qnReset(this.inquiryCaseId);
+    const id = this.inquiryCaseId;
+    qnReset(id);
     this.qnPickedId = '';
+    // เริ่มใหม่ทั้งชุด: แม่แบบยังไม่ยืนยัน ยังไม่โพสต์ ยังไม่ปิดรอบ
+    this.keepNote(`qn-final:${id}`, '');
+    this.keepNote(`qn-post:${id}`, '');
+    this.keepNote(`qn-closed:${id}`, '');
     this.seedQnTracker();
   }
 
@@ -20509,7 +20891,13 @@ window.onload=function(){
   }
 
   protected qnLabelOf(row: QnThread): string {
-    return qnStateLabel(qnState(row));
+    return qnStateLabel(qnState(row)) + (this.qnOverdue(row) ? ' · เลยกำหนด ยังไม่ตอบ' : '');
+  }
+
+  /** เลยวันครบกำหนดแล้วยังไม่ตอบ ยังคงอยู่ในรายชื่อและส่งข่าวสารต่อได้ */
+  protected qnOverdue(row: QnThread): boolean {
+    const state = qnState(row);
+    return (state === 'waiting' || state === 'revise') && !!row.dueOn && qnDaysBetween(qnToday(), row.dueOn) < 0;
   }
 
   protected qnToneOf(row: QnThread): 'success' | 'warning' | 'info' | 'neutral' {
@@ -20518,7 +20906,7 @@ window.onload=function(){
 
   protected qnCount(party: InquiryQuestion['id'] | ''): string {
     const rows = this.qnRows(party);
-    return `${rows.filter((row) => qnState(row) === 'done').length}/${rows.length}`;
+    return `${rows.filter((row) => ['done', 'unrelated'].includes(qnState(row))).length}/${rows.length}`;
   }
 
   protected get qnPicked(): QnThread | null {
@@ -20559,8 +20947,44 @@ window.onload=function(){
     this.qnMedium = 'ไปรษณีย์';
     if (state === 'draft') this.qnDue = qnAddDays(this.qnOn, 37);
     else if (state === 'replied') this.qnDue = qnAddDays(this.qnOn, 30);
-    else if (state === 'extend') this.qnDue = [...row.events].reverse().find((event) => event.step === 'extend-ask' && event.due)?.due ?? qnAddDays(row.dueOn, 30);
-    else this.qnDue = row.dueOn;
+    else if (state === 'extend') {
+      const info = this.qnGrantInfo(row);
+      this.qnDue = qnAddDays(row.dueOn, info.grant);
+      this.qnNote = info.grant > 0
+        ? `ตามที่ขอขยายเวลา ${info.asked} วัน กรมพิจารณาให้ขยายเวลา ${info.grant} วัน (ขยายไปแล้ว ${info.ledger.used} วัน คงเหลือสิทธิ ${info.ledger.left} วัน จากเพดานรวมไม่เกิน ${qnExtendLimit} วัน) เป็นวันที่ ${this.qnDue}`
+        : `ใช้สิทธิขยายเวลาครบ ${qnExtendLimit} วันแล้ว จึงไม่อนุมัติให้ขยายเพิ่ม`;
+    } else this.qnDue = row.dueOn;
+    this.qnLateOk = false;
+  }
+
+  protected qnLateOk = false;
+
+  /** คำนวณจำนวนวันที่ขอ คงเหลือ และจำนวนที่อนุมัติได้ของคำขอล่าสุด */
+  protected qnGrantInfo(row: QnThread): { asked: number; grant: number; ledger: QnLedger; askedOn: string } {
+    const ask = [...row.events].reverse().find((event) => event.step === 'extend-ask');
+    const ledger = qnLedger(row);
+    const asked = ask?.due ? Math.max(0, qnDaysBetween(row.dueOn, ask.due)) : 0;
+    return { asked, grant: Math.min(asked, ledger.left), ledger, askedOn: ask?.at ?? '' };
+  }
+
+  /** ยื่นขอก่อนครบกำหนดน้อยกว่า 7 วัน เตือนและต้องยืนยัน */
+  protected get qnLateWarn(): string {
+    const row = this.qnPicked;
+    const state = this.qnPickedState;
+    if (!row || !row.dueOn) return '';
+    let askedOn = '';
+    if (state === 'extend') askedOn = this.qnGrantInfo(row).askedOn;
+    else if ((state === 'waiting' || state === 'revise') && this.qnDue && this.qnDue !== row.dueOn) askedOn = this.qnOn;
+    if (!askedOn) return '';
+    const days = qnDaysBetween(askedOn, row.dueOn);
+    if (days >= qnExtendNoticeDays) return '';
+    return days < 0
+      ? `ยื่นขอหลังเลยวันครบกำหนด ${row.dueOn} แล้ว (ควรยื่นก่อนครบกำหนดอย่างน้อย ${qnExtendNoticeDays} วัน)`
+      : `ยื่นขอก่อนครบกำหนด ${row.dueOn} เพียง ${days} วัน (ควรยื่นก่อนอย่างน้อย ${qnExtendNoticeDays} วัน)`;
+  }
+
+  protected qnLedgerOf(row: QnThread): QnLedger {
+    return qnLedger(row);
   }
 
   protected qnChooseVia(via: QnVia): void {
@@ -20605,6 +21029,10 @@ window.onload=function(){
   protected qnSend(): void {
     const row = this.qnPicked;
     if (!row || qnState(row) !== 'draft') return;
+    if (!this.qnFinalOn) {
+      this.qnError = 'ยืนยันแบบสอบถามฉบับ FINAL ด้านบนก่อนส่งให้ผู้ตอบ';
+      return;
+    }
     if (!thaiDateOk(this.qnDue, 'any')) {
       this.qnError = 'กรอกวันครบกำหนดส่งคืนให้ถูกต้อง';
       return;
@@ -20629,8 +21057,13 @@ window.onload=function(){
   protected qnAskExtendOutside(): void {
     const state = this.qnPickedState;
     if (state !== 'waiting' && state !== 'revise') return;
-    if (!this.qnNote.trim() || !thaiDateOk(this.qnDue, 'any')) {
-      this.qnError = 'ระบุเหตุผลและวันที่ขอขยายถึง';
+    const row = this.qnPicked;
+    if (!row || !this.qnNote.trim() || !thaiDateOk(this.qnDue, 'any') || qnDaysBetween(row.dueOn, this.qnDue) <= 0) {
+      this.qnError = 'ระบุเหตุผลและวันที่ขอขยายถึง (ต้องหลังวันครบกำหนดเดิม)';
+      return;
+    }
+    if (this.qnLateWarn && !this.qnLateOk) {
+      this.qnError = 'ติ๊กยืนยันรับคำขอที่ยื่นไม่ทันกำหนด 7 วัน ก่อนบันทึก';
       return;
     }
     this.qnCommit('extend-ask', 'outside', this.qnNote.trim(), { files: this.qnFiles, due: this.qnDue });
@@ -20639,15 +21072,34 @@ window.onload=function(){
   protected qnGrant(): void {
     const row = this.qnPicked;
     if (!row || qnState(row) !== 'extend') return;
-    const limit = qnAddDays(row.dueOn, 30);
-    const due = parseThaiDate(this.qnDue);
-    const from = parseThaiDate(row.dueOn);
-    const max = parseThaiDate(limit);
-    if (!due || !from || !max || due <= from || due > max) {
-      this.qnError = `วันครบกำหนดใหม่ต้องหลัง ${row.dueOn} และไม่เกิน ${limit} (ขยายได้ครั้งละไม่เกิน 30 วัน)`;
+    const info = this.qnGrantInfo(row);
+    const limit = qnAddDays(row.dueOn, info.ledger.left);
+    const days = qnDaysBetween(row.dueOn, this.qnDue);
+    if (info.ledger.left <= 0) {
+      this.qnError = `บริษัทนี้ใช้สิทธิขยายเวลาครบ ${qnExtendLimit} วันแล้ว อนุมัติเพิ่มไม่ได้ ให้เลือกไม่อนุมัติ`;
       return;
     }
-    this.qnCommit('extend-grant', row.via, this.qnNote.trim() || 'อนุมัติให้ขยายเวลาส่งแบบสอบถามคืน', { files: row.via === 'outside' ? this.qnFiles : [], due: this.qnDue });
+    if (!thaiDateOk(this.qnDue, 'any') || days <= 0 || days > info.ledger.left) {
+      this.qnError = `วันครบกำหนดใหม่ต้องหลัง ${row.dueOn} และไม่เกิน ${limit} (คงเหลือสิทธิ ${info.ledger.left} วัน จากเพดานรวม ${qnExtendLimit} วัน)`;
+      return;
+    }
+    if (this.qnLateWarn && !this.qnLateOk) {
+      this.qnError = 'ติ๊กยืนยันรับคำขอที่ยื่นไม่ทันกำหนด 7 วัน ก่อนอนุมัติ';
+      return;
+    }
+    this.qnCommit('extend-grant', row.via, this.qnNote.trim() || `อนุมัติให้ขยายเวลา ${days} วัน`, { files: row.via === 'outside' ? this.qnFiles : [], due: this.qnDue });
+  }
+
+  /** ผู้ที่แจ้งว่าไม่เกี่ยวข้อง: บันทึกหนังสือเป็นหลักฐาน ยังอยู่ในรายชื่อรับข่าวสารถ้าร้องขอ */
+  protected qnUnrelated(): void {
+    const row = this.qnPicked;
+    const state = this.qnPickedState;
+    if (!row || !['draft', 'waiting', 'revise'].includes(state)) return;
+    if (!this.qnNote.trim()) {
+      this.qnError = 'ระบุเหตุผลที่แจ้งว่าไม่เกี่ยวข้อง';
+      return;
+    }
+    this.qnCommit('unrelated', 'outside', this.qnNote.trim(), { files: this.qnFiles });
   }
 
   protected qnDeny(): void {
@@ -20674,6 +21126,350 @@ window.onload=function(){
       return;
     }
     this.qnCommit('revise', row.via, this.qnNote.trim(), { files: row.via === 'outside' ? this.qnFiles : [], due: this.qnDue });
+  }
+
+  // ---- ทะเบียนเอกสารรับ-ส่ง: แท็บ ขอขยายเวลา / คำตอบแบบสอบถาม แยกฝ่าย → บริษัท → ลำดับต่อเนื่อง ----
+  protected qnTab: 'ext' | 'ans' = 'ans';
+  protected readonly qnDocKindLabel = qnDocKindLabel;
+  protected readonly qnExtendLimit = qnExtendLimit;
+
+  protected qnRegister(party: InquiryQuestion['id'] | ''): { id: string; name: string; ledger: QnLedger; rows: { no: number; at: string; out: boolean; kind: string; text: string; files: string[]; aiName: string }[] }[] {
+    const shortOf: Record<QnDocKind, string> = { extension: 'ขอขยายเวลา', answer: 'แบบสอบถาม-คำตอบ', info: 'ขอข้อมูลเพิ่มเติม' };
+    return this.qnRows(party)
+      .map((thread) => {
+        let no = 0;
+        const rows = thread.events
+          .filter((event) => event.step !== 'accept')
+          .map((event) => {
+            no += 1;
+            const kind = qnDocKind(event.step);
+            return { no, at: event.at, kind, event };
+          })
+          .filter((row) => (this.qnTab === 'ext' ? row.kind === 'extension' : row.kind !== 'extension'))
+          .map((row) => ({
+            no: row.no,
+            at: row.at,
+            out: qnDirection(row.event) === 'out',
+            kind: `${qnStepLabel(row.event.step)} (${qnDocKindLabel[row.kind]})`,
+            text: row.event.note,
+            files: row.event.files,
+            aiName: `${thread.name.replace(/[\s/\\:*?"<>|]+/gu, '_')}_${String(row.no).padStart(2, '0')}_${shortOf[row.kind]}_${row.at.replace(/\//gu, '-')}.pdf`,
+          }));
+        return { id: thread.id, name: thread.name, ledger: qnLedger(thread), rows };
+      })
+      .filter((group) => group.rows.length > 0);
+  }
+
+  /** AI สรุปภาพรวมของกลุ่ม (จำลองจากข้อมูลในทะเบียน ไม่ได้เรียกโมเดลจริง) */
+  protected qnAiSummary(party: InquiryQuestion['id'] | ''): string {
+    const rows = this.qnRows(party);
+    if (!rows.length) return 'ยังไม่มีรายชื่อในกลุ่มนี้';
+    const states = rows.map((row) => qnState(row));
+    const count = (state: string): number => states.filter((item) => item === state).length;
+    const overdue = rows.filter((row) => this.qnOverdue(row)).length;
+    const asked = rows.filter((row) => qnLedger(row).asks > 0).length;
+    const full = rows.filter((row) => qnLedger(row).used >= qnExtendLimit).length;
+    const pending = rows.filter((row) => qnState(row) === 'extend').length;
+    return `ผู้รับ ${rows.length} ราย · ผ่านแล้ว ${count('done')} · ตอบแล้วรอตรวจ ${count('replied')} · ยังไม่ส่ง ${count('draft')} · รอตอบ ${count('waiting') + count('revise')} (เลยกำหนด ${overdue}) · ขอขยายเวลา ${asked} ราย (ใช้สิทธิครบ ${qnExtendLimit} วัน ${full} ราย, รอพิจารณา ${pending}) · ไม่เกี่ยวข้อง ${count('unrelated')}`;
+  }
+
+  // ---- แบบสอบถาม: จัดทำจากแม่แบบ → ตรวจแก้ → ยืนยันฉบับ FINAL → โพสต์เว็บไซต์ ----
+  protected tplGoods = '';
+  protected tplFrom = '';
+  protected tplTo = '';
+  protected tplError = '';
+
+  private loadQnTemplate(): void {
+    const id = this.inquiryCaseId;
+    this.tplGoods = this.laterPhase.notes[`qn-tpl-goods:${id}`] ?? '';
+    this.tplFrom = this.laterPhase.notes[`qn-tpl-from:${id}`] ?? '';
+    this.tplTo = this.laterPhase.notes[`qn-tpl-to:${id}`] ?? '';
+    this.agendaOther = this.laterPhase.notes[`qn-agenda-other:${id}`] ?? '';
+  }
+
+  protected get qnFinalOn(): string {
+    return this.laterPhase.notes[`qn-final:${this.inquiryCaseId}`] ?? '';
+  }
+
+  protected get qnPostedOn(): string {
+    return this.laterPhase.notes[`qn-post:${this.inquiryCaseId}`] ?? '';
+  }
+
+  protected saveQnTemplate(): void {
+    const id = this.inquiryCaseId;
+    this.keepNote(`qn-tpl-goods:${id}`, this.tplGoods.trim());
+    this.keepNote(`qn-tpl-from:${id}`, this.tplFrom.trim());
+    this.keepNote(`qn-tpl-to:${id}`, this.tplTo.trim());
+    this.tplError = '';
+  }
+
+  protected confirmQnFinal(): void {
+    if (!this.tplGoods.trim() || !thaiDateOk(this.tplFrom, 'any') || !thaiDateOk(this.tplTo, 'any')) {
+      this.tplError = 'ระบุตารางสินค้าและช่วงเวลาข้อมูล (วันเริ่มและวันสิ้นสุด) ให้ครบก่อนยืนยันฉบับ FINAL';
+      return;
+    }
+    this.saveQnTemplate();
+    this.keepNote(`qn-final:${this.inquiryCaseId}`, qnToday());
+  }
+
+  protected reopenQnFinal(): void {
+    if (this.qnPostedOn) return;
+    this.keepNote(`qn-final:${this.inquiryCaseId}`, '');
+  }
+
+  protected postQnToWeb(): void {
+    if (!this.qnFinalOn || this.qnPostedOn) return;
+    this.keepNote(`qn-post:${this.inquiryCaseId}`, qnToday());
+  }
+
+  /** ข้อมูลที่พิมพ์ครั้งเดียวและเติมลงทุกส่วนของแบบ */
+  protected qnTplPreview(party: InquiryQuestion['id'] | ''): { part: string; fill: string }[] {
+    const fill = `สินค้า: ${this.tplGoods.trim() || '-'} · ช่วงข้อมูล ${this.tplFrom || '-'} ถึง ${this.tplTo || '-'}`;
+    return this.questionnaireParts(party === '' ? 'importer' : party).filter((part) => part.startsWith('ส่วนที่')).map((part) => ({ part, fill }));
+  }
+
+  // ---- R6: มาตรการชั่วคราว 4 เดือน ขยายได้ไม่เกิน 2 เดือน + สถิติการเรียกเก็บอากร ----
+  protected readonly provBaseMonths = 4;
+  protected readonly provMaxExtend = 2;
+  protected provStartDraft = '';
+  protected provStatAmount = '';
+  protected provStatCount = '';
+  protected provError = '';
+
+  protected get provStart(): string {
+    return this.laterPhase.notes[`prov-start:${this.inquiryCaseId}`] ?? '';
+  }
+
+  protected get provExtend(): number {
+    const value = Number(this.laterPhase.notes[`prov-ext:${this.inquiryCaseId}`] ?? '0');
+    return Number.isFinite(value) ? Math.min(this.provMaxExtend, Math.max(0, value)) : 0;
+  }
+
+  protected get provEnd(): string {
+    return this.provStart ? addThaiMonths(this.provStart, this.provBaseMonths + this.provExtend) : '';
+  }
+
+  protected get provRemainDays(): number {
+    return this.provEnd ? qnDaysBetween(qnToday(), this.provEnd) : 0;
+  }
+
+  protected saveProvStart(): void {
+    if (!thaiDateOk(this.provStartDraft, 'any')) {
+      this.provError = 'ระบุวันที่เริ่มใช้มาตรการชั่วคราวให้ถูกต้อง';
+      return;
+    }
+    this.provError = '';
+    this.keepNote(`prov-start:${this.inquiryCaseId}`, this.provStartDraft);
+  }
+
+  protected setProvExtend(months: number): void {
+    if (months < 0 || months > this.provMaxExtend) return;
+    this.keepNote(`prov-ext:${this.inquiryCaseId}`, String(months));
+  }
+
+  protected saveProvStat(): void {
+    if (!this.provStatAmount.trim() || !this.provStatCount.trim()) {
+      this.provError = 'กรอกยอดอากรที่เก็บได้และจำนวนรายการหลังกรองรหัสอากรแล้ว';
+      return;
+    }
+    this.provError = '';
+    this.keepNote(`prov-stat:${this.inquiryCaseId}`, `${this.provStatAmount.trim()}|${this.provStatCount.trim()}|${qnToday()}`);
+  }
+
+  protected get provStat(): { amount: string; count: string; at: string } | null {
+    const raw = this.laterPhase.notes[`prov-stat:${this.inquiryCaseId}`];
+    if (!raw) return null;
+    const [amount, count, at] = raw.split('|');
+    return { amount, count, at };
+  }
+
+  // ---- R7: โพสต์ร่างผลรายกลุ่มเลือกเอง, ถอนคำขอก่อนร่างผลสิ้นสุด (ต้องมีมติ), กรณีไม่ใช้มาตรการ ----
+  protected readonly postGroups: { id: string; label: string }[] = [
+    { id: 'exporter', label: 'ผู้ส่งออก' },
+    { id: 'importer', label: 'ผู้นำเข้า/ผู้ใช้' },
+    { id: 'domestic', label: 'อุตสาหกรรมภายใน' },
+    { id: 'agency', label: 'หน่วยงานและสมาคม' },
+  ];
+  protected draftWithdrawMotion = '';
+
+  protected postChoiceOf(group: string): 'post' | 'skip' | '' {
+    const value = this.laterPhase.notes[`post-group:${this.inquiryCaseId}:${group}`];
+    return value === 'post' || value === 'skip' ? value : '';
+  }
+
+  protected setPostChoice(group: string, value: 'post' | 'skip'): void {
+    if (this.laterPhase.draftFinal) return;
+    this.keepNote(`post-group:${this.inquiryCaseId}:${group}`, value);
+  }
+
+  protected get draftWithdrawn(): boolean {
+    return !!this.laterPhase.notes[`draft-withdraw:${this.inquiryCaseId}`];
+  }
+
+  protected withdrawDraft(): void {
+    if (this.laterPhase.draftFinal || this.draftWithdrawn) return;
+    if (!this.draftWithdrawMotion.trim()) {
+      this.provError = 'ต้องมีมติที่ประชุมรองรับการถอนคำขอก่อนออกร่างผลสิ้นสุด';
+      return;
+    }
+    this.provError = '';
+    this.keepNote(`draft-withdraw:${this.inquiryCaseId}`, `${qnToday()}|${this.draftWithdrawMotion.trim()}`);
+  }
+
+  protected get draftWithdrawInfo(): { on: string; motion: string } | null {
+    const raw = this.laterPhase.notes[`draft-withdraw:${this.inquiryCaseId}`];
+    if (!raw) return null;
+    const [on, motion] = raw.split('|');
+    return { on, motion: motion ?? '' };
+  }
+
+  protected get finalNoMeasure(): boolean {
+    return this.laterPhase.notes[`final-measure:${this.inquiryCaseId}`] === 'no';
+  }
+
+  /** มติ ทตอ. ไม่ใช้มาตรการ: ไม่ต้องออกประกาศเรียกเก็บอากร แต่ต้องแจ้งทุกคน */
+  protected setFinalMeasure(value: 'yes' | 'no'): void {
+    if (this.laterPhase.finalResult) return;
+    this.keepNote(`final-measure:${this.inquiryCaseId}`, value);
+  }
+
+  // ---- R8: โฟลเดอร์คำตอบด้านเทคนิค (ประกบข้อมูลสองฝั่งในวาระ) ----
+  protected get techAnswerFolder(): string[] {
+    return (this.laterPhase.notes[`tech-answer:${this.inquiryCaseId}`] ?? '').split('|').filter(Boolean);
+  }
+
+  protected addTechAnswer(name: string): void {
+    if (!name || this.laterPhase.visit) return;
+    const files = this.techAnswerFolder;
+    if (files.includes(name)) return;
+    this.keepNote(`tech-answer:${this.inquiryCaseId}`, [...files, name].join('|'));
+  }
+
+  protected removeTechAnswer(name: string): void {
+    this.keepNote(`tech-answer:${this.inquiryCaseId}`, this.techAnswerFolder.filter((item) => item !== name).join('|'));
+  }
+
+  // ---- ตรวจสอบสถานะอุตสาหกรรมภายใน (หัวข้อบังคับของวาระ) และแดชบอร์ดผู้มีส่วนได้เสีย ----
+  protected readonly standingFiling = 25;
+  protected readonly standingOpen = 50;
+  protected shortFrom = '';
+  protected shortTo = '';
+  protected shortError = '';
+  protected agendaOther = '';
+
+  protected qnDash(): { label: string; total: number; done: number; replied: number; waiting: number; overdue: number; extend: number; unrelated: number }[] {
+    const labels: { id: 'importer' | 'domestic' | 'exporter'; label: string }[] = [
+      { id: 'importer', label: 'ผู้นำเข้า/ผู้ใช้' },
+      { id: 'domestic', label: 'อุตสาหกรรมภายใน' },
+      { id: 'exporter', label: 'ผู้ส่งออก' },
+    ];
+    const rows = labels.map((item) => {
+      const list = this.qnRows(item.id);
+      const count = (...states: string[]): number => list.filter((row) => states.includes(qnState(row))).length;
+      return {
+        label: item.label,
+        total: list.length,
+        done: count('done'),
+        replied: count('replied'),
+        waiting: count('draft', 'waiting', 'revise'),
+        overdue: list.filter((row) => this.qnOverdue(row)).length,
+        extend: count('extend'),
+        unrelated: count('unrelated'),
+      };
+    });
+    const sum = (key: 'total' | 'done' | 'replied' | 'waiting' | 'overdue' | 'extend' | 'unrelated'): number => rows.reduce((total, row) => total + row[key], 0);
+    return [...rows, { label: 'รวมทุกกลุ่ม', total: sum('total'), done: sum('done'), replied: sum('replied'), waiting: sum('waiting'), overdue: sum('overdue'), extend: sum('extend'), unrelated: sum('unrelated') }];
+  }
+
+  protected qnProd(id: string): string {
+    return this.laterPhase.notes[`qn-prod:${id}`] ?? '';
+  }
+
+  protected setQnProd(id: string, value: string): void {
+    this.keepNote(`qn-prod:${id}`, value.replace(/[^0-9.]/gu, ''));
+  }
+
+  /** สัดส่วนปริมาณผลิตของผู้ผลิตที่ตอบแล้ว เทียบกับผู้ผลิตภายในทั้งหมดที่ระบุปริมาณไว้ */
+  protected get standing(): { total: number; answered: number; share: number; filingOk: boolean; openOk: boolean; entered: number; rows: number } {
+    const rows = this.qnRows('domestic');
+    let total = 0;
+    let answered = 0;
+    let entered = 0;
+    for (const row of rows) {
+      const value = Number(this.qnProd(row.id));
+      if (!Number.isFinite(value) || value <= 0) continue;
+      entered += 1;
+      total += value;
+      if (['done', 'replied'].includes(qnState(row))) answered += value;
+    }
+    const share = total > 0 ? (answered / total) * 100 : 0;
+    return { total, answered, share, filingOk: share >= this.standingFiling, openOk: share > this.standingOpen, entered, rows: rows.length };
+  }
+
+  protected get shortTargets(): QnThread[] {
+    return this.qnRows('domestic').filter((row) => !['done', 'replied', 'unrelated'].includes(qnState(row)));
+  }
+
+  protected get shortSentOn(): string {
+    return this.laterPhase.notes[`qn-short:${this.inquiryCaseId}`] ?? '';
+  }
+
+  /** ส่งแบบสอบถามฉบับย่อให้ผู้ผลิตภายในที่ยังไม่ตอบฉบับเต็ม พร้อมช่วงข้อมูลที่ปรับใหม่ */
+  protected sendShortQuestionnaire(): void {
+    if (!this.qnFinalOn) {
+      this.shortError = 'ยืนยันแบบสอบถามฉบับ FINAL ก่อน จึงส่งฉบับย่อได้';
+      return;
+    }
+    if (!thaiDateOk(this.shortFrom, 'any') || !thaiDateOk(this.shortTo, 'any') || qnDaysBetween(this.shortFrom, this.shortTo) <= 0) {
+      this.shortError = 'ระบุช่วงข้อมูลที่ปรับใหม่ (วันเริ่มต้องก่อนวันสิ้นสุด)';
+      return;
+    }
+    const targets = this.shortTargets;
+    if (!targets.length) {
+      this.shortError = 'ผู้ผลิตภายในทุกรายตอบฉบับเต็มแล้ว ไม่ต้องส่งฉบับย่อ';
+      return;
+    }
+    const at = qnToday();
+    const due = qnAddDays(at, 30);
+    const note = `ส่งแบบสอบถามฉบับย่อ ช่วงข้อมูล ${this.shortFrom} ถึง ${this.shortTo}`;
+    for (const row of targets) {
+      const state = qnState(row);
+      qnAct(row.id, { step: state === 'draft' ? 'send' : 'revise', by: 'officer', via: row.via, at, note, due, ...(row.via === 'outside' ? { medium: 'อีเมล' } : {}) });
+    }
+    this.keepNote(`qn-short:${this.inquiryCaseId}`, `${at} · ${targets.length} ราย · ช่วงข้อมูล ${this.shortFrom} ถึง ${this.shortTo}`);
+    this.shortError = '';
+    this.qnReload();
+  }
+
+  protected saveAgendaOther(): void {
+    this.keepNote(`qn-agenda-other:${this.inquiryCaseId}`, this.agendaOther.trim());
+  }
+
+  protected get agendaTopics(): string[] {
+    const other = this.laterPhase.notes[`qn-agenda-other:${this.inquiryCaseId}`] ?? '';
+    return ['ตรวจสอบสถานะอุตสาหกรรมภายใน (หัวข้อบังคับ ต้องมีทุกครั้ง)', `อื่นๆ${other ? ': ' + other : ' (ถ้ามี)'}`];
+  }
+
+  // ---- ปิดรอบรับคำตอบ: ผู้ที่ไม่ตอบยังอยู่ในรายชื่อ ----
+  protected get qnClosed(): boolean {
+    return this.laterPhase.notes[`qn-closed:${this.inquiryCaseId}`] === '1';
+  }
+
+  protected get qnNotSent(): number {
+    return this.qnThreads.filter((row) => qnState(row) === 'draft').length;
+  }
+
+  protected get qnNoReply(): number {
+    return this.qnThreads.filter((row) => ['waiting', 'revise'].includes(qnState(row))).length;
+  }
+
+  protected toggleQnClosed(): void {
+    if (!this.qnClosed && this.qnNotSent) return;
+    this.keepNote(`qn-closed:${this.inquiryCaseId}`, this.qnClosed ? '' : '1');
+  }
+
+  protected get qnThreadsDone(): boolean {
+    return this.qnThreads.length > 0 && this.qnClosed && this.qnNotSent === 0;
   }
 
   protected get activeQuestion(): InquiryQuestion | null {
