@@ -8,14 +8,29 @@
   </div>
 
   <div class="eo-panel__meta" aria-label="สรุปเลขและสถานะ">
-    <div><span>เลขที่หนังสือ</span><strong>{{ letterNo.trim() || '— (รอออกเลข)' }}</strong></div>
+    <div><span>{{ docTypeShown === 'บันทึกข้อความ' ? 'เลขที่บันทึก' : 'เลขที่หนังสือ' }}</span><strong>{{ letterNo.trim() || '— (รอออกเลข)' }}</strong></div>
     <div><span>ลงวันที่</span><strong>{{ payload.letterDate || '—' }}</strong></div>
     <div><span>อ้างอิงคำขอ</span><strong>{{ payload.caseRef || '—' }}</strong></div>
     <div><span>สถานะลิงก์</span><strong>{{ linkDetail || stateLabel }}</strong></div>
   </div>
 
   <div class="eo-panel__fields" aria-label="รายละเอียดเอกสารที่จะส่ง">
-    <p class="draft-line"><strong>ชั้นความเร็ว</strong><br>{{ payload.speed }}</p>
+    <div class="draft-line">
+      <strong>ชนิดเอกสาร</strong>
+      <div class="doc-tools">
+        @for (opt of docTypeOptions; track opt) {
+          <app-button type="pill" [label]="opt" [state]="locked ? 'disabled' : docTypeShown === opt ? 'pressed' : 'default'" (click)="pickDocType(opt)" />
+        }
+      </div>
+    </div>
+    <div class="draft-line">
+      <strong>ชั้นความเร็ว</strong>
+      <div class="doc-tools">
+        @for (opt of speedOptions; track opt) {
+          <app-button type="pill" [label]="opt" [state]="locked ? 'disabled' : speedShown === opt ? 'pressed' : 'default'" (click)="pickSpeed(opt)" />
+        }
+      </div>
+    </div>
     <p class="draft-line"><strong>ชั้นความลับ</strong><br>{{ payload.secrecy }}</p>
     <p class="draft-line"><strong>เรื่อง</strong><br>{{ payload.subject || '—' }}</p>
     <p class="draft-line"><strong>จาก</strong><br>{{ payload.from || '—' }}</p>

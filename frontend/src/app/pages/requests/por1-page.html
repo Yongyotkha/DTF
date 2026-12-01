@@ -59,8 +59,9 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z" /><path d="M9 9h6M9 13h4" /></svg>
             </button>
           }
-          <button type="button" class="head__history" aria-label="ประวัติคำขอ" (click)="historyOpen = true">
+          <button type="button" class="head__history head__history--text" aria-label="ประวัติ" (click)="openActionHistory()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
+            <span>ประวัติ</span>
           </button>
           @if (showConsultHeaderAction || reviewRole) {
             <button type="button" class="head__history" [class.head__history--new]="needsNewConsult || !!openConsultRound" [class.on]="consultPanelOpen" [attr.aria-label]="needsNewConsult ? 'ขอปรึกษาใหม่' : 'ปรึกษา'" (click)="requestConsultFromHeader()">
@@ -375,7 +376,7 @@
               <div>
                 <h2>ปิดคำปรึกษาแล้ว</h2>
                 <p>คำขอเลขที่อ้างอิง {{ refId }} ปิดงานคำปรึกษาแล้ว ยื่นแบบทางการเพื่อให้เจ้าหน้าที่ตรวจเอกสาร</p>
-                <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+                <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
               </div>
             </div>
             <div class="review__actions">
@@ -394,7 +395,7 @@
                 <h2>ส่งแบบคำร้องทางการแล้ว</h2>
                 <p>คำขอเลขที่อ้างอิง {{ refId }} อยู่ในสถานะยื่นแบบ@if (approvedBy) { อนุมัติโดย {{ approvedBy }} }</p>
                 <p>รอบนี้ไม่มีการแก้ไขแบบเพิ่ม ข้อมูลและไฟล์ที่ส่งไว้ยังเปิดดูได้ ถ้าต้องการสอบถาม สามารถแชทเจ้าหน้าที่ได้โดยงานยื่นยังอยู่</p>
-                <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+                <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
               </div>
             </div>
             <div class="review__actions">
@@ -413,7 +414,7 @@
                 <h2>{{ filingGate?.state === 'pending' ? 'ส่งมาขออนุมัติ' : 'ส่งแบบยื่นทางการโดยไม่แก้ไข' }}</h2>
                 <p>คำขอเลขที่อ้างอิง {{ refId }} @if (filingGate?.state === 'pending') { ส่งให้เจ้าหน้าที่รับผิดชอบตรวจสอบแล้ว สถานะจะเป็นยื่นแบบเมื่ออนุมัติ } @else { ไม่มีการแก้ไขแบบเพิ่ม หลังขอปรึกษาแล้ว รอผู้รับมอบหมายที่รับเรื่องแล้วกดอนุมัติ สถานะจึงเป็นยื่นแบบ }</p>
                 <p>ผู้รับผิดชอบ: {{ filingOwners().join(' · ') }}</p>
-                <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+                <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
               </div>
             </div>
             <div class="review__actions">
@@ -431,7 +432,7 @@
               <div>
                 <h2>อยู่ระหว่างดำเนินการ</h2>
                 <p>คำขอเลขที่อ้างอิง {{ refId }} · สถานะคำขอแยกจากการปรึกษา สามารถแก้ไขหรือยื่นแบบทางการได้ทันที</p>
-                <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+                <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
               </div>
             </div>
             <div class="review__actions">
@@ -456,7 +457,7 @@
                 <h2>{{ replySent ? 'ส่งข้อมูลเพิ่มแล้ว' : 'ได้รับแจ้งให้ส่งข้อมูลเพิ่ม' }}</h2>
                 <p>เจ้าหน้าที่แจ้งครั้งที่ {{ noticePasses.length + 1 }} เมื่อ {{ docNoticedOn }} ให้ส่งเพิ่มภายใน {{ docDueOn }}@if (noticeSaraban) { · เลขรับสารบรรณ {{ noticeSaraban }} }</p>
                 <p>{{ docNote }}</p>
-                <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+                <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
               </div>
             </div>
             <div class="review__actions">
@@ -587,7 +588,7 @@
                 <div>
                   <h2>{{ filingGate?.state === 'rejected' ? 'ยื่นแบบทางการยังไม่ผ่าน' : 'อยู่ระหว่างแก้ไขคำขอ' }}</h2>
                   <p>คำขอเลขที่อ้างอิง {{ refId }} · สถานะคำขอแยกจากชั้นปรึกษา สามารถแก้แบบ ยื่นแบบ หรือขอปรึกษาได้โดยไม่ต้องรอซึ่งกันและกัน</p>
-                  <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+                  <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
                 </div>
               </div>
               <div class="review__actions">
@@ -613,7 +614,7 @@
               <div class="fix-banner__copy">
                 <h2>ผลการตรวจสอบ : <span>ไม่ผ่าน</span></h2>
                 <p>คำขอครั้งที่ {{ filingRound }} ยังไม่ผ่าน ต้องแก้ไข {{ fixItems.length }} รายการก่อนยื่นอีกครั้ง</p>
-                <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติม {{ amendUntil }}@if (amendSpan) { (อีก {{ amendSpan }} วัน) }</p>
+                <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติม {{ amendUntil }}@if (amendSpan) { (อีก {{ amendSpan }} วัน) }</p>
               </div>
               <div class="fix-banner__act">
                 <p>เมื่อแก้ไขครบแล้ว</p>
@@ -721,7 +722,7 @@
                 <p class="review__clock" role="timer" aria-live="polite">รอผลภายใน 10 วินาที · เหลือเวลา {{ reviewClock }}</p>
                 <p>หากไม่ผ่าน จะให้เลือกแก้ไข ขอปรึกษา หรือยืนยันส่งแบบยื่นทางการ</p>
               }
-              <p class="amend-note">วันที่ยื่นครั้งแรก {{ filedOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
+              <p class="amend-note">วันที่ยื่นแบบคำขอทางการ (เริ่มนับ 4 เดือน) {{ officialOn }} · วันครบกำหนดการแก้ไขเพิ่มเติมคำขอ (4 เดือน) {{ amendUntil }}</p>
             </div>
           </div>
           <ol class="review__steps">
@@ -2107,7 +2108,7 @@
                   }
                   <div class="desk-docs__list">
                   @if (docGroupVisible('applicant')) {
-                    <p class="toc__group">คำขอ</p>
+                    <p class="toc__group">ผู้ยื่น</p>
                     @if (docMatches(bundleDocTitle) || docMatches('แบบคำขอ') || docMatches('แบบคำขอรวมเล่ม') || docMatches('แบบยื่นคำขอรวมเล่ม')) {
                       <button type="button" class="toc__child" [class.toc__on]="docPart < 0 && !completeBundle" [attr.aria-current]="docPart < 0 && !completeBundle ? 'true' : null" (click)="pickFilingBundle()">
                         <img src="assets/icons/por1-dot-done.svg" width="11" height="11" alt="" aria-hidden="true" />
@@ -2140,7 +2141,7 @@
                     }
                   }
                   @if (docGroupVisible('agency')) {
-                    <p class="toc__group">หน่วยงานที่เกี่ยวข้อง</p>
+                    <p class="toc__group">ข้อมูลจากหน่วยงานที่เกี่ยวข้อง</p>
                     @for (doc of workDocs; track doc.title; let i = $index) {
                       @if (isAgencyWorkDoc(doc.title) && docMatches(doc.title)) {
                         @if (doc.title === 'หนังสือขอข้อมูลหน่วยงานที่เกี่ยวข้อง') {
@@ -3840,6 +3841,64 @@
                     </div>
                     <section class="notice-form" [class.draft-agenda-form--editor]="draftAgendaTab === 'editor' && draftAgendaWordOpen" [class.draft-agenda-form--full]="draftAgendaViewerFull" aria-label="วาระพิจารณาคำขอเปิดไต่สวน">
                       @if (draftAgendaTab === 'files') {
+                        <section class="notice-block" aria-label="นำข้อมูลคำขอไปประมวลผลกับวาระ">
+                          <h3>นำข้อมูลคำขอไปประมวลผลกับวาระ</h3>
+                          <p class="link-detail">กดเมื่อนำข้อมูลคำขอไปทำวาระแล้ว เพื่อตัดจบเฉพาะในทีมเจ้าหน้าที่ ผู้ยื่นยังแก้คำขอได้ ระบบไม่สร้างวาระใหม่อัตโนมัติ ถ้ามีการแก้หลังจุดตัด ให้เปิดกลับแล้วอัปโหลดส่วนที่กระทบใหม่</p>
+                          @if (agendaCut; as cut) {
+                            <p>ตัดจบแล้วเมื่อ {{ cut.at }} โดย {{ cut.by }} · ใช้ข้อมูลคำขอแก้ไขครั้งที่ {{ cut.round }}</p>
+                          }
+                          @if (agendaCutStale) {
+                            <p class="qn-error">ผู้ยื่นแก้ไขคำขอหลังจุดตัด (ครั้งที่ {{ noticeTimes }}) — ตรวจรายการที่กระทบด้านล่างแล้วอัปโหลดวาระส่วนนั้นใหม่</p>
+                          }
+                          <div class="table-wrap consult-table pack-table">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>ถ้าแก้ข้อมูลส่วนนี้</th>
+                                  <th>ส่วนของวาระที่ต้องอัปเดต</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (row of agendaCutImpacts; track row.from) {
+                                  <tr>
+                                    <td>{{ row.from }}</td>
+                                    <td>{{ row.to }}</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                          @if (agendaCutLog.length) {
+                            <p class="slip-file-label">ประวัติการตัดจบ / เปิดกลับ</p>
+                            <div class="table-wrap consult-table pack-table">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th class="col-no">ลำดับ</th>
+                                    <th>การดำเนินการ</th>
+                                    <th>เวลา</th>
+                                    <th>ผู้ดำเนินการ</th>
+                                    <th class="col-fit">แก้ไขครั้งที่</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (row of agendaCutLog; track $index; let n = $index) {
+                                    <tr>
+                                      <td class="col-no">{{ n + 1 }}</td>
+                                      <td>{{ row.act === 'cut' ? 'นำไปประมวลผลกับวาระ (ตัดจบ)' : 'เปิดกลับ' }}</td>
+                                      <td>{{ row.at }}</td>
+                                      <td>{{ row.by }}</td>
+                                      <td class="col-fit">{{ row.round }}</td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          }
+                          <footer class="doc-foot">
+                            <app-button [type]="agendaCut ? 'outline' : 'primary'" [label]="agendaCut ? 'เปิดกลับ' : 'นำไปประมวลผลกับวาระ'" (click)="toggleAgendaCut()" />
+                          </footer>
+                        </section>
                         @if (!draftAgendaVersions.length && !draftAgendaOwnFiles.length) {
                           <p class="consult-blank">ยังไม่มีไฟล์ — กดสร้างเอกสารวาระ หรืออัปเดตไฟล์</p>
                         } @else {
@@ -4856,7 +4915,7 @@
                           } @else if (meetingOpinion === 'approve') {
                             <app-status-tag variant="soft" tone="info" label="อนุเห็นชอบ · รอ ทตอ." />
                           } @else if (meetingOpinion === 'more') {
-                            <app-status-tag variant="soft" tone="warning" label="อนุขอข้อมูลเพิ่มเติม" />
+                            <app-status-tag variant="soft" tone="warning" label="อนุขอข้อมูลเพิ่มเติม · ไม่เสนอ ทตอ." />
                           }
                         </div>
                       </header>
@@ -4956,8 +5015,30 @@
                         </div>
                         @if (meetingDocFocus === 'resolution') {
                         <section class="notice-block" aria-label="มติคณะอนุฯ">
-                          <h3>มติคณะอนุฯ: เห็นชอบหรือขอข้อมูลเพิ่มเติม?</h3>
-                          <p class="link-detail">คณะอนุฯ เห็นชอบได้หรือให้ขอข้อมูลเพิ่มเติมได้เท่านั้น ไม่ตัดสินรับหรือไม่รับคำขอ — เสนอ ทตอ. เพื่อดำเนินการต่อตามมติที่ประชุม ผลรับ/ไม่รับเป็นของ ทตอ.</p>
+                          <h3>มติคณะอนุฯ ครั้งที่ {{ subRoundNo }}: เห็นชอบหรือขอข้อมูลเพิ่มเติม?</h3>
+                          @if (subRounds.length) {
+                            <div class="table-wrap consult-table pack-table">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th class="col-no">ครั้งที่</th>
+                                    <th>มติรอบก่อน (แนบไปกับวาระรอบใหม่)</th>
+                                    <th class="col-fit">วันที่</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (row of subRounds; track row.no) {
+                                    <tr>
+                                      <td class="col-no">{{ row.no }}</td>
+                                      <td>{{ row.opinion }}</td>
+                                      <td class="col-fit">{{ row.at }}</td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          }
+                          <p class="link-detail">คณะอนุฯ เห็นชอบได้หรือให้ขอข้อมูลเพิ่มเติมได้เท่านั้น ไม่ตัดสินรับหรือไม่รับคำขอ — ถ้าเห็นชอบจึงเสนอ ทตอ. ถ้าขอข้อมูลเพิ่มจะไม่เสนอ ทตอ. ในรอบนี้ ให้แก้ไขแล้วเสนอวาระใหม่เป็นครั้งถัดไปใต้หัวข้อเดิม พร้อมแนบมติรอบก่อน</p>
                           <div class="doc-tools">
                             <app-button type="primary" label="เห็นชอบ" [state]="meetingAcceptLocked || meetingOpinion === 'approve' ? 'disabled' : 'default'" (click)="setMeetingOpinion('approve')" />
                             <app-button type="outline" label="ขอข้อมูลเพิ่มเติม" [state]="meetingAcceptLocked || meetingOpinion === 'more' ? 'disabled' : 'default'" (click)="setMeetingOpinion('more')" />
@@ -4965,6 +5046,7 @@
                               <app-button type="primary" label="เสนอ ทตอ. ดำเนินการต่อ" (click)="openInquiryFromDocs('agenda')" />
                             } @else if (meetingOpinion === 'more') {
                               <app-button type="primary" label="ไปขอข้อมูลเพิ่มเติม" (click)="openInquiryFromDocs('prepare')" />
+                              <app-button type="outline" [label]="'เสนอวาระอนุครั้งที่ ' + (subRoundNo + 1)" (click)="startNextSubRound()" />
                             }
                           </div>
                         </section>
@@ -5280,7 +5362,7 @@
                     <header class="assign-head">
                       <div>
                         <h2>{{ set.label }}</h2>
-                        <p class="link-detail">{{ refId || '' }} · ตัวอย่างเอกสารจริงของเคส AD1046 — {{ set.hint }}</p>
+                        <p class="link-detail">{{ refId || '' }} · ตัวอย่างเอกสาร — {{ set.hint }}</p>
                       </div>
                       <app-status-tag variant="soft" tone="neutral" label="ตัวอย่างเอกสาร" />
                     </header>
@@ -5331,10 +5413,11 @@
                       <div>
                         <h2>
                           @switch (meetingPostKey) {
-                            @case ('cover') { บันทึกประหน้าการประชุม }
+                            @case ('cover') { บันทึกแจ้งรับคำขอ }
                             @case ('return') { หนังสือคืนคำขอ }
                             @case ('prenotify') { แจ้งรัฐบาลที่เกี่ยวข้องกับคำขอ (pre-notify) }
                             @case ('fee') { ค่าธรรมเนียมคำขอ }
+                            @case ('treasury') { บันทึกเรียน ผอ.กองคลัง }
                             @default { หลักฐานการชำระค่าธรรมเนียม }
                           }
                         </h2>
@@ -5378,7 +5461,7 @@
                       </div>
 
                       @if (meetingPostKey !== 'return') {
-                        <h3>ตัวอย่างเอกสารจริงของเคส AD1046</h3>
+                        <h3>ตัวอย่างเอกสาร</h3>
                       <div class="table-wrap consult-table pack-table">
                         <table>
                           <thead>
@@ -5415,14 +5498,14 @@
 
                       @if (meetingPostKey === 'cover') {
                         <label class="assign-remark">
-                          <span>บันทึกประหน้าการประชุม<span class="req">*</span></span>
+                          <span>บันทึกแจ้งรับคำขอ<span class="req">*</span></span>
                           <textarea rows="6" [disabled]="meetingCoverDone" [value]="meetingCoverText" (input)="meetingCoverDraft = $any($event.target).value"></textarea>
                         </label>
                         <footer class="doc-foot">
                           @if (!meetingCoverDone) {
                             <app-button type="primary" label="บันทึก" [state]="meetingCoverText.trim() ? 'default' : 'disabled'" (click)="saveMeetingCover()" />
                           } @else {
-                            <app-button type="outline" label="ดูบันทึก" (click)="openPrepDoc('บันทึกประหน้าการประชุม')" />
+                            <app-button type="outline" label="ดูบันทึก" (click)="openPrepDoc('บันทึกแจ้งรับคำขอ')" />
                             <app-button type="primary" label="ไปขั้นต่อไป" (click)="goMeetingNext('cover')" />
                           }
                         </footer>
@@ -5460,6 +5543,7 @@
                         }
                       } @else if (meetingPostKey === 'fee') {
                         <p class="link-detail">เรียกเก็บหรือไม่ก็ได้ — ถ้าเรียกเก็บ ให้ส่งขออนุมัติทาง e-Office แล้วแจ้งอีเมลผู้ยื่น ค่านี้เป็นค่าธรรมเนียมคำขอ ไม่ใช่อากร AD</p>
+                        <p class="link-detail">ผู้ยื่นต้องแจ้งวันชำระล่วงหน้า และมาชำระก่อน 15:00 น. เพราะกองคลังต้องออกใบเสร็จภายในวัน ผู้ยื่นที่ไม่ใช้ระบบ ให้ส่งหนังสือแยกแล้วแนบหลักฐานการส่งไว้ · ต้องได้ใบเสร็จก่อนจึงเปิดไต่สวนได้</p>
                         <div class="draft-form">
                           <app-input-field class="block" kind="text" label="ยอดค่าธรรมเนียม (บาท)" [required]="true" [editable]="!inquiryFeeSent" [state]="inquiryFeeSent ? 'readonly' : 'default'" [value]="inquiryFeeAmount" (valueChange)="inquiryFeeAmount = $event" />
                           <app-thai-date-field label="วันที่ครบกำหนดชำระ" [required]="true" [value]="inquiryFeeDue" [state]="inquiryFeeSent ? 'readonly' : 'default'" (valueChange)="inquiryFeeDue = $event" />
@@ -5486,6 +5570,24 @@
                               <button type="button" class="office-view" (click)="downloadEmbassyFile(file)">ดาวน์โหลด</button>
                             </div>
                           }
+                        }
+                      } @else if (meetingPostKey === 'treasury') {
+                        <p class="link-detail">ส่งบันทึกเรียน ผอ.กองคลัง หลังชุดแรกลงนามและแจ้งผู้ยื่นแล้ว ระบุสินค้า เลขที่คำขอ และผู้ชำระ เพื่อให้กองคลังเตรียมออกใบเสร็จ</p>
+                        @if (!inquiryFeeSent) {
+                          <p>ยังไม่ถึงขั้นนี้ — ต้องแจ้งชำระค่าธรรมเนียมให้ผู้ยื่นก่อน</p>
+                        } @else {
+                          <label class="assign-remark">
+                            <span>บันทึกเรียน ผอ.กองคลัง<span class="req">*</span></span>
+                            <textarea rows="6" [disabled]="meetingTreasuryDone" [value]="meetingTreasuryText" (input)="meetingTreasuryDraft = $any($event.target).value"></textarea>
+                          </label>
+                          <footer class="doc-foot">
+                            @if (!meetingTreasuryDone) {
+                              <app-button type="primary" label="บันทึกและส่ง e-Office" [state]="meetingTreasuryText.trim() ? 'default' : 'disabled'" (click)="saveMeetingTreasury()" />
+                            } @else {
+                              <app-button type="outline" label="ดูบันทึก" (click)="openPrepDoc('บันทึกเรียน ผอ.กองคลัง')" />
+                              <app-button type="primary" label="ไปขั้นต่อไป" (click)="goMeetingNext('treasury')" />
+                            }
+                          </footer>
                         }
                       } @else {
                         @if (!inquiryFeeSent) {
@@ -5983,6 +6085,28 @@
                             </tbody>
                           </table>
                         </div>
+                        <section class="notice-block" aria-label="ปีพิกัดศุลกากร">
+                          <h3>ปีพิกัดศุลกากรที่อ้างในประกาศเปิดไต่สวน</h3>
+                          <p class="link-detail">กรมศุลกากรปรับพิกัดทุก 5 ปี ชุดใหม่คาดออกปลาย ธ.ค. 2569 – ม.ค. 2570 คำขอที่ยื่นหลังจากนั้นต้องใช้ข้อมูลตามพิกัดใหม่ (ข้อมูลย้อนหลังตั้งแต่ปี 2565) และประกาศเปิดไต่สวนต้องอ้างพิกัดปี 2570 คำขอที่ยื่นช่วงรอยต่อและยังแก้ไขอยู่ อาจต้องแจ้งผู้ยื่นให้ปรับพิกัด</p>
+                          <div class="slip-line">
+                            <span>ปีพิกัดศุลกากร<span class="req">*</span></span>
+                            <div class="slip-choices">
+                              @for (year of hsYears; track year) {
+                                <button type="button" (click)="setHsYear(year)"><img [src]="hsYear === year ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />พ.ศ. {{ year }}</button>
+                              }
+                            </div>
+                          </div>
+                          @if (hsYear !== hsYearDue) {
+                            <p class="qn-error">คำขอยื่นเมื่อ {{ caseFiledOn }} ต้องใช้พิกัดปี {{ hsYearDue }} — ตรวจกับผู้ยื่นก่อนใช้ปี {{ hsYear }}</p>
+                          }
+                          <p>ข้อความที่ใช้ในประกาศและวาระ: {{ caseHs }}</p>
+                          <app-file-field label="ตารางสรุปเงื่อนไขของแต่ละพิกัด (Excel จากผู้ยื่น)" [required]="false" accept=".xls,.xlsx" (valueChange)="setHsExcel($event)" />
+                          @if (hsExcel) {
+                            <p class="link-detail">แนบแล้ว: {{ hsExcel }}</p>
+                          } @else {
+                            <p class="link-detail">ขอบเขตสินค้าซับซ้อน (ม้วน/ไม่เป็นม้วน ความหนา ความกว้าง ปริมาณคาร์บอน) ให้ผู้ยื่นส่งตาราง Excel สรุปเงื่อนไขรายพิกัด ระบบไม่ตรวจพิกัดอัตโนมัติ</p>
+                          }
+                        </section>
                       </section>
                     } @else if (inquiryPart === 'prenotify') {
                       <section class="notice-form" aria-label="pre-notify">
@@ -6044,6 +6168,9 @@
                     } @else if (inquiryPart === 'sign') {
                       <section class="notice-form" aria-label="ลงนามประกาศและราชกิจจา">
                         <ng-container [ngTemplateOutlet]="packDesk" />
+                        @if (signStage === 'draft' && !signLawReplied) {
+                          <p class="link-detail">ยังส่งเสนอลงนามไม่ได้ — รอ กม. ตอบกลับว่าตรวจร่างประกาศแล้ว (บันทึก กม. แจ้งตรวจร่างประกาศแล้ว) ที่ขั้นประกาศเปิดไต่สวนก่อน</p>
+                        }
                         @if (signStage === 'eoffice') {
                           <app-input-field class="block" kind="text" label="เลขที่ e-Office" [required]="true" [value]="signEofficeNo" [state]="signStage === 'eoffice' && reviewRole === 'officer' ? 'default' : 'readonly'" (valueChange)="setSignEofficeNo($event)" />
                         }
@@ -6132,7 +6259,11 @@
                             </tbody>
                           </table>
                         </div>
-                        <p class="link-detail">กำหนดรวม: ส่งคืนภายใน {{ inquiryReturnDue }} เวลา {{ inquiryReturnTime }} น. (37 วันนับจากวันส่ง) · การขยายเวลารายราย รวมไม่เกิน 30 วันต่อบริษัท (ขยายเป็นงวดได้) ตามคำขอของผู้นั้น แยกจากกำหนดรวม</p>
+                        <div class="draft-form">
+                          <app-thai-date-field label="วันลงนามหนังสือแจ้งต่างประเทศ (อธ.)" [value]="letterSignOn('dg')" (valueChange)="setLetterSignOn('dg', $event)" />
+                          <app-thai-date-field label="วันลงนามหนังสือแจ้งในประเทศ (ผอ.)" [value]="letterSignOn('dir')" (valueChange)="setLetterSignOn('dir', $event)" />
+                        </div>
+                        <p class="link-detail">วันที่ในหนังสือขึ้นกับวันที่ผู้บริหารลงนาม ให้เช็กกับหน้าห้องก่อนกรอก · ผู้ส่งออกส่งคืนภายใน {{ returnDueFor('exporter') }} · ผู้นำเข้าและอุตสาหกรรมภายในส่งคืนภายใน {{ returnDueFor('domestic') }} เวลา {{ inquiryReturnTime }} น. (37 วันนับจากวันลงนามของแต่ละรอบ) · การขยายเวลารายราย รวมไม่เกิน 30 วันต่อบริษัท (ขยายเป็นงวดได้) แยกจากกำหนดรวม</p>
                         <div class="made-actions">
                           @for (round of letterRounds; track round.id) {
                             <app-button [type]="letterView === round.id ? 'primary' : 'outline'" [label]="round.title" (click)="pickLetterView(round.id)" />
@@ -6514,8 +6645,11 @@
                               <textarea rows="3" [value]="inquiryCloseNote" (input)="inquiryCloseNote = $any($event.target).value"></textarea>
                             </label>
                           }
+                          @if (inquiryOpenLock) {
+                            <p class="link-detail">{{ inquiryOpenLock }}</p>
+                          }
                           <footer class="doc-foot">
-                            <app-button type="primary" label="บันทึกมติ" [state]="inquiryOpenDraft === 'open' || (inquiryOpenDraft === 'close' && inquiryCloseNote.trim()) ? 'default' : 'disabled'" (click)="saveInquiryOpen()" />
+                            <app-button type="primary" label="บันทึกมติ" [state]="!inquiryOpenLock && (inquiryOpenDraft === 'open' || (inquiryOpenDraft === 'close' && inquiryCloseNote.trim())) ? 'default' : 'disabled'" (click)="saveInquiryOpen()" />
                           </footer>
                         } @else if (inquiryOpen === 'open') {
                           <p>มติเปิดไต่สวนเมื่อ {{ inquiryOpenAt }}</p>
@@ -6737,7 +6871,25 @@
                                 }
                                 <p class="link-detail">สิทธิขยายเวลา: ใช้ไปแล้ว {{ qnLedgerOf(t).used }} วัน คงเหลือ {{ qnLedgerOf(t).left }} วัน จากเพดานรวม {{ qnExtendLimit }} วันต่อบริษัท (ขยายเป็นงวดได้) · ขอแล้ว {{ qnLedgerOf(t).asks }} ครั้ง</p>
                                 @if (qnPickedState === 'done') {
-                                  <p class="link-detail">ตรวจคำตอบผ่านแล้ว ไม่ต้องดำเนินการเพิ่ม</p>
+                                  <p class="link-detail">ตรวจคำตอบผ่านแล้ว ถ้ามีประเด็นใหม่ ขอข้อมูลเพิ่มเป็นรายกรณีได้ ไม่นับรวมเพดานขยายเวลา {{ qnExtendLimit }} วัน แต่ควรกำหนดตอบไม่เกิน {{ qnExtendLimit }} วันนับจากวันที่ขอ</p>
+                                  @if (qnReviseLock) {
+                                    <p class="link-detail">{{ qnReviseLock }}</p>
+                                  } @else {
+                                    <div class="draft-form">
+                                      <app-thai-date-field label="วันที่ขอข้อมูลเพิ่ม" [required]="true" [value]="qnOn" (valueChange)="qnOn = $event" />
+                                      <app-thai-date-field label="วันครบกำหนดใหม่" [required]="true" [value]="qnDue" (valueChange)="qnDue = $event" />
+                                      <app-input-field class="block wide" kind="textarea" placeholder="ระบุ" label="ข้อมูลที่ขอเพิ่ม" [value]="qnNote" (valueChange)="qnNote = $event" />
+                                    </div>
+                                    @if (qnMoreWarn) {
+                                      <p class="qn-error" role="alert">{{ qnMoreWarn }}</p>
+                                    }
+                                    @if (qnError) {
+                                      <p class="qn-error" role="alert">{{ qnError }}</p>
+                                    }
+                                    <footer class="doc-foot">
+                                      <app-button type="outline" label="ขอข้อมูลเพิ่มเติม (รายกรณี)" (click)="qnRequestMore()" />
+                                    </footer>
+                                  }
                                 } @else if (qnPickedState === 'unrelated') {
                                   <p class="link-detail">ผู้นี้แจ้งว่าไม่เกี่ยวข้อง เก็บหนังสือเป็นหลักฐานไว้แล้ว ถ้าร้องขอ ยังส่งข่าวสารของเคสให้ต่อได้</p>
                                 } @else {
@@ -6796,6 +6948,9 @@
                                       <span>ยืนยันรับคำขอที่ยื่นไม่ทันกำหนด 7 วัน</span>
                                     </label>
                                   }
+                                  @if (qnPickedState === 'replied' && qnReviseLock) {
+                                    <p class="link-detail">{{ qnReviseLock }}</p>
+                                  }
                                   @if (qnError) {
                                     <p class="qn-error" role="alert">{{ qnError }}</p>
                                   }
@@ -6813,7 +6968,7 @@
                                       <app-button type="outline" label="ไม่อนุมัติ" (click)="qnDeny()" />
                                     } @else if (qnPickedState === 'replied') {
                                       <app-button type="primary" label="ผ่าน" (click)="qnAccept()" />
-                                      <app-button type="outline" label="ส่งกลับให้ปรับปรุง" (click)="qnRevise()" />
+                                      <app-button type="outline" label="ส่งกลับให้ปรับปรุง" [state]="qnReviseLock ? 'disabled' : 'default'" (click)="qnRevise()" />
                                     }
                                   </footer>
                                 }
@@ -6826,7 +6981,7 @@
                             <button type="button" [class.on]="qnTab === 'ans'" (click)="qnTab = 'ans'">คำตอบแบบสอบถาม</button>
                             <button type="button" [class.on]="qnTab === 'ext'" (click)="qnTab = 'ext'">ขอขยายเวลา</button>
                           </nav>
-                          <p class="link-detail">เลขลำดับนับต่อเนื่องต่อบริษัท รวมหนังสือที่กรมออกและเอกสารที่บริษัทส่งมา ({{ qnTab === 'ext' ? 'หนังสือขอขยายเวลาและหนังสือตอบ' : 'แบบสอบถาม คำตอบ และหนังสือขอข้อมูลเพิ่มเติม/แก้ไข' }}) ชื่อไฟล์ที่ AI แนะนำสร้างจากชื่อบริษัท ลำดับ ประเภท และวันที่</p>
+                          <p class="link-detail">เลขลำดับนับต่อเนื่องต่อบริษัท รวมหนังสือที่กรมออกและเอกสารที่บริษัทส่งมา ({{ qnTab === 'ext' ? 'หนังสือขอขยายเวลาและหนังสือตอบ' : 'แบบสอบถาม คำตอบ และหนังสือขอข้อมูลเพิ่มเติม/แก้ไข' }}) เอกสารที่กรมส่งไป AI ตั้งชื่อจากชื่อบริษัท ลำดับ ประเภท และวันที่ ไฟล์ที่บริษัทส่งมาใช้ชื่อไฟล์เดิม เจ้าหน้าที่ตั้งชื่อเองทับได้</p>
                           <div class="table-wrap consult-table pack-table">
                             <table>
                               <thead>
@@ -6835,7 +6990,7 @@
                                   <th>วันที่</th>
                                   <th>ทิศทาง</th>
                                   <th>เอกสาร</th>
-                                  <th>รายละเอียด / ชื่อไฟล์ที่ AI แนะนำ</th>
+                                  <th>รายละเอียด / ชื่อไฟล์</th>
                                 </tr>
                               </thead>
                               @for (group of qnRegister(row.id); track group.id; let g = $index) {
@@ -6852,8 +7007,21 @@
                                       <td>
                                         <div class="approval-list__doc">
                                           <strong>{{ doc.text }}</strong>
-                                          <small>{{ doc.aiName }}</small>
+                                          @if (doc.named) {
+                                            <small>เจ้าหน้าที่ตั้งชื่อ: {{ doc.named }}</small>
+                                          } @else if (doc.out || !doc.files.length) {
+                                            <small>{{ doc.source }}: {{ doc.aiName }}</small>
+                                          }
                                           @for (file of doc.files; track file) { <small>แนบ {{ file }}</small> }
+                                          @if (qnNamingKey === doc.key) {
+                                            <app-input-field class="block" kind="text" label="ชื่อไฟล์" [value]="qnNamingDraft" (valueChange)="qnNamingDraft = $event" />
+                                            <div class="made-actions">
+                                              <button type="button" class="office-view" (click)="saveQnNaming()">บันทึกชื่อ</button>
+                                              <button type="button" class="office-view" (click)="qnNamingKey = ''">ยกเลิก</button>
+                                            </div>
+                                          } @else {
+                                            <button type="button" class="office-view" (click)="startQnNaming(doc.key, doc.named || doc.aiName)">ตั้งชื่อเอง</button>
+                                          }
                                         </div>
                                       </td>
                                     </tr>
@@ -7170,6 +7338,23 @@
                           </div>
                           @if (visitPhaseNow === 'tour') {
                             <p class="link-detail">ชมโรงงานไม่บังคับ ทำเมื่อใดก็ได้ ไม่ต้องรอขั้นอื่น และไม่ขวางการตรวจข้อมูลหรือการบันทึกผลการไต่สวน</p>
+                            <p class="slip-file-label">โรงงานที่จะชม (เลือกได้มากกว่า 1 แห่ง · ออกหนังสือแจ้งแยกรายบริษัท)</p>
+                            @for (factory of tourFactories; track factory.key) {
+                              <label class="trust">
+                                <input type="checkbox" [checked]="tourPicked.includes(factory.key)" [disabled]="visitStageDone('dom0')" (change)="toggleTourFactory(factory.key)" />
+                                <span>{{ factory.name }} — {{ factory.place }}</span>
+                              </label>
+                            }
+                            @if (!tourPicked.length) {
+                              <p class="qn-error">ยังไม่ได้เลือกโรงงาน</p>
+                            }
+                            <div class="slip-line">
+                              <span>ค่าใช้จ่าย</span>
+                              <div class="slip-choices">
+                                <button type="button" (click)="setTourCost('paid')"><img [src]="tourCost === 'paid' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />มีค่าใช้จ่าย (เบิกผ่านกองคลังขั้นถัดไป)</button>
+                                <button type="button" (click)="setTourCost('free')"><img [src]="tourCost === 'free' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไม่มีค่าใช้จ่าย (ไม่ต้องเบิก)</button>
+                              </div>
+                            </div>
                           }
                           @if (visitView === 'dom' && visitPhaseNow === 'before') {
                             <div class="slip-line">
@@ -7724,17 +7909,41 @@
                     </div>
                   </div>
                   <p class="link-detail">วันที่เริ่ม {{ provStart }} · วันสิ้นสุดมาตรการ {{ provEnd }} · {{ provRemainDays >= 0 ? 'เหลืออีก ' + provRemainDays + ' วัน' : 'เลยกำหนดแล้ว' }}</p>
+                  @if (provExtend > 0) {
+                    <p class="link-detail">เหตุผลที่ขอขยายพิจารณาใน ทตอ. เช่น แรงกดดันทางสังคมเมื่ออากรเริ่มจ่ายจริง และผู้มีส่วนได้เสียที่เพิ่มเข้ามาช่วงนี้ ทั้งฝั่งที่ขอให้เข้มและฝั่งที่ขอให้ยุติ</p>
+                    @if (provWhy) {
+                      <p class="link-detail">เหตุผลการขยาย: {{ provWhy }}</p>
+                    } @else {
+                      <div class="draft-form">
+                        <app-input-field class="block wide" kind="textarea" label="เหตุผลที่ขอขยายมาตรการ" placeholder="ระบุ" [required]="true" [editable]="true" [value]="provWhyDraft" (valueChange)="provWhyDraft = $event" />
+                      </div>
+                      <footer class="doc-foot">
+                        <app-button type="outline" label="บันทึกเหตุผลการขยาย" [state]="provWhyDraft.trim() ? 'default' : 'disabled'" (click)="saveProvWhy()" />
+                      </footer>
+                    }
+                  }
                 }
                 <p class="slip-file-label">สถิติการเรียกเก็บอากรระหว่างมาตรการชั่วคราว</p>
                 @if (provStat; as stat) {
-                  <p class="link-detail">ยอดอากรที่เก็บได้ {{ stat.amount }} บาท จาก {{ stat.count }} รายการ (กรองแล้ว) บันทึกเมื่อ {{ stat.at }}</p>
+                  <p class="link-detail">ยอดอากรที่เก็บได้ {{ stat.amount }} บาท จาก {{ stat.count }} รายการ (กรองแล้ว) · {{ stat.basisLabel }} · บันทึกเมื่อ {{ stat.at }}</p>
                 } @else {
                   <p class="link-detail">ยังไม่มีสถิติ ต้องบันทึกก่อนจึงปิดมาตรการ</p>
                 }
+                <div class="slip-line">
+                  <span>ฐานข้อมูลสถิติ</span>
+                  <div class="slip-choices">
+                    <button type="button" (click)="provStatBasis = 'month'"><img [src]="provStatBasis === 'month' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />รายเดือน (ศุลกากรตรวจแล้ว)</button>
+                    <button type="button" (click)="provStatBasis = 'week'"><img [src]="provStatBasis === 'week' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />รายสัปดาห์ (ยังไม่ผ่านการตรวจ)</button>
+                  </div>
+                </div>
                 <div class="draft-form">
                   <app-input-field label="ยอดอากรที่เก็บได้ (บาท)" [required]="true" [editable]="true" [value]="provStatAmount" (valueChange)="provStatAmount = $event" />
                   <app-input-field label="จำนวนรายการหลังกรองและตัดซ้ำ" [required]="true" [editable]="true" [value]="provStatCount" (valueChange)="provStatCount = $event" />
                 </div>
+                <label class="trust">
+                  <input type="checkbox" [checked]="provStatClean" (change)="provStatClean = $any($event.target).checked" />
+                  <span>ยืนยันว่ากรองเฉพาะรหัสอากรที่เกี่ยวข้อง (ไม่นับ VAT) และนับ 1 รายการครั้งเดียวแล้ว</span>
+                </label>
                 @if (provError) {
                   <p class="qn-error" role="alert">{{ provError }}</p>
                 }
@@ -7821,6 +8030,25 @@
                           }
                         </section>
                       }
+                      <p class="slip-file-label">ข้อมูลจากทีม Dumping (3 รายการ)</p>
+                      <div class="draft-form">
+                        @for (row of dumpingInputs; track row.key) {
+                          <app-file-field [label]="row.label" [required]="false" accept=".pdf,.doc,.docx,.xls,.xlsx" (valueChange)="setDumpingFile(row.key, $event)" />
+                          @if (dumpingFile(row.key); as name) {
+                            <p class="link-detail">รับแล้ว: {{ name }}</p>
+                          }
+                        }
+                      </div>
+                      <p class="slip-file-label">ตรวจเนื้อหาผลขั้นต้น (โครงเดียวกับวาระ)</p>
+                      @for (row of prelimChecks; track row.key) {
+                        <label class="trust">
+                          <input type="checkbox" [checked]="prelimCheckOn(row.key)" [disabled]="laterPhase.prelim" (change)="setPrelimCheck(row.key, $any($event.target).checked)" />
+                          <span>{{ row.label }}</span>
+                        </label>
+                      }
+                      @if (prelimMissing) {
+                        <p class="link-detail">ยังขาด {{ prelimMissing }} รายการ — ผู้ส่งออกแต่ละรายได้รับเฉพาะฉบับปกปิดของตน กลุ่มที่ขอรับเพิ่มภายหลังให้แจ้งด้วย</p>
+                      }
                       <div class="slip-line">
                         <span>แถลงการณ์ผลขั้นต้น</span>
                         <div class="slip-choices">
@@ -7828,6 +8056,10 @@
                           <button type="button" (click)="prelimHearing = 'no'"><img [src]="prelimHearing === 'no' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไม่เข้า</button>
                         </div>
                       </div>
+                      <label class="trust">
+                        <input type="checkbox" [checked]="factorBasisOk('prelim')" [disabled]="laterPhase.prelim" (change)="setFactorBasis('prelim', $any($event.target).checked)" />
+                        <span>ยืนยันว่าข้อมูลความเสียหาย 15 ปัจจัยของทุกบริษัทมาจากฐานเดียวกัน (เช่น กระบวนการผลิตเดียวกัน) ไม่ได้รวมแล้วหารเฉลี่ยเฉยๆ</span>
+                      </label>
                       <div class="slip-line">
                         <span>การส่งต่อ<span class="req">*</span></span>
                         <div class="slip-choices">
@@ -7836,7 +8068,7 @@
                         </div>
                       </div>
                       <footer class="doc-foot">
-                        <app-button type="primary" label="บันทึกการส่งต่อ" [state]="prelimAgain ? 'default' : 'disabled'" (click)="closePrelim()" />
+                        <app-button type="primary" label="บันทึกการส่งต่อ" [state]="prelimAgain && factorBasisOk('prelim') ? 'default' : 'disabled'" (click)="closePrelim()" />
                       </footer>
                     </section>
                   } @else {
@@ -8025,18 +8257,32 @@
                     </tbody>
                   </table>
                 </div>
-                <p class="slip-file-label">ขอถอนคำขอ (ทำได้ก่อนออกร่างผลสิ้นสุด และต้องมีมติ)</p>
+                <p class="slip-file-label">ขอถอนคำขอหลังเปิดไต่สวน (ก่อนออกร่างผลสิ้นสุด ต้องเสนอวาระ ทตอ. ลงมติ)</p>
+                <p class="link-detail">หลังเปิดไต่สวนแล้ว ผู้ยื่นขอถอนไม่ได้ทันที กรมเสนอวาระให้ ทตอ. ลงมติ ทตอ. อาจไม่ให้ถอนและไต่สวนต่อได้ เมื่อได้มติแล้วจึงทำหนังสือแจ้งผลถึงผู้ยื่น</p>
                 @if (draftWithdrawInfo; as wd) {
-                  <p class="link-detail">ถอนคำขอแล้ว วันที่ {{ wd.on }} ตามมติ: {{ wd.motion }} ไม่ออกร่างผลสิ้นสุด</p>
+                  @if (wd.vote === 'allow') {
+                    <p class="link-detail">ทตอ. มีมติให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ยุติการไต่สวน ไม่ออกร่างผลสิ้นสุด</p>
+                  } @else {
+                    <p class="link-detail">ทตอ. มีมติไม่ให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ไต่สวนต่อตามปกติ</p>
+                  }
+                  @if (wd.doc; as doc) {
+                    <div class="made-actions">
+                      <button type="button" class="office-view office-view--text" (click)="openEmbassyFile(doc)">ดูหนังสือแจ้งผลถึงผู้ยื่น</button>
+                    </div>
+                  }
                 } @else {
+                  <div class="slip-choices" role="radiogroup" aria-label="มติ ทตอ. เรื่องขอถอนคำขอ">
+                    <app-button type="pill" label="ทตอ. ให้ถอน" [state]="draftWithdrawVote === 'allow' ? 'pressed' : 'default'" (click)="draftWithdrawVote = 'allow'" />
+                    <app-button type="pill" label="ทตอ. ไม่ให้ถอน (ไต่สวนต่อ)" [state]="draftWithdrawVote === 'refuse' ? 'pressed' : 'default'" (click)="draftWithdrawVote = 'refuse'" />
+                  </div>
                   <div class="draft-form">
-                    <app-input-field class="block wide" kind="textarea" label="มติที่ประชุมรองรับการถอนคำขอ" [required]="false" [value]="draftWithdrawMotion" (valueChange)="draftWithdrawMotion = $event" />
+                    <app-input-field class="block wide" kind="textarea" label="อ้างอิงมติ ทตอ. (ครั้งที่ / วันที่ประชุม / สาระ)" [required]="false" [value]="draftWithdrawMotion" (valueChange)="draftWithdrawMotion = $event" />
                   </div>
                   @if (provError) {
                     <p class="qn-error" role="alert">{{ provError }}</p>
                   }
                   <footer class="doc-foot">
-                    <app-button type="outline" label="บันทึกการถอนคำขอ" [state]="draftWithdrawMotion.trim() && !laterPhase.draftFinal ? 'default' : 'disabled'" (click)="withdrawDraft()" />
+                    <app-button type="outline" label="บันทึกมติและออกหนังสือแจ้งผู้ยื่น" [state]="draftWithdrawMotion.trim() && draftWithdrawVote && !laterPhase.draftFinal ? 'default' : 'disabled'" (click)="withdrawDraft()" />
                   </footer>
                 }
               </section>
@@ -8085,6 +8331,10 @@
                           </tbody>
                         </table>
                       </div>
+                      <label class="trust">
+                        <input type="checkbox" [checked]="factorBasisOk('draft')" [disabled]="laterPhase.draftFinal" (change)="setFactorBasis('draft', $any($event.target).checked)" />
+                        <span>ยืนยันว่าข้อมูลความเสียหาย 15 ปัจจัยของทุกบริษัทมาจากฐานเดียวกัน (เช่น กระบวนการผลิตเดียวกัน) ไม่ได้รวมแล้วหารเฉลี่ยเฉยๆ</span>
+                      </label>
                       <div class="slip-line">
                         <span>สาระสำคัญของร่าง<span class="req">*</span></span>
                         <div class="slip-choices">
@@ -8093,7 +8343,7 @@
                   </div>
                       </div>
                       <footer class="doc-foot">
-                        <app-button type="primary" label="บันทึกการส่งต่อ" [state]="draftSubstance && !draftWithdrawn ? 'default' : 'disabled'" (click)="closeDraft()" />
+                        <app-button type="primary" label="บันทึกการส่งต่อ" [state]="draftSubstance && !draftWithdrawn && factorBasisOk('draft') ? 'default' : 'disabled'" (click)="closeDraft()" />
                       </footer>
                     </section>
                   } @else {
@@ -8168,6 +8418,9 @@
                               }
                             </tbody>
                           </table>
+                        </div>
+                        <div class="draft-form">
+                          <app-input-field class="block" kind="text" label="ระยะเวลาให้อ่านและให้ความเห็นต่อร่างผล (วัน)" [value]="draftReadDays" (valueChange)="setDraftReadDays($event)" />
                         </div>
                         <p class="slip-file-label">กำหนดปิดรับแบบตอบรับและความเห็น (ก่อนและหลังแถลง)</p>
                         <div class="table-wrap consult-table pack-table">
@@ -8383,11 +8636,24 @@
                           <div><dt>{{ item.label }}</dt><dd>{{ item.on }}</dd></div>
                         }
                       </dl>
+                      <p class="slip-file-label">บันทึกขออนุมัติเผยแพร่ฉบับเปิดเผย (แก้ไขแล้ว) บนเว็บไซต์</p>
+                      @if (webPostMemo; as memo) {
+                        <p>บันทึกแล้วเมื่อ {{ memo.sentOn }}</p>
+                        <div class="made-actions">
+                          <button type="button" class="office-view" (click)="openEmbassyFile(memo)">ดู</button>
+                          <button type="button" class="office-view" (click)="downloadEmbassyFile(memo)">ดาวน์โหลด</button>
+                        </div>
+                      } @else {
+                        <app-input-field class="block" kind="textarea" label="หมายเหตุการตรวจฉบับเปิดเผยก่อนเผยแพร่" [value]="webPostNote" (valueChange)="webPostNote = $event" />
+                        <footer class="doc-foot">
+                          <app-button type="outline" label="ทำบันทึกขออนุมัติเผยแพร่" (click)="saveWebPostMemo()" />
+                        </footer>
+                      }
                       @if (casePublished) {
                         <p>ส่งปิดคดีแล้ว เลขสารบรรณ {{ filingSaraban }} · Ref e-TR {{ etrRefNo }}</p>
                       }
                       <footer class="doc-foot">
-                        <app-button type="primary" [label]="casePublished ? 'ปิดงานแล้ว' : 'ส่งปิดคดีและเผยแพร่'" (click)="publishCase()" />
+                        <app-button type="primary" [label]="casePublished ? 'ปิดงานแล้ว' : 'ส่งปิดคดีและเผยแพร่'" [state]="casePublished || webPostMemo ? 'default' : 'disabled'" (click)="publishCase()" />
                       </footer>
                     </section>
                   } @else {
@@ -9025,11 +9291,11 @@
                     </div>
                   </fieldset>
 
-                  <div class="poa-panel__samples" aria-label="ตัวอย่างหนังสือมอบอำนาจจากเคสจริง">
+                  <div class="poa-panel__samples" aria-label="ตัวอย่างหนังสือมอบอำนาจ">
                     <div class="poa-panel__samples-head">
                       <div>
-                        <p>ตัวอย่างจากเคสจริง (AD1046)</p>
-                        <small>กดดาวน์โหลดได้ทันที หรือกดใช้ตัวอย่างเพื่อแนบในคำขอนี้</small>
+                        <p>ตัวอย่างหนังสือมอบอำนาจ</p>
+                        <small>กดดาวน์โหลดได้ทันที แล้วแนบไฟล์ของคุณในส่วนด้านล่าง</small>
                       </div>
                     </div>
                     <div class="table-wrap poa-panel__samples-table">
@@ -9054,7 +9320,6 @@
                                   <button type="button" class="icon-btn" aria-label="ดาวน์โหลด" title="ดาวน์โหลด" (click)="downloadPoaSample(file)">
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>
                                   </button>
-                                  <button type="button" class="tool" [disabled]="!poaAllows('file')" (click)="usePoaSample(file)">ใช้ตัวอย่าง</button>
                                 </div>
                               </td>
                             </tr>
@@ -10634,13 +10899,80 @@
     </table>
   </div>
 </ng-template>
+<ng-template #actionHistoryTable>
+  <p class="link-detail">เรียงจากเก่าไปใหม่ ทุกแถวบอกว่าใครทำ เมื่อไร และทำเรื่องอะไร</p>
+  <div class="table-wrap consult-table pack-table">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-no">ลำดับ</th>
+          <th>วันเวลา</th>
+          <th>ผู้กระทำ</th>
+          <th>ช่วง</th>
+          <th>การกระทำ</th>
+          <th>รายละเอียด</th>
+          <th class="col-fit">สถานะ</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of historyPaged; track item.title + item.when + $index) {
+          <tr>
+            <td class="col-no">{{ (historySafePage - 1) * historyPageSize + $index + 1 }}</td>
+            <td>{{ item.when }}</td>
+            <td><strong>{{ historyBy(item) }}</strong></td>
+            <td>{{ item.phase }}</td>
+            <td>{{ item.title }}</td>
+            <td>{{ item.detail }}</td>
+            <td class="col-fit"><app-status-tag variant="soft" [tone]="item.tone" [label]="item.label" /></td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="doc-empty" colspan="7">ยังไม่มีประวัติ</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <label class="page-size">
+      แสดง
+      <span class="control">
+        <select aria-label="จำนวนรายการต่อหน้า" [value]="historyPageSize" (change)="setHistoryPageSize($any($event.target).value)">
+          @for (size of historyPageSizes; track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+        <img src="assets/icons/chevron-down.svg" width="16" height="16" alt="" />
+      </span>
+      รายการต่อหน้า
+    </label>
+    <p class="pages">{{ historyPageLabel }}</p>
+    <div class="pager__nav">
+      <button type="button" aria-label="หน้าแรก" [disabled]="historySafePage <= 1" (click)="goHistoryPage(1)">
+        <img src="assets/icons/chevron-left.svg" width="16" height="16" alt="" />
+        <img src="assets/icons/chevron-left.svg" width="16" height="16" alt="" />
+      </button>
+      <button type="button" aria-label="ก่อนหน้า" [disabled]="historySafePage <= 1" (click)="goHistoryPage(historySafePage - 1)">
+        <img src="assets/icons/chevron-left.svg" width="16" height="16" alt="" />
+      </button>
+      <span>{{ historySafePage }}</span>
+      <button type="button" aria-label="ถัดไป" [disabled]="historySafePage >= historyPageCount" (click)="goHistoryPage(historySafePage + 1)">
+        <img src="assets/icons/chevron-right.svg" width="16" height="16" alt="" />
+      </button>
+      <button type="button" aria-label="หน้าสุดท้าย" [disabled]="historySafePage >= historyPageCount" (click)="goHistoryPage(historyPageCount)">
+        <img src="assets/icons/chevron-right.svg" width="16" height="16" alt="" />
+        <img src="assets/icons/chevron-right.svg" width="16" height="16" alt="" />
+      </button>
+    </div>
+  </div>
+</ng-template>
 @if (historyOpen) {
   <div class="history" [class.history--full]="historyFull" (click)="closeHistory()">
-    <aside role="dialog" aria-modal="true" aria-label="ประวัติคำขอ" (click)="$event.stopPropagation()">
+    <aside role="dialog" aria-modal="true" aria-label="ประวัติ" (click)="$event.stopPropagation()">
       <div class="history__bar">
         <div>
-          <h2>ประวัติคำขอ</h2>
-          <p>{{ refId }}</p>
+          <h2>{{ historyTab === 'activity' ? 'ประวัติ' : 'เวอร์ชันการยื่น' }}</h2>
+          <p>{{ refId }} · {{ historyItems.length }} รายการ</p>
         </div>
         <div class="history__tools">
           <button type="button" class="history__tool" [attr.aria-pressed]="historyFull" [attr.aria-label]="historyFull ? 'ย่อหน้าจอ' : 'เต็มหน้าจอ'" (click)="historyFull = !historyFull">
@@ -10656,9 +10988,14 @@
         </div>
       </div>
       <div class="history__tabs" role="tablist">
-        <button type="button" role="tab" [attr.aria-selected]="historyTab === 'activity'" [class.history__on]="historyTab === 'activity'" (click)="historyTab = 'activity'">การดำเนินการ</button>
+        <button type="button" role="tab" [attr.aria-selected]="historyTab === 'activity'" [class.history__on]="historyTab === 'activity'" (click)="historyTab = 'activity'">ประวัติ</button>
         <button type="button" role="tab" [attr.aria-selected]="historyTab === 'version'" [class.history__on]="historyTab === 'version'" (click)="historyTab = 'version'">เวอร์ชันการยื่น</button>
       </div>
+      @if (historyTab === 'activity') {
+        <div class="history__table">
+          <ng-container [ngTemplateOutlet]="actionHistoryTable" />
+        </div>
+      } @else {
       <ol class="history__list">
         @for (item of historyItems; track item.title) {
           @if ($first || historyItems[$index - 1].phase !== item.phase) {
@@ -10675,6 +11012,7 @@
           </li>
         }
       </ol>
+      }
     </aside>
   </div>
 }

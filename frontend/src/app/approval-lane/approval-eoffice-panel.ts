@@ -12,6 +12,8 @@ export type ApprovalEofficePayload = {
   letterDate: string;
   speed: string;
   secrecy: string;
+  /** ชนิดเอกสาร — บันทึกข้อความ (ภายใน) หรือหนังสือภายนอก */
+  docType?: string;
   fileCount: number;
   fileNames: string[];
   caseRef: string;
@@ -32,7 +34,7 @@ export class ApprovalEofficePanel {
     to: '',
     ref: '',
     letterDate: '',
-    speed: 'ปกติ',
+    speed: 'ด่วนที่สุด',
     secrecy: 'ปกติ',
     fileCount: 0,
     fileNames: [],
@@ -50,6 +52,57 @@ export class ApprovalEofficePanel {
   @Output() syncPull = new EventEmitter<void>();
   @Output() applyManual = new EventEmitter<{ letterNo: string; files: FileList | null }>();
   @Output() letterNoChange = new EventEmitter<string>();
+
+  @Output() speedChange = new EventEmitter<string>();
+  @Output() docTypeChange = new EventEmitter<string>();
+
+  protected readonly speedOptions = ['ด่วนที่สุด', 'ด่วนมาก', 'ด่วน', 'ปกติ'];
+  protected readonly docTypeOptions = ['บันทึกข้อความ', 'หนังสือภายนอก'];
+  private speedPicked = '';
+  private docTypePicked = '';
+
+  private get pickKey(): string {
+    return `dft-eo-pick:${this.payload.caseRef}:${this.payload.subject}`;
+  }
+
+  private readPick(): { speed?: string; docType?: string } {
+    try {
+      return JSON.parse(sessionStorage.getItem(this.pickKey) || '{}') as { speed?: string; docType?: string };
+    } catch {
+      return {};
+    }
+  }
+
+  private writePick(): void {
+    try {
+      sessionStorage.setItem(this.pickKey, JSON.stringify({ speed: this.speedShown, docType: this.docTypeShown }));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** ชั้นความเร็ว — ค่าเริ่มต้น ด่วนที่สุด ตามแนวปฏิบัติของกอง */
+  protected get speedShown(): string {
+    return this.speedPicked || this.readPick().speed || this.payload.speed || 'ด่วนที่สุด';
+  }
+
+  protected get docTypeShown(): string {
+    return this.docTypePicked || this.readPick().docType || this.payload.docType || 'บันทึกข้อความ';
+  }
+
+  protected pickSpeed(value: string): void {
+    if (this.locked) return;
+    this.speedPicked = value;
+    this.writePick();
+    this.speedChange.emit(value);
+  }
+
+  protected pickDocType(value: string): void {
+    if (this.locked) return;
+    this.docTypePicked = value;
+    this.writePick();
+    this.docTypeChange.emit(value);
+  }
 
   protected draftNo = '';
   protected pickedFiles: FileList | null = null;
