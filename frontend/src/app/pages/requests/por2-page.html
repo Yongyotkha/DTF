@@ -4,40 +4,216 @@
     <app-side-nav open="คำขอ" active="รายการยื่นคำขอ" />
     <main>
       <div class="review-pin">
-        <header class="head">
+        <header class="head" [class.head--status]="showStatus">
           <div>
-            <div class="head__title">
+            @if (showStatus) {
+              <p class="crumb">คำขอ <span aria-hidden="true">›</span> รายละเอียดคำขอ</p>
+            }
+            <div class="case-title">
               <a class="head__back" [routerLink]="returnCase ? ['/requests', returnCase] : '/requests'" aria-label="กลับหน้ารายการ">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
               </a>
-              <h1>{{ viewing ? 'แบบ ปร. 2' : filingTitle }}</h1>
-              <app-status-tag [tone]="viewing ? 'info' : 'neutral'" [label]="viewing ? 'ดูแบบฟอร์ม' : 'ร่าง'" />
+              <h1>{{ viewing ? 'แบบ ปร. 2' : 'ยื่นคำขอ' }}</h1>
+              @if (viewing) {
+                <app-status-tag tone="info" label="ดูแบบฟอร์ม" />
+              } @else if (!flow) {
+                <app-status-tag tone="neutral" label="ร่าง" />
+                <app-status-tag tone="warning" [label]="measureTag" />
+              }
             </div>
-            <p>{{ viewing ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase : 'แบบคำขอให้พิจารณาทบทวนความจำเป็นในการใช้บังคับอากรตอบโต้การทุ่มตลาดหรือการอุดหนุน' }}</p>
-          </div>
-          <div class="head__actions">
-            <button type="button" class="head__history" aria-label="ประวัติคำขอ">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
-            </button>
-            <span class="head__split" aria-hidden="true"></span>
-            @if (!viewing) {
-            <app-button type="outline" label="บันทึกร่าง" />
-            <app-button type="primary" label="ยื่นตรวจสอบ" (click)="reviewOpen = true" />
+            @if (viewing) {
+              <p>{{ caseRef ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase + (caseKind ? ' · ' + caseKind : '') : '' }}</p>
+            } @else if (!flow) {
+              <p>แบบคำขอให้พิจารณาทบทวนความจำเป็นในการใช้บังคับอากรตอบโต้การทุ่มตลาดหรือการอุดหนุน</p>
+            } @else if (!showStatus) {
+              <p>เลขที่อ้างอิง {{ caseRef || liveRefId }}</p>
             }
           </div>
+          <div class="head__actions">
+            <button type="button" class="head__history head__history--text" aria-label="ประวัติ">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
+              <span>ประวัติ</span>
+            </button>
+            @if (showStatus) {
+              <app-button class="icon-before" type="outline" label="กลับหน้ารายการ" [routerLink]="returnCase ? ['/requests', returnCase] : '/requests'">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+              </app-button>
+            } @else if (flow && viewingForm && !revising) {
+              <app-button type="outline" label="กลับ" (click)="closeFormView()" />
+              <span class="head__split" aria-hidden="true"></span>
+              <app-status-tag [tone]="statusTone" [label]="statusLabel" />
+            } @else if (!viewing) {
+              <span class="head__split" aria-hidden="true"></span>
+              <app-button class="icon-before" type="outline" label="บันทึกร่าง">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v4h7V4M8 20v-6h8v6" /></svg>
+              </app-button>
+              <app-button class="icon-before" type="primary" label="ยื่นตรวจสอบ" [state]="reviewDisabled ? 'disabled' : 'default'" (click)="openReview()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </app-button>
+            }
+          </div>
+          @if (showStatus) {
+            <div class="case-line">
+              <strong>{{ caseRef || liveRefId }}</strong>
+              <app-status-tag tone="warning" [label]="measureTag" />
+              <app-status-tag [tone]="statusTone" [label]="statusLabel" />
+              <span class="case-line__goods"><span>สินค้าที่ร้อง</span> {{ goods }}</span>
+              <span class="case-line__who">ผู้ยื่นคำขอ: <strong>{{ applicants[0].name }}</strong></span>
+            </div>
+          }
         </header>
       </div>
+      @if (showStatus) {
+        @if (checking) {
+          <section class="sheet review" aria-label="สถานะการตรวจสอบคำขอ">
+            <div class="review__lead">
+              <span class="review__badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5 9.2 17 19 7" /></svg>
+              </span>
+              <div>
+                <h2>อยู่ระหว่างตรวจสอบ</h2>
+                <p>คำขอเลขที่อ้างอิง {{ caseRef || liveRefId }} ครั้งที่ {{ checkRound }} อยู่ระหว่างตรวจสอบ</p>
+              </div>
+            </div>
+            <ol class="review__steps">
+              <li class="review__now">
+                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg></span>
+                ตรวจสอบคำขอ
+              </li>
+            </ol>
+            <div class="review__actions">
+              <app-button class="icon-before" type="primary" label="ดูรายละเอียดคำขอ" (click)="viewingForm = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              </app-button>
+            </div>
+          </section>
+        } @else if (checkFailed) {
+          <section class="sheet fix-banner" aria-label="ผลการตรวจสอบคำขอ">
+            <span class="fix-banner__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 6.5v8" /><circle cx="12" cy="17.5" r="1.2" fill="currentColor" stroke="none" /></svg>
+            </span>
+            <div class="fix-banner__copy">
+              <h2>ผลการตรวจสอบ : <span>ไม่ผ่าน</span></h2>
+              <p>ตรวจคำขอครั้งที่ {{ checkRound }} แล้ว ยังไม่ผ่าน เพราะมี {{ failedChecks.length }} รายการที่ต้องแก้</p>
+              @if (offerConsult) {
+                <p>แก้ครบ 3 รอบแล้วยังไม่ผ่าน ยืนยันยื่นแบบทางการได้เลย หรือกลับไปแก้ในแบบแล้วส่งตรวจอีกครั้ง</p>
+              } @else {
+                <p>ยืนยันยื่นแบบทางการได้เลยโดยไม่ต้องแก้ หรือเปิดแบบคำขอแล้วแก้ตามรายการด้านล่างก่อนส่งตรวจอีกครั้ง</p>
+              }
+            </div>
+            <div class="fix-banner__act">
+              <app-button class="icon-before wide" type="primary" label="ยืนยันยื่นแบบทางการ" (click)="confirmOfficial()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7 9 18l-5-5" /></svg>
+              </app-button>
+              <app-button class="icon-before wide" type="outline" label="ไปแก้ในแบบคำขอ" (click)="fixFirst()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z" /><path d="M12 6l4 4" /></svg>
+              </app-button>
+              <app-button class="icon-before wide" type="outline" label="ดูรายละเอียดคำขอ" (click)="viewingForm = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              </app-button>
+            </div>
+          </section>
+          <section class="sheet fix-board" aria-label="รายการที่ต้องแก้">
+            <header>
+              <h2>รายการที่ต้องแก้ <span>{{ failedChecks.length }} รายการ</span></h2>
+            </header>
+            <ol>
+              @for (item of failedChecks; track item.note; let i = $index) {
+                <li>
+                  <span class="fix-no">{{ i + 1 }}</span>
+                  <div>
+                    <strong>{{ item.note }}</strong>
+                    <small>{{ item.place }}</small>
+                    <p>{{ item.detail }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+        } @else {
+          <section class="sheet review" aria-label="ผลการตรวจสอบคำขอ">
+            <div class="review__lead">
+              <span class="review__badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5 9.2 17 19 7" /></svg>
+              </span>
+              <div>
+                <h2>{{ officialDone ? 'ยื่นแบบทางการแล้ว' : 'ผ่านการตรวจสอบ' }}</h2>
+                <p>คำขอเลขที่อ้างอิง {{ caseRef || liveRefId }} ครั้งที่ {{ checkRound }} {{ flow?.passed ? 'ผ่านการตรวจ AI ทั้ง 3 ระดับ' : 'ยื่นแบบทางการโดยยังมีรายการที่ไม่ผ่านการตรวจ' }}</p>
+                @if (officialDone) {
+                  <p class="amend-note">วันที่ยื่นแบบคำขอทางการ {{ flow?.official?.on }} · อ้างอิง e-Office {{ flow?.official?.eoffice }}</p>
+                } @else {
+                  <p>ยืนยันยื่นแบบทางการเพื่อส่งเข้าระบบ e-Office ของกรมการค้าต่างประเทศ</p>
+                }
+              </div>
+            </div>
+            @if (officialDone) {
+              <ol class="review__steps">
+                @for (stage of officialStages; track stage; let i = $index) {
+                  <li [class.review__now]="i === 0">
+                    <span aria-hidden="true"></span>
+                    {{ stage }}
+                  </li>
+                }
+              </ol>
+            }
+            <div class="review__actions">
+              @if (!officialDone) {
+                <app-button class="icon-before" type="primary" label="ยืนยันยื่นแบบทางการ" (click)="confirmOfficial()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7 9 18l-5-5" /></svg>
+                </app-button>
+              }
+              <app-button class="icon-before" [type]="officialDone ? 'primary' : 'outline'" label="ดูรายละเอียดคำขอ" (click)="viewingForm = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              </app-button>
+            </div>
+          </section>
+        }
+      }
+      @if (!showStatus && revising && checkFailed) {
+        <section class="sheet fix-board fix-board--alert" aria-label="รายการที่ต้องแก้">
+          <header>
+            <h2>รายการที่ต้องแก้ <span>{{ failedChecks.length }} รายการ</span></h2>
+            <button type="button" [attr.aria-expanded]="fixesOpen" [attr.aria-label]="fixesOpen ? 'ซ่อนรายการที่ต้องแก้' : 'แสดงรายการที่ต้องแก้'" (click)="fixesOpen = !fixesOpen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </header>
+          @if (fixesOpen) {
+            <p>แก้รายการเหล่านี้ในแบบด้านล่าง แล้วกดยื่นตรวจสอบที่มุมขวาบน</p>
+            <ol>
+              @for (item of failedChecks; track item.note; let i = $index) {
+                <li>
+                  <span class="fix-no">{{ i + 1 }}</span>
+                  <div>
+                    <strong>{{ item.note }}</strong>
+                    <small>{{ item.place }}</small>
+                    <p>{{ item.detail }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+      @if (!showStatus) {
       <section class="sheet">
         <app-filing-tabs />
         <div class="sheet__bar">
-          <h2>รายละเอียดเอกสาร</h2>
-          <div class="sheet__upload">
+          <div class="sheet__bar-copy">
+            <h2>รายละเอียดเอกสาร</h2>
             @if (!viewing) {
-            <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M16.5 9.5 12 5 7.5 9.5M4 19h16" /></svg>
-            </app-button>
+              <p class="sheet__upload-hint">ระบบจะอ่านไฟล์ที่กรอกไว้ แล้วนำข้อมูลมาใส่ในฟอร์มให้</p>
             }
           </div>
+          @if (!viewing) {
+            <div class="sheet__upload">
+              <app-button class="icon-before" type="outline" label="ดาวน์โหลด ปร. 2" (click)="downloadBlankForm($event)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M4 19h16" /></svg>
+              </app-button>
+              <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M16.5 9.5 12 5 7.5 9.5M4 19h16" /></svg>
+              </app-button>
+            </div>
+          }
         </div>
         <div class="sheet__split">
           <nav class="toc" aria-label="ส่วนของแบบ ปร. 2">
@@ -55,11 +231,12 @@
               }
             }
           </nav>
-          <fieldset class="form" [disabled]="viewing">
-            @if (step === 'มาตรการและประเภทการยื่น') {
-              <h3 id="por2-step">มาตรการและประเภทการยื่น</h3>
+          <fieldset class="form" [disabled]="viewing && step !== 'หนังสือนำส่ง'">
+            @if (step === 'รายละเอียดการใช้มาตรการของสินค้า') {
+              <h3 id="por2-step">รายละเอียดการใช้มาตรการของสินค้า</h3>
+              @if (!measureLocked) {
               <div class="grid">
-              <fieldset class="field--wide">
+                <fieldset class="field--wide">
                 <legend>เลือกมาตรการที่ขอให้ดำเนินการพิจารณาทบทวนความจำเป็นในการใช้บังคับอากร<span class="req">*</span></legend>
                 <div class="choices">
                   <label>
@@ -72,18 +249,73 @@
                     <img [src]="measure === 'subsidy' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />
                     ตอบโต้การอุดหนุน
                   </label>
-                </div>
-              </fieldset>
-              <label class="field field--wide">
-                1.1 ในฐานะผู้มีส่วนได้เสียโดยเป็น
-                <input type="text" placeholder="ระบุ" [value]="role" (input)="role = $any($event.target).value" />
-              </label>
+                  </div>
+                </fieldset>
               </div>
+              }
+              @if (goods) {
+                <dl class="submit__check">
+                  <div>
+                    <dt>Case ID</dt>
+                    <dd>{{ returnCase || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>สินค้า</dt>
+                    <dd>{{ goods }}</dd>
+                  </div>
+                  <div>
+                    <dt>ประเภทมาตรการ</dt>
+                    <dd>{{ measure === 'dumping' ? 'ตอบโต้การทุ่มตลาด (AD)' : 'ตอบโต้การอุดหนุน (CVD)' }}</dd>
+                  </div>
+                  @if (origins) {
+                    <div>
+                      <dt>แหล่งกำเนิด</dt>
+                      <dd>{{ origins }}</dd>
+                    </div>
+                  }
+                  @if (inForce; as m) {
+                    <div>
+                      <dt>สถานะมาตรการ</dt>
+                      <dd>{{ m.status }}</dd>
+                    </div>
+                    <div>
+                      <dt>ประกาศที่ใช้</dt>
+                      <dd>{{ m.notice }}</dd>
+                    </div>
+                    <div>
+                      <dt>ระยะเวลาเรียกเก็บ</dt>
+                      <dd>{{ m.effective }}</dd>
+                    </div>
+                    @for (rate of m.rates; track rate.country) {
+                      <div>
+                        <dt>อัตราอากร {{ rate.country }}</dt>
+                        <dd>{{ rate.text }}</dd>
+                      </div>
+                    }
+                    <div>
+                      <dt>ข้อยกเว้น</dt>
+                      <dd>{{ m.exemption }}</dd>
+                    </div>
+                    <div>
+                      <dt>พิกัดศุลกากร</dt>
+                      <dd>{{ m.hsCodes.join(', ') }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
             } @else if (step === 'ข้อมูลและเอกสารประกอบ') {
               <h3 id="por2-step">ข้อมูลและเอกสารประกอบ</h3>
-              <p class="lead">1.3 กรอกข้อมูลและยื่นเอกสารประกอบ เพิ่มผู้ยื่นคำขอได้มากกว่าหนึ่งรายชื่อ</p>
-              <div class="table-head">
-                <p>ผู้ยื่นคำขอ</p>
+              <div class="grid">
+                <label class="field field--wide">
+                  1.1 ในฐานะผู้มีส่วนได้เสียโดยเป็น
+                  <input type="text" placeholder="ระบุ" [value]="role" (input)="role = $any($event.target).value" />
+                </label>
+              </div>
+              <div class="table-head table-head--stack">
+                <div class="table-head__copy">
+                  <p>ผู้ยื่นคำขอ</p>
+                  <small>เพิ่มผู้ยื่นคำขอได้มากกว่าหนึ่งรายชื่อ</small>
+                </div>
                 <app-button type="outline" label="เพิ่มผู้ยื่นคำขอ" (click)="addApplicant()" />
               </div>
               @for (person of applicants; track i; let i = $index) {
@@ -131,6 +363,7 @@
                     </label>
                   </div>
                 }
+                <h4>1.3 กรอกข้อมูลและยื่นเอกสารประกอบ ดังต่อไปนี้</h4>
                 <div class="grid">
                   <label class="field">
                     ชื่อ/บริษัท/สมาคม<span class="req">*</span>
@@ -149,6 +382,7 @@
                     <span class="select">
                       <select [value]="person.province" (change)="setApplicant(i, { province: $any($event.target).value })">
                         <option value="">เลือก</option>
+                        @if (person.province) { <option [value]="person.province" selected>{{ person.province }}</option> }
                       </select>
                       <img src="assets/icons/chevron-down.svg" width="24" height="24" alt="" />
                     </span>
@@ -158,6 +392,7 @@
                     <span class="select">
                       <select [value]="person.district" (change)="setApplicant(i, { district: $any($event.target).value })">
                         <option value="">เลือก</option>
+                        @if (person.district) { <option [value]="person.district" selected>{{ person.district }}</option> }
                       </select>
                       <img src="assets/icons/chevron-down.svg" width="24" height="24" alt="" />
                     </span>
@@ -167,13 +402,14 @@
                     <span class="select">
                       <select [value]="person.subdistrict" (change)="setApplicant(i, { subdistrict: $any($event.target).value })">
                         <option value="">เลือก</option>
+                        @if (person.subdistrict) { <option [value]="person.subdistrict" selected>{{ person.subdistrict }}</option> }
                       </select>
                       <img src="assets/icons/chevron-down.svg" width="24" height="24" alt="" />
                     </span>
                   </label>
                   <label class="field">
                     รหัสไปรษณีย์<span class="req">*</span>
-                    <input type="text" placeholder="รหัสไปรษณีย์" disabled />
+                    <input type="text" placeholder="รหัสไปรษณีย์" [value]="person.postcode" disabled />
                   </label>
                   <label class="field" [class.field--bad]="i === 0 && bad('phone')">
                     โทรศัพท์<span class="req">*</span>
@@ -190,7 +426,7 @@
                 </div>
                 <h4>เอกสารแนบ</h4>
                 <div class="uploads">
-                  @for (doc of mainDocs; track doc.key) {
+                  @for (doc of docsFor(person); track doc.key) {
                     <div class="upload">
                       <span>
                         {{ doc.title }}
@@ -354,6 +590,248 @@
                 <input type="text" placeholder="ระบุ" [value]="roleTitle" (input)="roleTitle = $any($event.target).value" />
               </label>
               <app-thai-date-field class="sheet-date" label="วันที่" placeholder="วัน/เดือน/พ.ศ." [required]="true" [value]="signedOn" (valueChange)="signedOn = $event" />
+              <label class="field">
+                แนบรูปลายเซ็น<span class="req">*</span>
+                <span class="pick pick--field">
+                  <img src="assets/icons/por1-upload.svg" width="13.8" height="14.8" alt="" />
+                  เลือกไฟล์
+                  <input type="file" accept=".png,.jpg,.jpeg" (change)="setSignature($event)" />
+                </span>
+                <small class="field__hint">png, jpg, jpeg</small>
+                @if (signatureUrl) {
+                  <img class="sign-preview" [src]="signatureUrl" alt="รูปลายเซ็น {{ signatureName }}" />
+                  <small class="field__hint">{{ signatureName }}</small>
+                }
+              </label>
+              </div>
+            } @else if (step === 'หนังสือนำส่ง') {
+              <fieldset class="letter-fields" [disabled]="viewing">
+              <article class="official-sheet" id="por2-step">
+                <header class="official-sheet__head">
+                  <p class="official-sheet__agency">กรมการค้าต่างประเทศ</p>
+                  <h3>หนังสือนำส่ง</h3>
+                  <p class="official-sheet__meta">ประกอบแบบ ปร. 2 · {{ measureTag }}@if (caseRef) { · เลขที่อ้างอิง {{ caseRef }} }</p>
+                </header>
+                @if (!viewing) {
+                  <div class="official-sheet__tools">
+                    <app-button class="ask-ai icon-before" type="primary" label="ช่วยร่าง" (click)="draftLetter()">
+                      <img src="assets/icons/chat-avatar.svg" width="22" height="22" alt="" />
+                    </app-button>
+                  </div>
+                }
+                @if (letterDrafted) {
+                  <p class="remark">AI ร่างหนังสือนำส่งจากข้อมูลเคสและแบบ ปร. 2 ให้แล้ว ตรวจและแก้ไขข้อความก่อนลงนาม</p>
+                }
+                <div class="official-sheet__sign">
+                  <label class="field">
+                    ที่<span class="req">*</span>
+                    <input type="text" [value]="letterNo" (input)="letterNo = $any($event.target).value" placeholder="เลขที่หนังสือของบริษัท" />
+                  </label>
+                  <app-thai-date-field class="sheet-date" label="วันที่" placeholder="วัน/เดือน/พ.ศ." [required]="true" [value]="letterDate" (valueChange)="letterDate = $event" />
+                  <label class="field field--wide">
+                    เรื่อง<span class="req">*</span>
+                    <textarea rows="3" [value]="letterSubject" (input)="letterSubject = $any($event.target).value" placeholder="ระบุเรื่อง หรือกด “ช่วยร่าง”"></textarea>
+                  </label>
+                  <label class="field field--wide">
+                    เรียน<span class="req">*</span>
+                    <input type="text" [value]="letterTo" (input)="letterTo = $any($event.target).value" placeholder="เช่น อธิบดีกรมการค้าต่างประเทศ" />
+                  </label>
+                  <label class="field field--wide">
+                    อ้างถึง
+                    <input type="text" [value]="letterRef" (input)="letterRef = $any($event.target).value" placeholder="ถ้าไม่มีให้เว้นว่าง" />
+                  </label>
+                  <label class="field field--wide">
+                    รายละเอียด<span class="req">*</span>
+                    <textarea rows="12" [value]="letterBody" (input)="letterBody = $any($event.target).value" placeholder="ระบุรายละเอียด รวมสิ่งที่ส่งมาด้วย (ถ้ามี)"></textarea>
+                  </label>
+                  <label class="field field--wide">
+                    มีความประสงค์ขอให้กรมการค้าต่างประเทศพิจารณา<span class="req">*</span>
+                    <textarea rows="3" [value]="letterPurpose" (input)="letterPurpose = $any($event.target).value" placeholder="ระบุ"></textarea>
+                  </label>
+                  <label class="field">
+                    ผู้ลงนาม
+                    <input type="text" [value]="letterSigner" (input)="letterSigner = $any($event.target).value" placeholder="ชื่อ-สกุลผู้ลงนาม" />
+                  </label>
+                  <label class="field">
+                    ตำแหน่ง
+                    <input type="text" [value]="letterRole" (input)="letterRole = $any($event.target).value" placeholder="ตำแหน่งและบริษัท" />
+                  </label>
+                  <label class="field">
+                    แนบรูปลายเซ็น<span class="req">*</span>
+                    <span class="pick pick--field">
+                      <img src="assets/icons/por1-upload.svg" width="13.8" height="14.8" alt="" />
+                      เลือกไฟล์
+                      <input type="file" accept=".png,.jpg,.jpeg" (change)="setLetterSign($event)" />
+                    </span>
+                    <small class="field__hint">png, jpg, jpeg</small>
+                    @if (letterSignUrl) {
+                      <img class="sign-preview" [src]="letterSignUrl" alt="รูปลายเซ็น {{ letterSignName }}" />
+                      <small class="field__hint">{{ letterSignName }}</small>
+                    }
+                  </label>
+                  <label class="field">
+                    แนบไฟล์ตราประทับบริษัท
+                    <span class="pick pick--field">
+                      <img src="assets/icons/por1-upload.svg" width="13.8" height="14.8" alt="" />
+                      เลือกไฟล์
+                      <input type="file" accept=".png,.jpg,.jpeg,.gif" (change)="setLetterSeal($event)" />
+                    </span>
+                    <small class="field__hint">png, jpg, jpeg, gif</small>
+                    @if (letterSealUrl) {
+                      <img class="sign-preview" [src]="letterSealUrl" alt="ตราประทับ {{ letterSealName }}" />
+                    }
+                  </label>
+                </div>
+              </article>
+              </fieldset>
+              @if (!viewing) {
+                <div class="form-foot">
+                  <app-button class="icon-before" type="outline" label="ดูตัวอย่าง" (click)="previewDocument()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </app-button>
+                  <app-button class="icon-before" type="primary" label="บันทึก" (click)="saveDoc('letter')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5V3z" /><path d="M8 3v6h8V3M8 17h8" /></svg>
+                  </app-button>
+                </div>
+              }
+              <div class="issued">
+                <div class="issued__head">
+                  <h3>เอกสารที่ออก</h3>
+                </div>
+                @if (issuedOf('letter').length) {
+                  <ul class="issued__list">
+                    @for (doc of issuedOf('letter'); track doc.code) {
+                      <li>
+                        <div>
+                          <p>{{ doc.code }}</p>
+                          <small>{{ doc.title }} · อัปเดตล่าสุด {{ doc.at }}</small>
+                        </div>
+                        <div class="issued__acts">
+                          <button type="button" class="icon-btn" aria-label="ดูตัวอย่าง" (click)="previewDocument(doc.kind)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                          </button>
+                          <button type="button" class="icon-btn" aria-label="ดาวน์โหลด" (click)="downloadDocument(doc.kind)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" /></svg>
+                          </button>
+                          <button type="button" class="icon-btn" aria-label="พิมพ์ PDF" (click)="printDocument(doc.kind)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H3V9h18v9h-4M7 9V3h10v6M17 14v7H7v-7h10z" /></svg>
+                          </button>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="issued__empty">ยังไม่มีเอกสารที่บันทึก กดบันทึกเพื่อออกเอกสาร</p>
+                }
+              </div>
+            } @else if (step === 'เอกสารผนวก') {
+              <h3 id="por2-step">เอกสารผนวก</h3>
+              <p class="lead">เอกสารผนวกที่อ้างถึงในคำขอและคำรับรองของแบบ ปร. 2 แนบได้หลายไฟล์ในแต่ละหัวข้อ</p>
+              <div class="uploads">
+                @for (annex of annexes; track annex.title; let at = $index) {
+                  <div class="upload">
+                    <span>{{ annex.title }}</span>
+                    <small class="field__hint">{{ annex.hint }}</small>
+                    <label class="pick">
+                      <img src="assets/icons/por1-upload.svg" width="13.8" height="14.8" alt="" />
+                      เลือกไฟล์
+                      <input type="file" (change)="addAnnexFile(at, $event)" />
+                    </label>
+                    @if (annex.files.length) {
+                      <p class="attach-count">{{ annex.files.length }} ไฟล์</p>
+                      <div class="file-cards">
+                        @for (file of annex.files; track file + $index) {
+                          <article class="file-card">
+                            <span class="file-card__mark" aria-hidden="true">
+                              <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M14 3v6h6" /></svg>
+                            </span>
+                            <div class="file-card__body"><p>{{ file }}</p></div>
+                            <div class="manage">
+                              <button type="button" class="trash" aria-label="ลบไฟล์" (click)="removeAnnexFile(at, $index)">
+                                <img src="assets/icons/por1-trash.svg" width="16" height="17.5" alt="" />
+                              </button>
+                            </div>
+                          </article>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            } @else if (step === 'เอกสารอื่นๆ') {
+              <h3 id="por2-step">เอกสารอื่นๆ</h3>
+              <p class="lead">เอกสารประกอบเพิ่มเติมนอกจากเอกสารผนวก เช่น ไฟล์ข้อมูลที่ใช้ประกอบคำขอ</p>
+              <div class="uploads">
+                <div class="upload">
+                  <span>เอกสารอื่นๆ ที่เกี่ยวข้อง</span>
+                  <label class="pick">
+                    <img src="assets/icons/por1-upload.svg" width="13.8" height="14.8" alt="" />
+                    เลือกไฟล์
+                    <input type="file" (change)="addOtherDoc($event)" />
+                  </label>
+                  @if (otherDocs.length) {
+                    <p class="attach-count">{{ otherDocs.length }} ไฟล์</p>
+                    <div class="file-cards">
+                      @for (file of otherDocs; track file + $index) {
+                          <article class="file-card">
+                            <span class="file-card__mark" aria-hidden="true">
+                              <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M14 3v6h6" /></svg>
+                            </span>
+                            <div class="file-card__body"><p>{{ file }}</p></div>
+                            <div class="manage">
+                              <button type="button" class="trash" aria-label="ลบไฟล์" (click)="removeOtherDoc($index)">
+                                <img src="assets/icons/por1-trash.svg" width="16" height="17.5" alt="" />
+                              </button>
+                            </div>
+                          </article>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else if (step === fullLabel) {
+              <article class="official-sheet bundle-doc por-word-sheet" id="por2-step" aria-label="{{ fullLabel }}">
+                <ng-container *ngTemplateOutlet="formBody" />
+              </article>
+              @if (!viewing) {
+                <div class="form-foot">
+                  <app-button class="icon-before" type="outline" label="ดูตัวอย่าง" (click)="previewDocument('form')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </app-button>
+                  <app-button class="icon-before" type="primary" label="บันทึก" (click)="saveDoc('form')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5V3z" /><path d="M8 3v6h8V3M8 17h8" /></svg>
+                  </app-button>
+                </div>
+              }
+              <div class="issued">
+                <div class="issued__head">
+                  <h3>เอกสารที่ออก</h3>
+                </div>
+                @if (issuedOf('form').length) {
+                  <ul class="issued__list">
+                    @for (doc of issuedOf('form'); track doc.code) {
+                      <li>
+                        <div>
+                          <p>{{ doc.code }}</p>
+                          <small>{{ doc.title }} · อัปเดตล่าสุด {{ doc.at }}</small>
+                        </div>
+                        <div class="issued__acts">
+                          <button type="button" class="icon-btn" aria-label="ดูตัวอย่าง" (click)="previewDocument(doc.kind)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                          </button>
+                          <button type="button" class="icon-btn" aria-label="ดาวน์โหลด" (click)="downloadDocument(doc.kind)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" /></svg>
+                          </button>
+                          <button type="button" class="icon-btn" aria-label="พิมพ์ PDF" (click)="printDocument(doc.kind)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H3V9h18v9h-4M7 9V3h10v6M17 14v7H7v-7h10z" /></svg>
+                          </button>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="issued__empty">ยังไม่มีเอกสารที่บันทึก กดบันทึกเพื่อออกเอกสาร</p>
+                }
               </div>
             } @else {
               <h3 id="por2-step">{{ step }}</h3>
@@ -361,6 +839,7 @@
           </fieldset>
         </div>
       </section>
+      }
     </main>
   </div>
 </div>
@@ -368,35 +847,186 @@
   <app-filled-upload code="ปร. 2" (filled)="applyRead()" (closed)="uploadOpen = false" />
 }
 @if (reviewOpen) {
-  <div class="sample sample--submit" (click)="reviewOpen = false">
-    <section role="dialog" aria-modal="true" aria-label="ตรวจสอบเอกสาร แบบ ปร. 2" (click)="$event.stopPropagation()">
-      <div class="submit__bar">
-        <h2>ตรวจสอบเอกสาร แบบ ปร. 2</h2>
-        <button type="button" class="submit__close" (click)="reviewOpen = false">✕ ปิด</button>
+  <div class="sample sample--submit sample--check" (click)="reviewOpen = false">
+    <section class="check" role="dialog" aria-modal="true" aria-labelledby="check-title" (click)="$event.stopPropagation()">
+      <header class="check__bar">
+        <div>
+          <h2 id="check-title">ตรวจสอบก่อนยื่นคำขอ</h2>
+          <p>โปรดตรวจสอบข้อมูลให้ถูกต้องก่อนยืนยัน</p>
+        </div>
+      </header>
+      <div class="check__body">
+        <article class="check__row check__row--plain">
+          <div>
+            <strong>{{ sectionsReady ? 'ข้อมูลที่จำเป็นครบถ้วน' : 'ยังมีรายการที่จำเป็นไม่ครบ' }}</strong>
+            @if (!sectionsReady) {
+              <span>ยืนยันยื่นตรวจสอบได้เลย ระบบจะบันทึกรายการที่ไม่ผ่าน</span>
+            }
+          </div>
+          <app-status-tag [tone]="sectionsReady ? 'success' : 'danger'" [label]="sectionsReady ? 'พร้อมยื่น' : 'ยังไม่พร้อม'" />
+        </article>
+        <dl class="check__facts">
+          <div>
+            <dt>เลขที่อ้างอิง</dt>
+            <dd>{{ caseRef || liveRefId }}</dd>
+          </div>
+          <div>
+            <dt>การยื่นครั้งนี้</dt>
+            <dd>ครั้งที่ 1</dd>
+          </div>
+        </dl>
+        <div class="check__group">
+          <h3>แบบฟอร์ม ปร. 2</h3>
+          @for (group of checkGroups; track group.label) {
+            <article class="check__row">
+              <span class="check__mark" [class.check__mark--gap]="!group.ready" aria-hidden="true">
+                @if (group.ready) {
+                  <svg viewBox="0 0 24 24"><path d="M6 12.5 10 16.5 18 8" /></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8" /></svg>
+                }
+              </span>
+              <strong>{{ group.label }}</strong>
+              @if (!group.ready) {
+                <app-status-tag tone="danger" label="ยังไม่ครบ" />
+              }
+            </article>
+          }
+        </div>
       </div>
-      <p>กรอกข้อความหรือทำเครื่องหมายตามที่เป็นจริง ตัวเลือกและไฟล์ที่แนบจะถูกนำไปใส่ในแบบ ปร. 2</p>
-      <div class="submit__check">
-        <div>
-          <dt>มาตรการ</dt>
-          <dd>{{ measure === 'dumping' ? 'ตอบโต้การทุ่มตลาด' : measure === 'subsidy' ? 'ตอบโต้การอุดหนุน' : '—' }}</dd>
+      <footer class="check__foot">
+        <app-button type="outline" label="กลับไปแก้ไข" (click)="reviewOpen = false" />
+        <app-button type="primary" label="ยืนยันยื่นตรวจสอบ" (click)="confirmReview()" />
+      </footer>
+    </section>
+  </div>
+}
+@if (docView) {
+  <div class="sample sample--submit sample--letter sample--pdf" [class.sample--full]="docViewFull" (click)="closeDocView()">
+    <section role="dialog" aria-modal="true" [attr.aria-label]="docView === 'form' ? fullLabel : 'หนังสือนำส่ง'" (click)="$event.stopPropagation()">
+      <div class="submit__bar">
+        <h2>{{ docView === 'form' ? fullLabel : 'หนังสือนำส่ง' }}</h2>
+        <div class="submit__tools">
+          <button type="button" class="submit__tool" [attr.aria-pressed]="docViewFull" [attr.aria-label]="docViewFull ? 'ย่อหน้าจอ' : 'เต็มหน้าจอ'" (click)="docViewFull = !docViewFull">
+            @if (docViewFull) {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5" /></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" /></svg>
+            }
+          </button>
+          <button type="button" class="submit__close" (click)="closeDocView()" aria-label="ปิด">✕ ปิด</button>
         </div>
-        <div>
-          <dt>ผู้มีส่วนได้เสีย</dt>
-          <dd>{{ role || '—' }}</dd>
-        </div>
-        <div>
-          <dt>ประเภทการยื่น</dt>
-          <dd>{{ applicants[0].filing === 'self' ? 'ยื่นคำขอในนามของตนเอง' : applicants[0].filing === 'behalf' ? 'ยื่นคำขอ โดยกระทำการแทน' : '—' }}</dd>
-        </div>
-        <div>
-          <dt>สินค้า</dt>
-          <dd>{{ goods || '—' }}</dd>
+      </div>
+      <p class="submit__hint">ตัวอย่างเอกสารแบบหน้าพิมพ์ กดพิมพ์ PDF เพื่อบันทึกหรือส่งออกเป็นไฟล์ PDF</p>
+      <div class="pdf-frame">
+        <div class="pdf-page" [attr.data-kind]="docView">
+          <ng-container *ngTemplateOutlet="docView === 'form' ? formSheet : coverLetter" />
         </div>
       </div>
       <div class="submit__actions">
-        <app-button type="outline" label="กลับไปแก้ไข" (click)="reviewOpen = false" />
-        <app-button type="primary" label="ยื่นคำขอ" (click)="reviewOpen = false" />
+        <button type="button" class="tool" (click)="downloadDocument(docView)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>
+          เปิด PDF
+        </button>
+        <app-button class="icon-before" type="primary" label="พิมพ์ PDF" (click)="printDocument(docView)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H3V9h18v9h-4M7 9V3h10v6M17 14v7H7v-7h10z" /></svg>
+        </app-button>
+        <app-button type="outline" label="ปิด" (click)="closeDocView()" />
       </div>
     </section>
   </div>
 }
+<ng-template #coverLetter>
+  <article class="letter letter--official">
+    <div class="letter__top">
+      <p>ที่ {{ letterNo }}</p>
+      <p class="letter__date">วันที่ {{ letterWhen }}</p>
+    </div>
+    <p class="letter__row"><strong>เรื่อง</strong> {{ letterSubject }}</p>
+    <p class="letter__row"><strong>เรียน</strong> {{ letterTo }}</p>
+    @if (letterRef.trim()) {
+      <p class="letter__row"><strong>อ้างถึง</strong> {{ letterRef }}</p>
+    }
+    <p class="letter__body">{{ letterBody }}</p>
+    <p class="letter__body">มีความประสงค์ขอให้กรมการค้าต่างประเทศพิจารณา {{ letterPurpose }}</p>
+    <p class="letter__close">จึงเรียนมาเพื่อโปรดพิจารณา</p>
+    <div class="letter__sign">
+      <p>ขอแสดงความนับถือ</p>
+      @if (letterSealUrl) {
+        <img class="letter__seal" [src]="letterSealUrl" alt="ตราประทับบริษัท" />
+      }
+      @if (letterSignUrl) {
+        <img class="letter__mark" [src]="letterSignUrl" alt="ลายเซ็น" />
+      } @else {
+        <p class="letter__blank">ลงชื่อ ................................</p>
+      }
+      <p class="letter__name">({{ letterSigner }})</p>
+      <p>{{ letterRole }}</p>
+    </div>
+  </article>
+</ng-template>
+<ng-template #formSheet>
+  <div class="por-word por-word-print">
+    <ng-container *ngTemplateOutlet="formBody" />
+  </div>
+</ng-template>
+<ng-template #formBody>
+  <div class="por-word">
+    @for (block of formBlocks; track $index) {
+      @switch (block.kind) {
+        @case ('head') {
+          <header class="por-word__cover">
+            <p class="por-word__code">{{ block.title }}</p>
+            <div class="por-word__title-box">
+              @for (line of block.lines; track line) {
+                <p>{{ line }}</p>
+              }
+            </div>
+          </header>
+        }
+        @case ('measure') {
+          <div class="por-word__measure-box">
+            <p class="por-word__measure-label">ระบุมาตรการที่ขอให้ดำเนินการพิจารณา</p>
+            <p [class.on]="block.ad">{{ block.ad ? '☑' : '☐' }} ตอบโต้การทุ่มตลาด</p>
+            <p [class.on]="block.cvd">{{ block.cvd ? '☑' : '☐' }} ตอบโต้การอุดหนุน</p>
+          </div>
+        }
+        @case ('section') {
+          <h3 class="por-word__section">{{ block.text }}</h3>
+        }
+        @case ('item') {
+          <h4 class="por-word__item">{{ block.text }}</h4>
+        }
+        @case ('fill') {
+          <p class="por-word__fill">
+            <span class="por-word__label">{{ block.label }}</span>
+            <span class="por-word__value">{{ block.value }}</span>
+          </p>
+        }
+        @case ('check') {
+          <div class="por-word__check" [class.on]="block.on">
+            <p><span class="por-word__box">{{ block.on ? '☑' : '☐' }}</span> {{ block.label }}</p>
+          </div>
+        }
+        @case ('para') {
+          <p class="por-word__para">{{ block.text }}</p>
+        }
+        @case ('sign') {
+          <div class="por-word__sign">
+            @if (signatureUrl) {
+              <img class="por-word__mark" [src]="signatureUrl" alt="ลายเซ็น {{ block.name }}" />
+            }
+            <p class="por-word__sign-line">.............................................................</p>
+            <p>({{ block.name }})</p>
+            <p>{{ block.role }}</p>
+            <p>วันที่ {{ block.date }}</p>
+          </div>
+        }
+      }
+    }
+  </div>
+</ng-template>
+<div class="print-root" aria-hidden="true">
+  <div data-doc="letter"><ng-container *ngTemplateOutlet="coverLetter" /></div>
+  <div data-doc="form"><ng-container *ngTemplateOutlet="formSheet" /></div>
+</div>

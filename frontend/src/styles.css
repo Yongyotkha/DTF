@@ -119,7 +119,11 @@ html:has(.fill-upload) {
   }
 
   body[data-print-doc='letter'] .print-root [data-doc='pledge'],
-  body[data-print-doc='pledge'] .print-root [data-doc='letter'] {
+  body[data-print-doc='letter'] .print-root [data-doc='form'],
+  body[data-print-doc='form'] .print-root [data-doc='letter'],
+  body[data-print-doc='form'] .print-root [data-doc='pledge'],
+  body[data-print-doc='pledge'] .print-root [data-doc='letter'],
+  body[data-print-doc='pledge'] .print-root [data-doc='form'] {
     display: none !important;
   }
 }

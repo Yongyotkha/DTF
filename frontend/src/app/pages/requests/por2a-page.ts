@@ -9,7 +9,8 @@ import { fillApplicant, fillKnown, valueIsWrong, wrongHint } from './form-extrac
 import { SideNav } from '../../menu-bar/side-nav';
 import { StatusTag } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
-import { filingMeasureTitle, cvdChosen } from './filing-intent';
+import { dutyFromEntry, filingMeasureTitle } from './filing-intent';
+import { downloadFormTemplate } from './form-template';
 import { scrollFormToTop } from './form-scroll';
 
 type TocItem = { id: string; label: string };
@@ -24,7 +25,8 @@ type DocItem = { key: string; label: string; accept: string; hint: string; when:
 })
 export class Por2aPage {
   protected readonly filingTitle = filingMeasureTitle();
-  protected measure: 'dumping' | 'subsidy' = cvdChosen() ? 'subsidy' : 'dumping';
+  protected readonly measureLocked = dutyFromEntry() !== '';
+  protected measure: 'dumping' | 'subsidy' = dutyFromEntry() || 'dumping';
   protected stake = '';
   protected filing: 'self' | 'behalf' = 'self';
   protected behalfOf = '';
@@ -130,6 +132,16 @@ export class Por2aPage {
     this.goods = item.goods;
     this.measure = 'dumping';
     this.filing = 'self';
+  }
+
+  protected get measureTag(): string {
+    return this.measure === 'subsidy' ? 'มาตรการ CVD' : 'มาตรการ AD';
+  }
+
+  protected downloadBlankForm(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    downloadFormTemplate('ปร. 2ก');
   }
 
   protected openFilledUpload(): void {

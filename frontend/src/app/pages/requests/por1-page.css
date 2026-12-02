@@ -660,6 +660,8 @@ main {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .head__actions {
@@ -1316,9 +1318,9 @@ main {
 .sheet__bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 20px;
   margin: 0 0 10px;
   padding: 0 20px;
 }
@@ -1338,13 +1340,11 @@ main {
 
 .sheet__upload-hint {
   margin: 0;
-  max-width: 16rem;
   color: var(--color-error-red);
   font-family: var(--font-sans-thai);
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
-  text-align: right;
 }
 
 .sheet__upload {
@@ -1355,22 +1355,6 @@ main {
   gap: 12px;
   margin-left: auto;
   flex: 0 1 auto;
-}
-
-.sheet__upload-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
-}
-
-.sheet__upload-tmpl {
-  margin: 0;
-  color: var(--color-primary);
-  font-family: var(--font-sans-thai);
-  font-size: 14px;
-  line-height: 21px;
 }
 
 .sheet__filled {
@@ -5333,6 +5317,11 @@ table:has(.col-no) {
   font-weight: 700;
   line-height: 24px;
   padding: 12px 0 0;
+}
+
+.check .doc-tools {
+  justify-content: flex-start;
+  margin: 8px 0;
 }
 
 .check__bar p {
@@ -11800,6 +11789,16 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   box-shadow: var(--state-focus-ring);
 }
 
+.form-desk-tabs svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .form-desk-tabs__count {
   display: inline-flex;
   align-items: center;
@@ -12404,4 +12403,12 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   font-family: var(--font-sans-thai);
   font-size: 14px;
   line-height: 21px;
+}
+
+.letter-fields {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

@@ -6,8 +6,8 @@ import { SideNav } from '../../menu-bar/side-nav';
 import { SearchOption } from '../../search-frame/search-frame';
 import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
-import { caseStatusLabel, caseStatusTone, filingRefId, readCaseStatus } from '../requests/case-status';
-import { archiveCases, caseKey } from '../requests/request-cases';
+import { caseStatusLabel, caseStatusTone, filingRefId, firstFiledOn, readCaseStatus } from '../requests/case-status';
+import { caseKey, showcaseCases } from '../requests/request-cases';
 import { measureCatalog } from './measure-catalog';
 
 type Band = 'all' | 'measure' | 'doing' | 'wait' | 'cancel';
@@ -148,8 +148,8 @@ export class CaseRegistryPage {
       measure: 'AD',
       side: 'ใช้',
       hs: '',
-      year: '2562',
-      date: '16/05/2562',
+      year: firstFiledOn.slice(-4),
+      date: firstFiledOn,
       status,
       tone: caseStatusTone(readCaseStatus()),
       live: true,
@@ -157,7 +157,7 @@ export class CaseRegistryPage {
       key: 'live',
       openCode: '',
     };
-    const samples: RegistryCase[] = archiveCases.map((item) => ({
+    const samples: RegistryCase[] = showcaseCases.filter((item) => item.ref !== filingRefId).map((item) => ({
       code: item.code,
       ref: item.ref,
       goods: item.goods,

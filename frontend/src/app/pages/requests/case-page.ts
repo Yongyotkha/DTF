@@ -21,7 +21,8 @@ import { allows, isActingAgent, powersOnCase, powerLabel, ProxyPower } from './p
 import { phoneOk } from '../../fields/field-rules';
 import { defaultConsultSlots, maxConsultSlots, minConsultSlots, nextConsultSlot } from './case-status';
 import { hearingStatus, readHearing, writeHearing } from './hearing-lane';
-import { caseBrief, CaseParty, caseNumberLabel, documentsForStage, findListedCase, ListedCase, PartyAudience, partyDocuments, partyDocumentsForStage, stageResult, stepLabel } from './request-cases';
+import { caseSections, CaseSection, docMeta, DocMeta } from './case-sections';
+import { caseBrief, CaseParty, caseNumberLabel, documentsForStage, findListedCase, ListedCase, PartyAudience, partyDocuments, partyDocumentsForStage, stageForFile, stageResult, stepLabel } from './request-cases';
 
 @Component({
   selector: 'app-case-page',
@@ -719,6 +720,19 @@ export class CasePage implements OnDestroy {
     return this.caseNote;
   }
 
+  protected get detailSections(): CaseSection[] {
+    if (this.partyAudience === 'interest' || this.partyAudience === 'notice' || this.partyAudience === 'none') return [];
+    return caseSections(this.listed);
+  }
+
+  protected docStage(file: string): string {
+    return this.listed ? stageForFile(this.listed, file) || this.viewLabel : this.viewLabel;
+  }
+
+  protected get readingMeta(): DocMeta {
+    return docMeta(this.readingFile);
+  }
+
   protected get partyScope(): string {
     if (this.partyAudience === 'filer') return 'เอกสารของผู้ยื่น และเอกสารที่กรมแจ้งตามขั้นตอนที่ถึงแล้ว';
     if (this.partyAudience === 'interest') return 'เอกสารที่เปิดเผยและหนังสือที่แจ้งผู้มีส่วนได้เสีย';
@@ -774,7 +788,7 @@ export class CasePage implements OnDestroy {
     if (this.interestLocked()) return '';
     const code = formCodeIn(file);
     if (code) return allows(this.casePowers(), 'form') ? formOf(code)?.route ?? '' : '';
-    if (!this.petitionRoute || !file.includes('คำขอ') || /แก้ไข|แจ้ง|ปรับปรุง|หารือ/u.test(file)) return '';
+    if (!this.petitionRoute || !file.includes('คำขอ') || /แก้ไข|แจ้ง|ปรับปรุง|หารือ|มอบอำนาจ/u.test(file) || /^(หนังสือ|งบการเงิน)/u.test(file)) return '';
     return allows(this.casePowers(), 'form') ? this.petitionRoute : '';
   }
 

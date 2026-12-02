@@ -15,7 +15,7 @@
       <section class="panel">
         <app-tabs line [labels]="tabLabels" [selected]="listTab" (activeChange)="setListTab($event)" />
         @if (visibleRows.length === 0) {
-          <p class="empty">ไม่พบคำขอที่ตรงกับเงื่อนไข</p>
+          <p class="empty">ยังไม่มีคำขอ</p>
         } @else {
           <div class="list">
             @for (row of visibleRows; track row.id) {
@@ -171,9 +171,6 @@
                   </span>
                   <h3>{{ purpose(form).label }}</h3>
                   <p>{{ purpose(form).summary }}</p>
-                  @if (purpose(form).hint) {
-                    <p class="card__hint">{{ purpose(form).hint }}</p>
-                  }
                 </div>
               </div>
             </label>

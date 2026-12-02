@@ -7,7 +7,8 @@ import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
 import { assignmentReachesOfficer, groupHead, groupMembers, staffPeople, workGroups } from './staff-roster';
 import { listGrants, powerLabel, reviewGrant } from '../requests/proxy-grant';
-import { archiveCases, findListedCase } from '../requests/request-cases';
+import { readFilingIntent } from '../requests/filing-intent';
+import { caseForForm, caseKey, findListedCase, showcaseCases, type ListedCase } from '../requests/request-cases';
 import { acceptedAssignees, addThaiMonths, assignmentStepLabel, assignmentStepTone, caseStatusLabel, consultAwaitingDirector, consultChannelLabel, filingOfficer, filingRefId, filingUnit, firstFiledOn, readCaseStatus, readConsult, readConsultAssigned, readConsultGroup, readConsultPlan, readConsultStep, readEofficeDirectorHandoff, readFilingGate, readDocNotice, readReceipt, readWorkAssignment, releaseFilingToDirector, writeApprovedBy, writeCaseStatus, writeConsultAssigned, writeConsultGroup, writeConsultPlan, writeConsultStep, writeEofficeDirectorHandoff, writeFilingGate, writeWorkAssignment, type ConsultChannel, type ConsultPlan, type ConsultStep, type FilingGate } from '../requests/case-status';
 
 type Bucket = 'in' | 'pending' | 'out' | 'follow' | 'group';
@@ -260,14 +261,58 @@ export class StaffHomePage implements OnDestroy {
     return this.flowTasks();
   }
 
+  /** คำขอที่กำลังยื่นในรอบนี้: ทบทวน AD1022 ใช้ข้อมูลของเคสนั้น ไม่เอาข้อมูลเหล็กแผ่นรีดร้อน (AD1046) มาปน */
+  private get reviewSource(): ListedCase | undefined {
+    const intent = readFilingIntent();
+    if (intent?.kind !== 'review' || !intent.caseId) return undefined;
+    return caseForForm(intent.caseId, intent.codes[0] ?? '');
+  }
+
+  protected get filingProduct(): string {
+    return this.reviewSource?.goods ?? 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์';
+  }
+
+  protected get filingSender(): string {
+    return this.reviewSource?.applicant ?? this.applicantName;
+  }
+
+  protected get filingTitle(): string {
+    const intent = readFilingIntent();
+    return this.reviewSource ? `ยื่นคำขอทบทวนแบบ ${intent?.codes[0] ?? ''}`.trim() : 'ยื่นคำขอแบบ ปร.1';
+  }
+
+  /** ตัวอย่างเคสจริงที่แยกกัน (AD1022 ทบทวน 56/57 และ AD1046 เมื่อยังไม่ได้เริ่มยื่นเอง) แสดงเป็นงานออก */
+  private showcaseTasks(): TaskCase[] {
+    if (this.role !== 'director' && this.role !== 'head' && this.role !== 'officer') return [];
+    if (this.role !== 'director' && !this.myGroup().includes('(AD)')) return [];
+    const started = !!sessionStorage.getItem('dft-por1-case');
+    return showcaseCases
+      .filter((item) => !(started && item.ref === this.filingRef))
+      .map((item) => ({
+        code: item.code,
+        caseId: caseKey(item),
+        title: item.kind,
+        kind: 'request' as const,
+        bucket: 'out' as const,
+        product: item.goods,
+        sender: item.applicant || 'ผู้ยื่นคำขอ',
+        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
+        at: item.created,
+        status: item.status,
+        due: '',
+        tone: item.tone,
+      }));
+  }
+
   private flowTasks(): TaskCase[] {
     releaseFilingToDirector();
     const jobs = this.readFlowJobs();
-    if (this.role === 'director') return this.directorFlow(jobs);
-    if (this.role === 'head') return this.headFlow(jobs);
-    if (this.role === 'officer') return this.officerFlow(jobs);
-    if (this.role === 'bureau') return this.bureauFlow();
-    return [];
+    const live = this.role === 'director' ? this.directorFlow(jobs)
+      : this.role === 'head' ? this.headFlow(jobs)
+      : this.role === 'officer' ? this.officerFlow(jobs)
+      : this.role === 'bureau' ? this.bureauFlow()
+      : [];
+    return [...live, ...this.showcaseTasks()];
   }
 
   private flowReply(value: string | undefined): FlowOfficer['reply'] {
@@ -318,10 +363,10 @@ export class StaffHomePage implements OnDestroy {
       title,
       kind: 'job',
       bucket,
-      product: 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
-      sender: this.applicantName,
+      product: this.filingProduct,
+      sender: this.filingSender,
       group,
-      at: at || '16/05/2562',
+      at: at || '16/05/2563',
       status,
       due: due || `ครบกำหนดแก้ไขเพิ่มเติม ${this.amendUntil}`,
       tone,
@@ -334,7 +379,7 @@ export class StaffHomePage implements OnDestroy {
     if (!consult && status !== 'consult') return null;
     const stamped = (consult?.at || '').split(' ')[0];
     const clicked = sessionStorage.getItem('dft-por1-action-on') || '';
-    const at = stamped && !stamped.startsWith('15/05/2562') ? stamped : clicked;
+    const at = stamped && !stamped.startsWith('15/05/2563') ? stamped : clicked;
     const due = at ? `ครบกำหนดแก้ไขเพิ่มเติม ${addThaiMonths(at, 4)}` : '';
     const left = at ? this.daysFromToday(at, 4) : 1;
     return this.stepCard(consult?.topic || 'ขอปรึกษาการแก้ไขคำขอ', left < 0 ? 'pending' : 'in', left < 0 ? 'เกินกำหนด 4 เดือน' : 'งานรับใหม่', left < 0 ? 'danger' : 'warning', 'ผู้อำนวยการ', due, at);
@@ -353,7 +398,7 @@ export class StaffHomePage implements OnDestroy {
 
   private directorFlow(jobs: FlowJob[]): TaskCase[] {
     if (sessionStorage.getItem('dft-por1-filing-assign') === 'wait') {
-      return [this.stepCard('ยื่นคำขอแบบ ปร.1', 'in', 'ยื่นแบบทางการแล้ว', 'info', 'ผู้อำนวยการ', '', sessionStorage.getItem('dft-por1-action-on') || '')];
+      return [this.stepCard(this.filingTitle, 'in', 'ยื่นแบบทางการแล้ว', 'info', 'ผู้อำนวยการ', '', sessionStorage.getItem('dft-por1-action-on') || '')];
     }
     const cards: TaskCase[] = [];
     const status = readCaseStatus();
@@ -364,11 +409,11 @@ export class StaffHomePage implements OnDestroy {
       const pending = this.filingGate?.state === 'pending';
       cards.push(this.stepCard(pending ? 'ตรวจสอบคำขอ' : 'อนุมัติการยื่นแบบ', 'in', pending ? 'ส่งมาขออนุมัติ' : 'รออนุมัติการยื่นแบบ', 'warning', 'ผู้อำนวยการ'));
     } else if ((status === 'official' || status === 'approval') && !handedOff) {
-      cards.push(this.stepCard('ยื่นคำขอแบบ ปร.1', 'in', 'ยื่นแบบทางการแล้ว', 'info', 'ผู้อำนวยการ'));
+      cards.push(this.stepCard(this.filingTitle, 'in', 'ยื่นแบบทางการแล้ว', 'info', 'ผู้อำนวยการ'));
     } else if (status === 'review' && !handedOff) {
-      cards.push(this.stepCard('ยื่นคำขอแบบ ปร.1', 'in', 'อยู่ระหว่างตรวจสอบ', 'info', 'ผู้อำนวยการ'));
+      cards.push(this.stepCard(this.filingTitle, 'in', 'อยู่ระหว่างตรวจสอบ', 'info', 'ผู้อำนวยการ'));
     } else if (status === 'revision' && !handedOff) {
-      cards.push(this.stepCard('ยื่นคำขอแบบ ปร.1', 'follow', 'รอผู้ยื่นแก้ไข', 'warning', 'ผู้อำนวยการ'));
+      cards.push(this.stepCard(this.filingTitle, 'follow', 'รอผู้ยื่นแก้ไข', 'warning', 'ผู้อำนวยการ'));
     }
     if (jobs.length) return [...cards, ...jobs.flatMap((job) => {
       const card = this.directorJobCard(job);
@@ -624,10 +669,10 @@ export class StaffHomePage implements OnDestroy {
       title: 'ขอพบเจ้าหน้าที่',
       kind: 'job',
       bucket: 'in',
-      product: 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
-      sender: this.applicantName,
+      product: this.filingProduct,
+      sender: this.filingSender,
       group: this.officerName,
-      at: this.consultWhen || '16/05/2562 10:00',
+      at: this.consultWhen || '16/05/2563 10:00',
       status,
       due: `ครบกำหนดแก้ไขเพิ่มเติม ${this.amendUntil}`,
       tone,
@@ -685,13 +730,13 @@ export class StaffHomePage implements OnDestroy {
     const caretaker = saved.groups[0] || saved.people[0] || this.officerUnit;
     const filing: TaskCase = {
       code: this.filingRef,
-      title: 'ยื่นคำขอแบบ ปร.1',
+      title: this.filingTitle,
       kind: 'request',
       bucket: 'in',
-      product: 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
-      sender: this.applicantName,
+      product: this.filingProduct,
+      sender: this.filingSender,
       group: this.officerUnit,
-      at: '16/05/2562',
+      at: '16/05/2563',
       status: caseStatusLabel(readCaseStatus()),
       due: `ครบกำหนดแก้ไขเพิ่มเติม ${this.amendUntil}`,
       tone: 'info',
@@ -705,7 +750,7 @@ export class StaffHomePage implements OnDestroy {
         kind: this.consultStep === 'member' ? 'job' : 'request',
         bucket: this.consultStep === 'member' ? 'group' : 'wait',
         group: waitingGroup ? 'รอผู้อำนวยการมอบหมาย' : (readConsultGroup() || caretaker),
-        at: this.consultWhen || '16/05/2562 10:00',
+        at: this.consultWhen || '16/05/2563 10:00',
         status: waitingGroup ? 'รอมอบหมายกลุ่ม' : this.consultStep === 'group' ? 'รอหัวหน้ากลุ่มมอบหมายเจ้าหน้าที่' : assignmentStepLabel(saved),
         tone: this.consultStep === 'member' ? assignmentStepTone(saved) : 'warning',
       });
@@ -717,9 +762,9 @@ export class StaffHomePage implements OnDestroy {
         kind: 'job',
         bucket: 'doing',
         group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '16/05/2562',
+        at: '16/05/2563',
         status: 'กำลังดำเนินการ',
-        due: 'ครบกำหนด 30/05/2562',
+        due: 'ครบกำหนด 30/05/2563',
         tone: 'info',
       },
       {
@@ -728,7 +773,7 @@ export class StaffHomePage implements OnDestroy {
         kind: 'job',
         bucket: 'out',
         group: 'กลุ่ม บท.',
-        at: '16/05/2562 10:00',
+        at: '16/05/2563 10:00',
         status: 'งานออก',
         due: '',
         tone: 'success',
@@ -739,9 +784,9 @@ export class StaffHomePage implements OnDestroy {
         kind: 'track',
         bucket: 'follow',
         group: 'หัวหน้ากลุ่ม',
-        at: '20/05/2562',
+        at: '20/05/2563',
         status: 'รอตรวจสอบ',
-        due: 'ครบกำหนด 23/05/2562',
+        due: 'ครบกำหนด 23/05/2563',
         tone: 'warning',
       },
       {
@@ -750,127 +795,17 @@ export class StaffHomePage implements OnDestroy {
         kind: 'track',
         bucket: 'pending',
         group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '16/05/2562',
+        at: '16/05/2563',
         status: 'งานค้าง',
-        due: 'ครบกำหนด 18/05/2562',
+        due: 'ครบกำหนด 18/05/2563',
         tone: 'danger',
       },
     );
-    rows.push(
-      {
-        code: 'AC1002',
-        title: 'หลบเลี่ยงมาตรการ',
-        kind: 'request',
-        bucket: 'in',
-        product: 'หลอดหรือท่อทำด้วยเหล็ก จากจีน',
-        sender: 'ผู้ผลิตในประเทศ',
-        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '21/10/2567',
-        status: 'เปิดการไต่สวน',
-        due: '',
-        tone: 'success',
-      },
-      {
-        code: 'AC1001',
-        title: 'หลบเลี่ยงมาตรการ',
-        kind: 'request',
-        bucket: 'out',
-        product: 'เหล็กแผ่นรีดร้อนเจือ จากจีน',
-        sender: 'SSI, G Steel, GJS, SPM',
-        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '29/05/2566',
-        status: 'ประกาศผลชั้นที่สุด',
-        due: '',
-        tone: 'success',
-      },
-      {
-        code: 'SG1006',
-        title: 'มาตรการปกป้อง',
-        kind: 'request',
-        bucket: 'doing',
-        product: 'ฟอยล์อะลูมิเนียม',
-        sender: 'อุตสาหกรรมภายใน',
-        group: 'กลุ่มงานมาตรการป้องกัน (SG)',
-        at: '02/06/2563',
-        status: 'ร่างผลการไต่สวน',
-        due: '',
-        tone: 'warning',
-      },
-      {
-        code: 'SG1003',
-        title: 'ทบทวนมาตรการปกป้อง',
-        kind: 'request',
-        bucket: 'out',
-        product: 'เหล็กแผ่นรีดร้อนเจืออื่น ครั้งที่ 2',
-        sender: 'ผู้ผลิตในประเทศ',
-        group: 'กลุ่มงานมาตรการป้องกัน (SG)',
-        at: '03/07/2561',
-        status: 'ประกาศผลการทบทวน',
-        due: '',
-        tone: 'success',
-      },
-      {
-        code: 'SG1008',
-        title: 'มาตรการปกป้อง',
-        kind: 'request',
-        bucket: 'in',
-        product: 'สินค้าพอลิโพรพิลีน (PP)',
-        sender: 'ผู้ผลิตในประเทศ',
-        group: 'กลุ่มงานมาตรการป้องกัน (SG)',
-        at: '01/03/2568',
-        status: 'ยื่นคำขอ',
-        due: '',
-        tone: 'info',
-      },
-      {
-        code: 'AD1022',
-        title: 'ทบทวนมาตรา 56',
-        kind: 'request',
-        bucket: 'out',
-        product: 'เหล็ก GL จากจีนและเกาหลี',
-        sender: 'WCP',
-        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '24/03/2568',
-        status: 'ประกาศผลการทบทวน',
-        due: '',
-        tone: 'success',
-      },
-      {
-        code: 'AD1019',
-        title: 'ทบทวนมาตรา 57',
-        kind: 'request',
-        bucket: 'out',
-        product: 'ยางในรถจักรยานยนต์ จากจีน',
-        sender: 'ดีรับเบอร์, วีรับเบอร์ และ เอ็น.ดี.รับเบอร์',
-        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '24/07/2566',
-        status: 'ประกาศผลการทบทวน',
-        due: '',
-        tone: 'success',
-      },
-      {
-        code: 'AD1022',
-        caseId: 'ad102257',
-        title: 'ทบทวนมาตรา 57',
-        kind: 'request',
-        bucket: 'out',
-        product: 'เหล็ก GL จากจีน เกาหลี และไต้หวัน',
-        sender: 'บริษัท เอ็นเอส บลูสโคป (ประเทศไทย) จำกัด',
-        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
-        at: '11/09/2566',
-        status: 'ประกาศผลการทบทวน',
-        due: '',
-        tone: 'success',
-      },
-    );
-    const seenCodes = new Set(rows.filter((row) => row.code !== '—').map((row) => row.code));
+    // เคสจริงที่แยกกัน: AD1022 ทบทวนมาตรา 56 / 57 (AD1046 อยู่ในชุดคำขอที่กำลังยื่นด้านบน เลข R6201 เดียวกัน)
     const seenIds = new Set(rows.map((row) => row.caseId || ''));
-    for (const item of archiveCases) {
-      if (/^POR/i.test(item.code)) continue;
-      if (seenIds.has(item.id)) continue;
-      if (item.code !== '—' && seenCodes.has(item.code)) continue;
+    for (const item of showcaseCases) {
+      if (item.ref === this.filingRef || seenIds.has(item.id)) continue;
       seenIds.add(item.id);
-      if (item.code !== '—') seenCodes.add(item.code);
       const finished = /ประกาศ|ยุติ|ไม่เปิด/.test(item.status);
       const openWork = !finished && item.status !== 'ยื่นคำขอ' && item.status !== 'ร่าง';
       rows.push({
@@ -948,8 +883,8 @@ export class StaffHomePage implements OnDestroy {
         title: 'ขอพบเจ้าหน้าที่',
         kind: 'request',
         bucket: 'wait',
-        product: 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
-        sender: this.applicantName,
+        product: this.filingProduct,
+        sender: this.filingSender,
         group: 'ผอ. มอบหมาย',
         at: this.consultWhen,
         status: 'รอมอบหมายผู้ดูแล',
@@ -1084,8 +1019,8 @@ export class StaffHomePage implements OnDestroy {
       groups,
       note: saved.note,
       order: saved.order || 'ดูแลคำร้องขอพบเจ้าหน้าที่',
-      assignedOn: saved.assignedOn || '16/05/2562',
-      dueOn: saved.dueOn || '30/05/2562',
+      assignedOn: saved.assignedOn || '16/05/2563',
+      dueOn: saved.dueOn || '30/05/2563',
       reply: saved.reply,
       reason: saved.reason,
       groupTasks,
@@ -1211,8 +1146,8 @@ export class StaffHomePage implements OnDestroy {
       rows.push({
         ref: this.filingRef,
         code: this.filingRef,
-        title: 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
-        applicant: this.applicantName,
+        title: this.filingProduct,
+        applicant: this.filingSender,
         measure: 'AD (ตอบโต้การทุ่มตลาด)',
         kind: 'แบบ ปร.1',
         reason,
@@ -1223,7 +1158,7 @@ export class StaffHomePage implements OnDestroy {
     }
     const sampleTimes = ['09:30', '11:05', '13:40', '15:20', '16:45'];
     let sampleIndex = 0;
-    for (const item of archiveCases) {
+    for (const item of showcaseCases) {
       if (item.draft || picked.has(item.ref) || item.ref === this.filingRef) continue;
       if (!item.waiting && item.status !== 'ยื่นคำขอ' && item.status !== 'อยู่ระหว่างตรวจสอบ') continue;
       if (jobs.some((job) => job.group === group && (job as { ref?: string }).ref === item.ref)) continue;
@@ -1389,9 +1324,9 @@ export class StaffHomePage implements OnDestroy {
       kind: 'job',
       bucket: 'in',
       product: 'เหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วน',
-      sender: this.applicantName,
+      sender: this.filingSender,
       group,
-      at: this.consultWhen || '16/05/2562',
+      at: this.consultWhen || '16/05/2563',
       status: this.consultStep === 'group' ? 'รอมอบหมายเจ้าหน้าที่ในกลุ่ม' : waiting ? (this.canApprove ? 'รอคุณอนุมัติการยื่นแบบ' : 'รอผู้รับมอบหมายอนุมัติ') : assignmentStepLabel(readWorkAssignment()),
       due: `ครบกำหนดแก้ไขเพิ่มเติม ${this.amendUntil}`,
       tone: waiting ? 'warning' : assignmentStepTone(readWorkAssignment()),

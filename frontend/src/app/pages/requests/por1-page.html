@@ -31,8 +31,9 @@
               <h1>{{ formView ? 'แบบ ปร. 1' : 'ยื่นคำขอ' }}</h1>
               @if (formView) {
                 <app-status-tag tone="info" label="ดูแบบฟอร์ม" />
-              } @else if (!tracking) {
+              }               @else if (!tracking) {
               <app-status-tag [tone]="caseTone" [label]="caseLabel" />
+              <app-status-tag tone="warning" [label]="measureTag" />
               }
             </div>
             @if (formView) {
@@ -63,6 +64,13 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
             <span>ประวัติ</span>
           </button>
+          @if (!reviewRole && canRequestCancel) {
+            <app-button class="icon-before" type="outline" label="ขอยกเลิกคำขอ" (click)="openCancelAsk()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6M15 9l-6 6" /></svg>
+            </app-button>
+          } @else if (!reviewRole && applicantCancelOn) {
+            <app-status-tag tone="warning" label="ส่งคำขอยกเลิกแล้ว" />
+          }
           @if (showConsultHeaderAction || reviewRole) {
             <button type="button" class="head__history" [class.head__history--new]="needsNewConsult || !!openConsultRound" [class.on]="consultPanelOpen" [attr.aria-label]="needsNewConsult ? 'ขอปรึกษาใหม่' : 'ปรึกษา'" (click)="requestConsultFromHeader()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /></svg>
@@ -86,8 +94,12 @@
             <app-button type="outline" label="กลับไปที่คำขอ" (click)="leaveFiling()" />
           } @else {
             <span class="head__split" aria-hidden="true"></span>
-            <app-button type="outline" label="บันทึกร่าง" [state]="caseStatus === 'cancelled' ? 'disabled' : 'default'" (click)="saveDraft()" />
-            <app-button type="primary" label="ยื่นตรวจสอบ" [state]="caseStatus === 'cancelled' ? 'disabled' : 'default'" (click)="openSubmit()" />
+            <app-button class="icon-before" type="outline" label="บันทึกร่าง" [state]="caseStatus === 'cancelled' ? 'disabled' : 'default'" (click)="saveDraft()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v4h7V4M8 20v-6h8v6" /></svg>
+            </app-button>
+            <app-button class="icon-before" type="primary" label="ยื่นตรวจสอบ" [state]="caseStatus === 'cancelled' ? 'disabled' : 'default'" (click)="openSubmit()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </app-button>
           }
         </div>
       @if (reviewRole) {
@@ -2276,13 +2288,8 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" /></svg>
                           }
                         </button>
-                        @if (showCompleteBundle && completeBundle === 'closed' && canBuildOpenEdition) {
-                          <app-button class="ask-ai icon-before" type="primary" label="สร้างฉบับเปิดเผย" (click)="generateOpenEditionFromClosed()">
-                            <img src="assets/icons/chat-avatar.svg" width="22" height="22" alt="" />
-                          </app-button>
-                        }
-                        @if (showCompleteBundle && completeBundle === 'open' && openEditionBuilt) {
-                          <app-status-tag variant="soft" tone="success" label="สร้างจากฉบับปกปิดแล้ว" />
+                        @if (showCompleteBundle && openEditionBuilt) {
+                          <app-status-tag variant="soft" tone="success" label="ผู้ยื่นส่งมาพร้อมคำขอ" />
                         }
                         <app-button class="icon-before" type="outline" label="ดาวน์โหลด" (click)="downloadActiveFilingDoc()">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>
@@ -2294,8 +2301,8 @@
                         }
                       </div>
                     </header>
-                    @if (showCompleteBundle && completeBundle === 'closed' && canBuildOpenEdition) {
-                      <p class="link-detail desk-edition-hint">แจ้งผลครบถ้วนแล้ว — นี่คือฉบับปกปิดสมบูรณ์ กดสร้างฉบับเปิดเผยให้ระบบคัดลอกและปกปิดค่าตัวเลขอ่อนไหวอัตโนมัติ</p>
+                    @if (showCompleteBundle && openEditionBuilt) {
+                      <p class="link-detail desk-edition-hint">ผู้ยื่นตรวจข้อมูลทั้งฉบับปกติและฉบับเปิดเผย แก้ไขได้ แล้วยืนยันส่งมาพร้อมคำขอ</p>
                     }
                     <div class="desk-shelf filing-bundle__rounds" role="tablist" aria-label="รอบยื่นคำขอ">
                       @for (row of bundleRoundOptions; track row.round) {
@@ -6126,6 +6133,9 @@
                           <p class="link-detail">ขั้นนี้ต้องทำก่อนออกประกาศเปิดไต่สวน เคสนี้ผ่านประกาศแล้ว จึงรับคำขอถอนใหม่ไม่ได้ แสดงไว้เพื่อดูลำดับขั้นเท่านั้น</p>
                         }
                         <h3>1. คำขอถอนจากผู้ยื่นคำขอ</h3>
+                        @if (applicantCancelOn && applicantCancelStage === 'before') {
+                          <p class="link-detail">ผู้ยื่นยื่นคำขอยกเลิกเองเมื่อ {{ applicantCancelOn }} เจ้าหน้าที่ตรวจแล้วปิดเคสได้เลย ไม่ต้องเข้าที่ประชุม</p>
+                        }
                         @if (withdrawRequestOn) {
                           <p>รับคำขอถอนเมื่อ {{ withdrawRequestOn }} เหตุผล {{ withdrawReason }}</p>
                           @if (withdrawRequestFile; as file) {
@@ -6143,7 +6153,14 @@
                           </footer>
                         }
                         <h3>2. มติที่ประชุม ทตอ. (วาระถอนคำขอ)</h3>
-                        @if (withdrawDecision) {
+                        @if (applicantCancelStage === 'before' && withdrawRequestOn && !withdrawDecision) {
+                          <p class="link-detail">กรณีผู้ยื่นขอยกเลิกเองก่อนเปิดไต่สวน ไม่ต้องเข้าวาระ</p>
+                          <footer class="doc-foot">
+                            <app-button type="primary" label="ปิดเคสตามคำขอผู้ยื่น" [state]="inquiryNoticeSent ? 'disabled' : 'default'" (click)="closeApplicantCancel()" />
+                          </footer>
+                        } @else if (applicantCancelStage === 'before' && withdrawDecision === 'withdraw') {
+                          <p>เจ้าหน้าที่ตรวจคำขอแล้วปิดเคส ไม่เข้าที่ประชุม</p>
+                        } @else if (withdrawDecision) {
                           <p>มติ {{ withdrawDecision === 'withdraw' ? 'เห็นชอบให้ถอนคำขอ' : 'ไม่เห็นชอบให้ถอน ดำเนินการต่อ' }}</p>
                         } @else {
                           <div class="made-actions">
@@ -8258,7 +8275,10 @@
                   </table>
                 </div>
                 <p class="slip-file-label">ขอถอนคำขอหลังเปิดไต่สวน (ก่อนออกร่างผลสิ้นสุด ต้องเสนอวาระ ทตอ. ลงมติ)</p>
-                <p class="link-detail">หลังเปิดไต่สวนแล้ว ผู้ยื่นขอถอนไม่ได้ทันที กรมเสนอวาระให้ ทตอ. ลงมติ ทตอ. อาจไม่ให้ถอนและไต่สวนต่อได้ เมื่อได้มติแล้วจึงทำหนังสือแจ้งผลถึงผู้ยื่น</p>
+                <p class="link-detail">หลังเปิดไต่สวนแล้ว ผู้ยื่นขอถอนได้จนถึงก่อนออกร่างผล แต่ต้องเข้าวาระให้ ทตอ. ลงมติก่อน ทตอ. อาจไม่ให้ถอนและไต่สวนต่อได้ เมื่อได้มติแล้วจึงทำหนังสือแจ้งผลถึงผู้ยื่น</p>
+                @if (applicantCancelOn && applicantCancelStage === 'during') {
+                  <p class="link-detail">ผู้ยื่นส่งคำขอยกเลิกมาแล้วเมื่อ {{ applicantCancelOn }} เหตุผล {{ applicantCancelReason }}</p>
+                }
                 @if (draftWithdrawInfo; as wd) {
                   @if (wd.vote === 'allow') {
                     <p class="link-detail">ทตอ. มีมติให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ยุติการไต่สวน ไม่ออกร่างผลสิ้นสุด</p>
@@ -8974,23 +8994,29 @@
         <div class="sheet__bar">
           <div class="sheet__bar-copy">
             <h2>รายละเอียดเอกสาร</h2>
+            @if (!formLocked) {
+              <p class="sheet__upload-hint">ระบบจะอ่านไฟล์ที่กรอกไว้ แล้วนำข้อมูลมาใส่ในฟอร์มให้</p>
+            }
           </div>
           @if (!formLocked) {
             <div class="sheet__upload">
-              <p class="sheet__upload-tmpl">ดาวน์โหลด <button type="button" class="tmpl" (click)="downloadBlankForm($event)">แบบฟอร์ม ปร. 1</button></p>
-              <div class="sheet__upload-cta">
-                <p class="sheet__upload-hint">ระบบจะอ่านไฟล์ที่กรอกไว้ แล้วนำข้อมูลมาใส่ในฟอร์มให้</p>
-                <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M16.5 9.5 12 5 7.5 9.5M4 19h16" /></svg>
-                </app-button>
-              </div>
+              <app-button class="icon-before" type="outline" label="ดาวน์โหลด ปร. 1" (click)="downloadBlankForm($event)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M4 19h16" /></svg>
+              </app-button>
+              <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M16.5 9.5 12 5 7.5 9.5M4 19h16" /></svg>
+              </app-button>
             </div>
           }
         </div>
         @if (needsCofilerInvite) {
           <div class="form-desk-tabs" role="tablist" aria-label="พื้นที่คำขอและคำเชิญ">
-            <button type="button" role="tab" [class.on]="formDeskTab === 'form'" [attr.aria-selected]="formDeskTab === 'form'" (click)="openFormDesk('form')">แบบคำขอ</button>
+            <button type="button" role="tab" [class.on]="formDeskTab === 'form'" [attr.aria-selected]="formDeskTab === 'form'" (click)="openFormDesk('form')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9 13h6M9 17h4" /></svg>
+              แบบคำขอ
+            </button>
             <button type="button" role="tab" [class.on]="formDeskTab === 'invite'" [attr.aria-selected]="formDeskTab === 'invite'" (click)="openFormDesk('invite')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v1" /><circle cx="10" cy="8" r="3" /><path d="M19 8v6M16 11h6" /></svg>
               เชิญผู้ร่วมยื่น
               <span class="form-desk-tabs__count">{{ cofilerInvites.length }}</span>
             </button>
@@ -9171,7 +9197,6 @@
                 <fieldset class="field--wide">
                   <legend>มาตรการที่ขอให้ดำเนินการพิจารณา</legend>
                   <p class="measure-locked">{{ measureName }}</p>
-                  <small class="field__hint">เลือกจากหน้ารายการยื่นคำขอแล้ว</small>
                 </fieldset>
                 <label class="field">
                   ชื่อ/บริษัท/สมาคม<span class="req">*</span>
@@ -9360,6 +9385,8 @@
                         <li class="poa-panel__file-empty">ยังไม่มีไฟล์มอบอำนาจ</li>
                       }
                     </ul>
+                    <app-thai-date-field label="วันที่ใช้หนังสือมอบอำนาจ" [required]="true" limit="untilToday" [value]="poaDate" (valueChange)="poaDate = $event" />
+                    <p class="poa-panel__powers-hint">แนบไฟล์สแกนครั้งเดียว ไม่ต้องส่งตัวจริง · เจ้าหน้าที่ตรวจและรับรองตามดุลยพินิจ</p>
                   </div>
                 }
 
@@ -11769,6 +11796,26 @@
             <dd>ครั้งที่ {{ filingRound }}</dd>
           </div>
         </dl>
+        <div class="check__group">
+          <h3>ฉบับที่ส่งพร้อมคำขอ</h3>
+          <p class="check__note">เปิดดูทั้งฉบับปกติและฉบับเปิดเผยก่อนยืนยัน ฉบับเปิดเผยแก้ไขข้อความได้</p>
+          <div class="doc-tools">
+            <app-button [type]="editionLook === 'normal' ? 'primary' : 'outline'" label="ฉบับปกติ" (click)="lookEdition('normal')" />
+            <app-button [type]="editionLook === 'open' ? 'primary' : 'outline'" label="ฉบับเปิดเผย" (click)="lookEdition('open')" />
+          </div>
+          @for (row of editionPreview; track row.key) {
+            @if (editionLook === 'open' && row.edit) {
+              <app-input-field [label]="row.label" [value]="editionOpenValue(row.key)" (valueChange)="setOpenEditionText(row.key, $event)" />
+            } @else {
+              <article class="check__row check__row--plain">
+                <div>
+                  <strong>{{ row.label }}</strong>
+                  <span>{{ row.value }}</span>
+                </div>
+              </article>
+            }
+          }
+        </div>
         @for (form of checkForms; track form.code) {
           <div class="check__group">
             <h3>แบบฟอร์ม {{ form.code }}</h3>
@@ -11802,6 +11849,33 @@
       <footer class="check__foot">
         <app-button type="outline" label="กลับไปแก้ไข" (click)="submitOpen = false" />
         <app-button type="primary" label="ยืนยันยื่นตรวจสอบ" [state]="canConfirm ? 'default' : 'disabled'" (click)="confirmSubmit()" />
+      </footer>
+    </section>
+  </div>
+}
+@if (cancelAskOpen) {
+  <div class="sample sample--submit sample--check" (click)="cancelAskOpen = false">
+    <section role="dialog" aria-modal="true" aria-labelledby="cancel-ask-title" (click)="$event.stopPropagation()">
+      <div class="submit__bar">
+        <h2 id="cancel-ask-title">ขอยกเลิกคำขอ</h2>
+        <button type="button" class="submit__close submit__close--icon" aria-label="ปิด" (click)="cancelAskOpen = false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <p class="ask-limit-note">{{ cancelAskNote }}</p>
+      <div class="ask">
+        <label>
+          <span>เหตุผล<span class="req">*</span></span>
+          <textarea rows="4" [value]="cancelAskReason" (input)="cancelAskReason = $any($event.target).value"></textarea>
+        </label>
+        <app-file-field label="หนังสือขอถอน (ถ้ามี)" [required]="false" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" [value]="cancelAskFile" (valueChange)="cancelAskFile = $event" />
+        @if (cancelAskMessage) {
+          <p class="qn-error" role="alert">{{ cancelAskMessage }}</p>
+        }
+      </div>
+      <footer class="check__foot">
+        <app-button type="outline" label="ปิด" (click)="cancelAskOpen = false" />
+        <app-button type="primary" label="ส่งคำขอยกเลิก" [state]="cancelAskReason.trim() ? 'default' : 'disabled'" (click)="submitCancelAsk()" />
       </footer>
     </section>
   </div>

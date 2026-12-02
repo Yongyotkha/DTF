@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { formCodeIn } from './case-form';
 import { purposeOf, requestForms, type RequestForm } from './form-catalog';
-import { readFilingIntent } from './filing-intent';
+import { readFilingIntent, reviewSourceCase, reviewSourceLabel } from './filing-intent';
 import { findListedCase } from './request-cases';
 
 @Component({
@@ -15,17 +15,24 @@ export class FilingTabs {
   protected readonly selected: number;
   private readonly measure: string;
   private readonly path: string;
+  protected readonly sourceLabel: string;
   private readonly viewQuery: { case: string; view: string } | null;
   private readonly subsidyQuery: { measure: string } | null;
+  private readonly caseQuery: { case: string } | null;
 
   constructor(private readonly router: Router) {
     const url = this.router.parseUrl(this.router.url);
     const caseCode = String(url.queryParams['case'] ?? '');
     const viewing = url.queryParams['view'] === '1' && /^[A-Za-z0-9]+$/.test(caseCode);
     this.viewQuery = viewing ? { case: caseCode, view: '1' } : null;
+    const intent = readFilingIntent();
+    this.path = this.router.url.split('?')[0];
+    const current = requestForms.find((form) => form.route === this.path);
+    this.sourceLabel = viewing ? '' : reviewSourceLabel(current?.code ?? '');
+    const source = reviewSourceCase();
+    this.caseQuery = !viewing && source ? { case: source.code } : !viewing && intent?.kind === 'review' && intent.caseId ? { case: intent.caseId } : null;
     const measure = url.queryParams['measure'];
     this.subsidyQuery = measure === 'cvd' || measure === 'ad' ? { measure } : null;
-    this.path = this.router.url.split('?')[0];
     if (viewing) {
       const item = findListedCase(caseCode);
       const codes = new Set((item?.documents ?? []).map((file) => formCodeIn(file)).filter((code): code is string => !!code));
@@ -52,7 +59,7 @@ export class FilingTabs {
   protected open(index: number): void {
     const route = this.forms[index]?.route;
     if (!route || route === this.path) return;
-    const params = { ...(this.viewQuery ?? {}), ...(this.subsidyQuery ?? {}) };
+    const params = { ...(this.viewQuery ?? this.caseQuery ?? {}), ...(this.subsidyQuery ?? {}) };
     const go = Object.keys(params).length
       ? this.router.navigate([route], { queryParams: params })
       : this.router.navigateByUrl(route);

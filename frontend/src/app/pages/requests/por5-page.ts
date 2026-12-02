@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { readFormCase } from './case-form';
+import { caseForForm } from './request-cases';
 import { DftButton } from '../../button/button';
 import { ThaiDateField } from '../../fields/thai-date-field';
 import { FilingTabs } from './filing-tabs';
@@ -9,7 +10,8 @@ import { fillApplicant, fillKnown, valueIsWrong, wrongHint } from './form-extrac
 import { SideNav } from '../../menu-bar/side-nav';
 import { StatusTag } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
-import { filingMeasureTitle, cvdChosen } from './filing-intent';
+import { dutyFromEntry, filingMeasureTitle } from './filing-intent';
+import { downloadFormTemplate } from './form-template';
 import { scrollFormToTop } from './form-scroll';
 
 type TocItem = { id: string; label: string };
@@ -24,7 +26,8 @@ type DocItem = { key: string; label: string; accept: string; hint: string; when:
 })
 export class Por5Page {
   protected readonly filingTitle = filingMeasureTitle();
-  protected measure: 'dumping' | 'subsidy' = cvdChosen() ? 'subsidy' : 'dumping';
+  protected readonly measureLocked = dutyFromEntry() !== '';
+  protected measure: 'dumping' | 'subsidy' = dutyFromEntry() || 'dumping';
   protected importGoods = '';
   protected filing: 'self' | 'behalf' = 'self';
   protected behalfOf = '';
@@ -121,14 +124,43 @@ export class Por5Page {
     this.viewing = opened.viewing;
     this.returnCase = opened.returnCase;
     this.caseRef = opened.caseRef;
-    const item = opened.item;
+    const item = opened.viewing && opened.returnCase ? (caseForForm(opened.returnCase, 'ปร.5') ?? opened.item) : opened.item;
     if (!opened.viewing || !item) return;
+    this.caseRef = item.ref;
     this.company = item.applicant || '';
     this.nationality = item.applicant?.includes('จำกัด') ? 'ไทย' : '';
     this.goods = item.goods;
     this.importGoods = item.goods;
     this.measure = 'dumping';
     this.filing = 'self';
+    if (item.id === 'ad1005-59') this.applyRefundCase();
+  }
+
+  /** ข้อมูลจริงของคำขอคืนอากรมาตรา 59 งวดที่ 1 ตามรายงาน ทตอ. ครั้งที่ 3/2552 ช่องที่ไม่มีในเอกสารปล่อยว่างไว้ ไม่เดา */
+  private applyRefundCase(): void {
+    this.company = 'บริษัท เหล็กแผ่นรีดเย็นไทย จำกัด (มหาชน)';
+    this.nationality = 'ไทย';
+    this.importGoods = 'เหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วน (พิกัด 7208.37.00, 7208.38.00 และ 7208.39.00) ผลิตโดย JFE Steel Corporation ประเทศญี่ปุ่น';
+    this.goods = this.importGoods;
+    this.importDate = '24/08/2550';
+    this.notice = 'ประกาศคณะกรรมการพิจารณาการทุ่มตลาดและการอุดหนุน เรื่อง การตอบโต้การทุ่มตลาดสินค้าเหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วน (ฉบับที่ 5) พ.ศ. 2546 เรียกเก็บอากรสำหรับ JFE Steel Corporation ร้อยละ 3.22 ของราคา ซี ไอ เอฟ ช่วงนำเข้า 24 ส.ค. – 30 ต.ค. 2550';
+    this.paidAmount = '26,331,092';
+    this.margin = 'none';
+    this.refund = 'all';
+    this.refundAmount = '26,331,092';
+    this.evidenceReady = true;
+    this.ack = true;
+    this.signedDate = '08/02/2551';
+  }
+
+  protected get measureTag(): string {
+    return this.measure === 'subsidy' ? 'มาตรการ CVD' : 'มาตรการ AD';
+  }
+
+  protected downloadBlankForm(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    downloadFormTemplate('ปร. 5');
   }
 
   protected openFilledUpload(): void {

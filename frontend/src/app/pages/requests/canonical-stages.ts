@@ -73,6 +73,11 @@ export type SubStageDef = {
   gate: string;
   docs: string[];
   parties?: PartyRole[];
+  /**
+   * มาตรการที่ขั้นนี้ใช้ได้เฉพาะ — ไม่ระบุ = ใช้ร่วมทุกมาตรการ
+   * เช่น ขั้นไต่สวน/Visit รัฐบาลต่างประเทศ ใช้เฉพาะ CVD (ตาม New_Flowchart หน้า CVD)
+   */
+  measures?: CaseMeasure[];
 };
 
 export type StageDef = {
@@ -324,6 +329,9 @@ export const canonicalStages: StageDef[] = [
       { code: 'S07.4', label: 'เอกสารประกอบ verify', timing: 'sequential', gate: 'รับไฟล์', docs: ['เอกสารบริษัท'] },
       { code: 'S07.5', label: 'เคลียร์เงิน', timing: 'optional', gate: 'ปิดเบิก', docs: ['เอกสารเคลียร์เงิน'] },
       { code: 'S07.6', label: 'รายงาน verify', timing: 'sequential', gate: 'รายงานอนุมัติ', docs: ['รายงาน verify'] },
+      // ── เฉพาะ CVD: เงินอุดหนุนมาจากรัฐบาลประเทศผู้ส่งออก จึงต้องไต่สวนและ Visit ที่รัฐบาลนั้น
+      { code: 'S07.7', label: 'ไต่สวนรัฐบาลต่างประเทศ', timing: 'sequential', gate: 'ได้คำตอบจากรัฐบาลประเทศผู้ส่งออก', docs: ['หนังสือขอข้อมูลรัฐบาลต่างประเทศ', 'คำตอบรัฐบาล'], parties: ['embassy'], measures: ['CVD'] },
+      { code: 'S07.8', label: 'Visit รัฐบาลต่างประเทศ (บังคับ)', timing: 'sequential', gate: 'รายงานผลการ Visit รัฐบาล', docs: ['บันทึกขออนุมัติเดินทาง', 'รายงานผล Visit รัฐบาล'], parties: ['embassy'], measures: ['CVD'] },
     ],
   },
   {
@@ -487,12 +495,23 @@ export function subStageByCode(code: string): { stage: StageDef; sub: SubStageDe
   return undefined;
 }
 
-export function stagesForEdition(type: EditionType): StageDef[] {
-  return canonicalStages.filter((stage) => {
-    if (!stage.editions.includes(type)) return false;
-    if (stage.skippableFor?.includes(type) && stage.timing === 'optional') return false;
-    return true;
-  });
+/** ขั้นย่อยนี้ใช้กับมาตรการที่เลือกหรือไม่ (ไม่ระบุ measures = ใช้ร่วมทุกมาตรการ) */
+export function subAppliesToMeasure(sub: SubStageDef, measure: CaseMeasure = 'AD'): boolean {
+  return !sub.measures || sub.measures.includes(measure);
+}
+
+/**
+ * ขั้นตอนของ edition ตามมาตรการ — แยก CVD ออกจาก AD
+ * ขั้นที่ผูกกับมาตรการอื่นจะถูกตัดออก (ค่าเริ่มต้น = AD ทำให้พฤติกรรมเดิมไม่เปลี่ยน)
+ */
+export function stagesForEdition(type: EditionType, measure: CaseMeasure = 'AD'): StageDef[] {
+  return canonicalStages
+    .filter((stage) => {
+      if (!stage.editions.includes(type)) return false;
+      if (stage.skippableFor?.includes(type) && stage.timing === 'optional') return false;
+      return true;
+    })
+    .map((stage) => ({ ...stage, subs: stage.subs.filter((sub) => subAppliesToMeasure(sub, measure)) }));
 }
 
 export function phaseLabel(code: PhaseCode, edition: EditionType = 'original'): string {
@@ -583,8 +602,9 @@ export function createEditionProgress(input: {
   type: EditionType;
   label: string;
   requestNo?: string;
+  measure?: CaseMeasure;
 }): EditionRecord {
-  const stages = stagesForEdition(input.type).map((stage, index) =>
+  const stages = stagesForEdition(input.type, input.measure).map((stage, index) =>
     emptyStageProgress(stage, index === 0 ? 'active' : 'locked'),
   );
   const first = stages[0];

@@ -2176,6 +2176,10 @@ export class Por1Page {
     return 'แบบคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาด';
   }
 
+  protected get measureTag(): string {
+    return this.wantSubsidy ? 'มาตรการ CVD' : 'มาตรการ AD';
+  }
+
   protected toggleSectionHelp(event?: Event): void {
     event?.stopPropagation();
     this.skipHelpClose = true;
@@ -2345,6 +2349,73 @@ export class Por1Page {
     this.marginCountries = this.marginCountries.filter((_, i) => i !== index);
   }
 
+  /** CVD ยังไม่มีเคสจริง แบบ ปร. 1 จึงเริ่มว่าง ไม่ใช้ตัวอย่างเหล็กของ AD1046 */
+  private clearCvdSample(): void {
+    this.company = '';
+    this.address = '';
+    this.phone = '';
+    this.fax = '';
+    this.email = '';
+    this.agent = '';
+    this.agentPhone = '';
+    this.agentFax = '';
+    this.agentEmail = '';
+    this.relatedImport = '';
+    this.priorAid = '';
+    this.outsideProducer = '';
+    this.goodsDetail = '';
+    this.channelDetail = '';
+    this.goodsCompare = this.goodsCompare.map((row) => ({ ...row, subject: '', like: '' }));
+    this.makers = [party('')];
+    for (const block of this.parties) block.rows = [party('')];
+    for (const key of Object.keys(this.files)) delete this.files[key];
+    for (const key of Object.keys(this.groups)) this.groups[key] = [];
+    this.filing = 'self';
+    this.poaAttached = false;
+    this.poaDate = '';
+    this.poaPowers = { file: false, edit: false, contact: false, full: false };
+    this.market = '';
+    this.trade = '';
+    this.special = '';
+    this.method = '';
+    this.exportCountry = '';
+    this.compareCountry = '';
+    this.currency = '';
+    this.factoryNote = '';
+    this.thirdReason = '';
+    this.originDetail = '';
+    this.thaiDetail = '';
+    this.specialDetail = '';
+    this.compareReason = '';
+    this.originPeriod = '';
+    this.thaiPeriod = '';
+    this.originCosts = [emptyCost()];
+    this.thaiCosts = [emptyCost()];
+    this.docs = [];
+    this.exportDocs = [];
+    this.marginDocs = [];
+    this.otherDocs = [];
+    this.exportDetail = '';
+    this.exportConstructed = '';
+    this.marginUnit = '';
+    this.marginCountries = [];
+    this.explainDetail = '';
+    this.signatureName = '';
+    this.signatureUrl = '';
+    this.letterNo = '';
+    this.letterDate = '';
+    this.letterSubject = '';
+    this.letterBody = '';
+    this.letterPurpose = '';
+    this.letterFileName = '';
+    this.signer = '';
+    this.signerPrint = '';
+    this.roleTitle = '';
+    this.signedOn = '';
+    this.notes = Object.fromEntries(Object.keys(this.notes).map((key) => [key, '']));
+    this.sheets = { import: [], factor: [], summary: [], trend: [], intent: [] };
+  }
+
   private pickedMeasure(): 'ad' | 'cvd' | '' {
     const query = this.router.parseUrl(this.router.url).queryParams['measure'];
     if (query === 'cvd') return 'cvd';
@@ -2358,6 +2429,8 @@ export class Por1Page {
   /** หนังสือมอบอำนาจเป็นหลัก — รูปแบบการยื่น/ผนวก/การกระทำตามเอกสารนี้ */
   protected poaAttached = true;
   protected poaKind: 'person' | 'juristic' | 'sub' = 'person';
+  /** วันที่ใช้หนังสือมอบอำนาจ — แนบสแกนครั้งเดียว ไม่ต้องส่งตัวจริง เจ้าหน้าที่ตรวจรับรองตามดุลยพินิจ */
+  protected poaDate = '10/05/2562';
   protected readonly poaKindOptions = [
     { key: 'person' as const, label: 'มอบให้บุคคลธรรมดา', hint: 'เช่น ทนายความหรือผู้แทนบุคคล' },
     { key: 'juristic' as const, label: 'มอบให้นิติบุคคล', hint: 'บริษัทหรือสำนักงานกฎหมาย' },
@@ -12636,8 +12709,15 @@ export class Por1Page {
   protected approvalNeedAgendaOpen = false;
   protected approvalPendingAgendaVersions: number[] = [];
   private approvalPendingFiles: FileList | File[] | null = null;
-  /** ระบบสร้างฉบับเปิดเผยจากฉบับปกปิดแล้ว (ตามประชุม 19/11) */
+  /** ผู้ยื่นตรวจทั้งสองฉบับ แก้ไขได้ แล้วยืนยันส่งมาพร้อมคำขอ */
   protected openEditionBuilt = false;
+  protected editionLook: 'normal' | 'open' = 'normal';
+  protected editionSeen = { normal: false, open: false };
+  protected openEditionText: Record<'normalValue' | 'exportPrice' | 'dumpingMargin', string> = {
+    normalValue: 'ไม่มี',
+    exportPrice: 'ไม่มี',
+    dumpingMargin: 'ไม่มี',
+  };
   /** รายชื่อผู้ผลิตที่ติ๊กส่ง Pre-questionnaire */
   protected agencyProducerPick: Record<string, boolean> = {
     ssi: true,
@@ -14341,44 +14421,54 @@ export class Por1Page {
     return 'assets/icons/por1-dot.svg';
   }
 
-  /** หลังแจ้งครบถ้วน — เปิดฉบับปกปิดสมบูรณ์ก่อน แล้วค่อยให้ระบบสร้างฉบับเปิดเผย */
-  protected get canBuildOpenEdition(): boolean {
-    return this.docAction === 'complete' && this.docSent && this.editionBundleReady('closed') && !this.openEditionBuilt;
-  }
-
-  /**
-   * ระบบสร้างฉบับเปิดเผยจากฉบับปกปิด — คัดลอกแล้วปกปิดค่าตัวเลขอ่อนไหว
-   * (ตามประชุม: ระบบเป็นคนทำ ไม่ให้ผู้ยื่นทำตอนข้อมูลยังไม่นิ่ง)
-   */
-  protected generateOpenEditionFromClosed(): void {
+  /** ผู้ยื่นตรวจทั้งสองฉบับ แก้ข้อความในฉบับเปิดเผยได้ แล้วยืนยันส่งพร้อมคำขอ */
+  private commitApplicantEditions(): void {
     this.ensureClosedEditionFiles();
     this.ensureOpenEditionFiles();
     this.openEditionBuilt = true;
+    sessionStorage.setItem(
+      'dft-por1-applicant-editions',
+      JSON.stringify({ at: this.thaiToday(), open: this.openEditionText }),
+    );
     const indexNote = [
-      field('เรื่อง', 'ดัชนีการเปิดเผยจากฉบับปกปิดสมบูรณ์'),
-      field('วันที่สร้าง', this.thaiToday()),
-      field('วิธีทำ', 'ระบบคัดลอกฉบับปกปิดสมบูรณ์ แล้วแทนค่าอ่อนไหวด้วย [ข้อมูลปกปิด] ตามมาร์กในแบบ', true),
+      field('เรื่อง', 'ฉบับปกติและฉบับเปิดเผยที่ผู้ยื่นยืนยันส่งพร้อมคำขอ'),
+      field('วันที่ยืนยัน', this.thaiToday()),
+      field('ผู้ยืนยัน', this.accounts.displayName || this.company || 'ผู้ยื่นคำขอ'),
+      field('วิธีทำ', 'ผู้ยื่นตรวจข้อมูลทั้งสองฉบับ แก้ไขได้ แล้วยืนยันส่งเข้ามาพร้อมการยื่น', true),
       field(
-        'รายการที่ปกปิด',
+        'ข้อความในฉบับเปิดเผย',
         [
-          'ข้อ 1.2 ความเกี่ยวข้องกับผู้นำเข้า/ผู้ส่งออก — รายละเอียดความสัมพันธ์',
-          'ข้อ 4 มูลค่าปกติ — ตัวเลขราคาและต้นทุน',
-          'ข้อ 5 ราคาส่งออก — ตัวเลขราคา',
-          'ข้อ 6 ดัชนีการทุ่มตลาด — ผลคำนวณเปอร์เซ็นต์',
+          `มูลค่าปกติ: ${this.openEditionText.normalValue || 'ไม่มี'}`,
+          `ราคาส่งออก: ${this.openEditionText.exportPrice || 'ไม่มี'}`,
+          `ส่วนเหลื่อมการทุ่มตลาด: ${this.openEditionText.dumpingMargin || 'ไม่มี'}`,
         ].join('\n'),
         true,
       ),
-      field('หมายเหตุ', 'เจ้าหน้าที่ตรวจทานดัชนีก่อนส่งเข้าวาระ — การประสานขอฉบับเปิดเผยจากผู้ยื่นเป็นนอกรอบเมื่อจำเป็นเท่านั้น', true),
     ];
-    const existing = this.madeDocs.find((item) => item.kind === OPEN_EDITION_KIND && item.fields.some((row) => row.label === 'รายการที่ปกปิด'));
+    this.rememberAction('ยืนยันฉบับปกติและฉบับเปิดเผย', 'ผู้ยื่นตรวจและแก้ไขแล้ว ส่งทั้งสองฉบับพร้อมคำขอ', 'ยืนยันแล้ว', 'success');
+    const existing = this.madeDocs.find((item) => item.kind === OPEN_EDITION_KIND && item.fields.some((row) => row.label === 'ข้อความในฉบับเปิดเผย'));
     if (existing) {
       this.madeDocs = this.madeDocs.map((item) => (item.id === existing.id ? { ...item, at: this.thaiToday(), fields: indexNote } : item));
     } else {
       this.madeDocs = [...this.madeDocs, { id: `open-index-${Date.now()}`, kind: OPEN_EDITION_KIND, at: this.thaiToday(), fields: indexNote }];
     }
     writeMadeDocs(this.madeDocs);
-    this.pickCompleteBundle('open');
-    this.notice = 'assist';
+  }
+
+  /** เคสที่ยื่นไปแล้ว ถือว่าผู้ยื่นส่งสองฉบับมาพร้อมคำขอ */
+  private restoreApplicantEditions(): void {
+    const saved = sessionStorage.getItem('dft-por1-applicant-editions');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as { open?: Partial<Record<'normalValue' | 'exportPrice' | 'dumpingMargin', string>> };
+        if (parsed.open) this.openEditionText = { ...this.openEditionText, ...parsed.open };
+      } catch {
+        /* ใช้ค่าเริ่มต้น */
+      }
+      this.openEditionBuilt = true;
+      return;
+    }
+    if (this.caseStatus !== 'draft') this.openEditionBuilt = true;
   }
 
   /** จุดสถานะเอกสารหน่วยงาน — มีไฟล์/แบบฟอร์มแล้วเขียว ไม่ผ่านวางเทาให้ layout เท่ากัน */
@@ -17793,6 +17883,91 @@ window.onload=function(){
   // ขอถอนคำขอก่อนออกประกาศเปิดไต่สวน: คำขอ → มติที่ประชุม → หนังสือแจ้งผลถึงผู้ยื่น
   protected wdDate = '';
   protected wdReason = '';
+  protected cancelAskOpen = false;
+  protected cancelAskReason = '';
+  protected cancelAskFile = '';
+  protected cancelAskMessage = '';
+
+  /** ก่อนเปิดไต่สวนผู้ยื่นยกเลิกเองได้ หลังเปิดแล้วขอได้ถึงก่อนร่างผล และต้องมีมติ */
+  protected get cancelStage(): 'before' | 'during' | 'closed' {
+    if (this.laterPhase.draftFinal || this.draftWithdrawInfo) return 'closed';
+    if (this.inquiryNoticeSent) return 'during';
+    return 'before';
+  }
+
+  protected get applicantCancelOn(): string {
+    return this.laterPhase.notes['applicant-cancel-on'] || '';
+  }
+
+  protected get applicantCancelReason(): string {
+    return this.laterPhase.notes['applicant-cancel-reason'] || '';
+  }
+
+  protected get applicantCancelStage(): string {
+    return this.laterPhase.notes['applicant-cancel-stage'] || '';
+  }
+
+  protected get canRequestCancel(): boolean {
+    return this.caseStatus !== 'cancelled' && this.cancelStage !== 'closed' && !this.applicantCancelOn;
+  }
+
+  protected get cancelAskNote(): string {
+    if (this.cancelStage === 'during') return 'เปิดไต่สวนแล้ว ขอได้จนถึงก่อนออกร่างผล คำขอนี้เข้าวาระให้คณะกรรมการลงมติก่อน จึงจะแจ้งผล';
+    return 'ยังไม่เปิดไต่สวน ส่งคำขอแล้วเจ้าหน้าที่ตรวจและปิดเคสได้โดยไม่ต้องเข้าที่ประชุม';
+  }
+
+  protected openCancelAsk(): void {
+    if (!this.canRequestCancel) return;
+    this.cancelAskReason = '';
+    this.cancelAskFile = '';
+    this.cancelAskMessage = '';
+    this.cancelAskOpen = true;
+  }
+
+  protected submitCancelAsk(): void {
+    const reason = this.cancelAskReason.trim();
+    if (!reason || !this.canRequestCancel) {
+      this.cancelAskMessage = 'ระบุเหตุผลที่ยกเลิก';
+      return;
+    }
+    const stage = this.cancelStage;
+    const on = this.thaiToday();
+    this.keepNote('applicant-cancel-on', on);
+    this.keepNote('applicant-cancel-reason', reason);
+    this.keepNote('applicant-cancel-stage', stage);
+    if (this.cancelAskFile.trim()) this.keepNote('applicant-cancel-file', this.cancelAskFile.trim());
+    if (stage === 'before') {
+      this.wdDate = on;
+      this.wdReason = reason;
+      const file = this.issueDoc('หนังสือขอถอนคำขอ', on, [
+        { label: 'Case ID', value: this.refId },
+        { label: 'ผู้ยื่น', value: this.accounts.displayName || this.company || 'ผู้ยื่นคำขอ' },
+        { label: 'เหตุผล', value: reason, long: true },
+        { label: 'ไฟล์แนบ', value: this.cancelAskFile.trim() || '—' },
+      ]);
+      this.keepNote('wd-req', on);
+      this.keepNote('wd-reason', reason);
+      this.keepNote('wd-by', 'applicant');
+      this.keepNote('wd-req-doc', file.docId);
+    }
+    this.rememberAction('ขอยกเลิกคำขอ', reason, stage === 'before' ? 'ก่อนเปิดไต่สวน' : 'รอวาระคณะกรรมการ', 'warning');
+    this.cancelAskOpen = false;
+  }
+
+  /** ผู้ยื่นขอยกเลิกเองก่อนเปิดไต่สวน — เจ้าหน้าที่ปิดเคสได้โดยไม่เข้าที่ประชุม */
+  protected closeApplicantCancel(): void {
+    if (this.inquiryNoticeSent || this.applicantCancelStage !== 'before' || !this.withdrawRequestOn || this.withdrawDecision) return;
+    this.keepNote('wd-decision', 'withdraw');
+    const file = this.issueDoc('หนังสือแจ้งผลการถอนคำขอ', this.withdrawRequestOn, [
+      { label: 'มติ', value: 'ผู้ยื่นขอยกเลิกเองก่อนเปิดไต่สวน เจ้าหน้าที่ตรวจแล้วปิดเคส ไม่เข้าที่ประชุม' },
+      { label: 'วันที่รับคำขอ', value: this.withdrawRequestOn },
+      { label: 'เหตุผล', value: this.withdrawReason, long: true },
+    ]);
+    this.keepNote('wd-doc', file.docId);
+    writeCaseStatus('cancelled');
+    this.caseStatus = 'cancelled';
+    this.rememberAction('ปิดเคสตามคำขอผู้ยื่น', this.withdrawReason, 'ยกเลิกแล้ว', 'success');
+  }
 
   protected get withdrawRequestOn(): string {
     return this.laterPhase.notes['wd-req'] || '';
@@ -22363,7 +22538,7 @@ window.onload=function(){
     this.noticePipeAt = this.thaiToday();
     this.pushNoticeHistory('จัดเก็บและส่งถึงผู้ยื่น — แจ้งคำขอครบถ้วนถูกต้อง');
     this.ensureClosedEditionFiles();
-    this.openEditionBuilt = false;
+    this.ensureOpenEditionFiles();
     this.seedAllAgencySamples();
     writeDocNotice(this.docPayload(true));
     this.becomeOfficial();
@@ -22376,7 +22551,8 @@ window.onload=function(){
   /** ข้าม flow มาที่ตรวจเอกสาร — seed แจ้งแก้ไขเพิ่มเติมครบรอบ + ฉบับปกปิดพร้อมใช้ */
   protected jumpToCompleteOpenEdition(): void {
     this.ensureClosedEditionFiles();
-    this.openEditionBuilt = false;
+    this.ensureOpenEditionFiles();
+    this.openEditionBuilt = true;
     this.seedAllAgencySamples();
     this.ensureAmendNoticeSamples(true);
     if (this.caseStatus !== 'official' && this.caseStatus !== 'approval') this.becomeOfficial();
@@ -23691,7 +23867,35 @@ window.onload=function(){
   }
 
   protected get canConfirm(): boolean {
-    return !this.submitting;
+    return !this.submitting && this.editionSeen.normal && this.editionSeen.open;
+  }
+
+  protected get editionPreview(): { key: string; label: string; value: string; edit: boolean }[] {
+    const goods = this.goodsDetail.length > 160 ? `${this.goodsDetail.slice(0, 160)}…` : this.goodsDetail;
+    const shown = (value: string) => value.trim() || 'ยังไม่ได้กรอก';
+    return [
+      { key: 'company', label: 'ผู้ยื่น', value: shown(this.company), edit: false },
+      { key: 'goods', label: 'สินค้า', value: shown(goods), edit: false },
+      { key: 'normalValue', label: 'มูลค่าปกติ', value: shown(this.normalValue), edit: true },
+      { key: 'exportPrice', label: 'ราคาส่งออก', value: shown(this.exportPrice), edit: true },
+      { key: 'dumpingMargin', label: 'ส่วนเหลื่อมการทุ่มตลาด', value: shown(this.dumpingMargin), edit: true },
+    ];
+  }
+
+  protected lookEdition(kind: 'normal' | 'open'): void {
+    this.editionLook = kind;
+    this.editionSeen = { ...this.editionSeen, [kind]: true };
+  }
+
+  protected editionOpenValue(key: string): string {
+    if (key === 'normalValue' || key === 'exportPrice' || key === 'dumpingMargin') return this.openEditionText[key];
+    return '';
+  }
+
+  protected setOpenEditionText(key: string, value: string): void {
+    if (key !== 'normalValue' && key !== 'exportPrice' && key !== 'dumpingMargin') return;
+    this.openEditionText = { ...this.openEditionText, [key]: value };
+    this.editionSeen = { ...this.editionSeen, open: true };
   }
 
   protected uploadOpen = false;
@@ -23756,6 +23960,8 @@ window.onload=function(){
   protected openSubmit(): void {
     this.requireIdentityThen(() => {
       this.submitAck = false;
+      this.editionLook = 'normal';
+      this.editionSeen = { normal: false, open: false };
       this.submitOpen = true;
     });
   }
@@ -23828,6 +24034,7 @@ window.onload=function(){
       return;
     }
     if (!this.canConfirm || this.submitting) return;
+    this.commitApplicantEditions();
     this.useClickDate(this.replyStamp());
     this.submitOpen = false;
     this.beginScreenCheck();
@@ -25049,7 +25256,7 @@ window.onload=function(){
     if ((id === '4' || id === '5' || id === '6') && !this.wantDumping) return !this.formView;
     if (id === 'annex-a') return this.filing !== 'all' || this.makers.every((row) => this.hasText(row.name));
     if (id === 'annex-b') return this.filing !== 'part' || (this.makers.every((row) => this.hasText(row.name)) && this.hasText(this.outsideProducer));
-    if (id === 'annex-c') return !this.onBehalf || this.namesOf('power').length > 0;
+    if (id === 'annex-c') return !this.onBehalf || (this.namesOf('power').length > 0 && this.hasText(this.poaDate));
     if (id === 'other') return this.formView ? this.otherDocs.length > 0 : true;
     if (id === '1' && anchor === 'part-1-1') {
       if (!this.hasText(this.company) || !this.hasText(this.nationality) || !this.hasText(this.address) || !this.hasText(this.phone)) return false;
@@ -25538,7 +25745,9 @@ window.onload=function(){
     }
     this.loadDraftAgendaVersions();
     this.syncCertForMeasure();
+    if (!this.reviewRole && picked === 'cvd') this.clearCvdSample();
     this.caseStatus = readCaseStatus();
+    this.restoreApplicantEditions();
     // แยกชั้นปรึกษาออกจากสถานะคำขอ — ค่าเก่า consult ย้ายเป็น revision
     if (!this.reviewRole && this.caseStatus === 'consult') {
       writeCaseStatus('revision');

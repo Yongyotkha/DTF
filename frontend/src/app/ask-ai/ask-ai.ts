@@ -17,7 +17,7 @@ export class AskAi {
   private readonly path = signal('');
   protected readonly shown = computed(() => {
     const path = this.path();
-    if (path === '/requests/chat' || path.startsWith('/ai-workspace')) return false;
+    if (path === '/requests' || path === '/requests/chat' || path.startsWith('/ai-workspace')) return false;
     return !/^\/(login|forgot-password|register|design-system)(\/|$)/.test(path);
   });
   constructor(

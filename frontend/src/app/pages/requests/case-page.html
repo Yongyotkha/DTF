@@ -285,6 +285,19 @@
                   <p class="dossier__note">{{ shownNote }}</p>
                 </section>
               }
+              @for (block of detailSections; track block.title) {
+                <section>
+                  <h2>{{ block.title }}</h2>
+                  <dl class="overview">
+                    @for (row of block.rows; track row.label) {
+                      <div [class.wide]="row.wide">
+                        <dt>{{ row.label }}</dt>
+                        <dd>{{ row.value }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+              }
             </div>
           } @else if (detailTab === 1) {
             <h2 class="forms__title">เอกสารที่เกี่ยวข้อง <span class="count">{{ files.length }}</span></h2>
@@ -298,7 +311,7 @@
                   @if (formRoute(file); as route) {
                     <app-button type="outline" size="sm" label="ดูแบบฟอร์ม" (click)="openFormView(route, $event)" />
                   } @else {
-                    <app-button type="outline" size="sm" label="เปิดดู" (click)="openRecord(file, viewLabel, $event)" />
+                    <app-button type="outline" size="sm" label="เปิดดู" (click)="openRecord(file, docStage(file), $event)" />
                   }
                 </li>
               }
@@ -711,7 +724,7 @@
                   @if (formRoute(file); as route) {
                     <app-button type="outline" size="sm" label="ดูแบบฟอร์ม" (click)="openFormView(route, $event)" />
                   } @else {
-                    <app-button type="outline" size="sm" label="เปิดดู" (click)="openRecord(file, viewLabel, $event)" />
+                    <app-button type="outline" size="sm" label="เปิดดู" (click)="openRecord(file, docStage(file), $event)" />
                   }
                   @if (joinLink(file); as link) {
                     <a [routerLink]="link">ลิงก์เชิญผู้มีส่วนได้เสีย</a>
@@ -817,6 +830,20 @@
           <dt>ขั้น</dt>
           <dd>{{ readingStep }}</dd>
         </div>
+        <div>
+          <dt>ชนิดเอกสาร</dt>
+          <dd>{{ readingMeta.type }}</dd>
+        </div>
+        <div>
+          <dt>ผู้ออกเอกสาร</dt>
+          <dd>{{ readingMeta.issuer }}</dd>
+        </div>
+        @if (readingMeta.on) {
+          <div>
+            <dt>วันที่ในเอกสาร</dt>
+            <dd>{{ readingMeta.on }}</dd>
+          </div>
+        }
         <div>
           <dt>เลขที่อ้างอิง</dt>
           <dd>{{ requestRef }}</dd>

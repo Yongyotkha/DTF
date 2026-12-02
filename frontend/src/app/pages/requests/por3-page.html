@@ -10,19 +10,27 @@
               <a class="head__back" [routerLink]="returnCase ? ['/requests', returnCase] : '/requests'" aria-label="กลับหน้ารายการ">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
               </a>
-              <h1>{{ viewing ? 'แบบ ปร. 3' : filingTitle }}</h1>
+              <h1>{{ viewing ? 'แบบ ปร. 3' : 'ยื่นคำขอ' }}</h1>
               <app-status-tag [tone]="viewing ? 'info' : 'neutral'" [label]="viewing ? 'ดูแบบฟอร์ม' : 'ร่าง'" />
+              @if (!viewing) {
+                <app-status-tag tone="warning" [label]="measureTag" />
+              }
             </div>
             <p>{{ viewing ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + caseNo : 'แบบคำขอให้พิจารณาทบทวนการเรียกเก็บอากรตอบโต้การทุ่มตลาดหรือการอุดหนุนต่อไปตามมาตรา 57' }}</p>
           </div>
           <div class="head__actions">
-            <button type="button" class="head__history" aria-label="ประวัติคำขอ">
+            <button type="button" class="head__history head__history--text" aria-label="ประวัติ">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
+              <span>ประวัติ</span>
             </button>
-            <span class="head__split" aria-hidden="true"></span>
             @if (!viewing) {
-            <app-button type="outline" label="บันทึกร่าง" />
-            <app-button type="primary" label="ยื่นตรวจสอบ" (click)="reviewOpen = true" />
+            <span class="head__split" aria-hidden="true"></span>
+            <app-button class="icon-before" type="outline" label="บันทึกร่าง">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v4h7V4M8 20v-6h8v6" /></svg>
+            </app-button>
+            <app-button class="icon-before" type="primary" label="ยื่นตรวจสอบ" (click)="reviewOpen = true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </app-button>
             }
           </div>
         </header>
@@ -30,14 +38,22 @@
       <section class="sheet">
         <app-filing-tabs />
         <div class="sheet__bar">
-          <h2>รายละเอียดเอกสาร</h2>
-          <div class="sheet__upload">
+          <div class="sheet__bar-copy">
+            <h2>รายละเอียดเอกสาร</h2>
             @if (!viewing) {
-            <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M16.5 9.5 12 5 7.5 9.5M4 19h16" /></svg>
-            </app-button>
+              <p class="sheet__upload-hint">ระบบจะอ่านไฟล์ที่กรอกไว้ แล้วนำข้อมูลมาใส่ในฟอร์มให้</p>
             }
           </div>
+          @if (!viewing) {
+            <div class="sheet__upload">
+              <app-button class="icon-before" type="outline" label="ดาวน์โหลด ปร. 3" (click)="downloadBlankForm($event)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M4 19h16" /></svg>
+              </app-button>
+              <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M16.5 9.5 12 5 7.5 9.5M4 19h16" /></svg>
+              </app-button>
+            </div>
+          }
         </div>
         <div class="sheet__split">
           <nav class="toc" aria-label="ส่วนของแบบ ปร. 3">
@@ -59,7 +75,8 @@
             @if (step === '1.1 ประเภทของการยื่นคำขอ') {
               <h3 id="por3-step">1.1 ประเภทของการยื่นคำขอ</h3>
               <div class="grid">
-              <fieldset class="field--wide">
+              @if (!measureLocked) {
+                <fieldset class="field--wide">
                 <legend>มาตรการที่ขอให้ดำเนินการพิจารณาทบทวนการเรียกเก็บอากร</legend>
                 <div class="choices">
                   <label>
@@ -74,6 +91,7 @@
                   </label>
                 </div>
               </fieldset>
+              }
               <fieldset class="field--wide">
                 <legend>ประเภทของการยื่นคำขอ</legend>
                 <div class="choices">

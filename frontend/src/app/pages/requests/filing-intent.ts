@@ -1,6 +1,7 @@
 import { Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { requestMeasures } from './form-catalog';
+import { caseForForm, caseNumberLabel, findListedCase, type ListedCase } from './request-cases';
 
 const key = 'dft-filing-intent';
 
@@ -40,9 +41,38 @@ export function clearFilingIntent(): void {
   }
 }
 
+/** เคสที่ประกาศผลแล้ว ซึ่งคำขอทบทวนนี้อ้างอิง */
+export function reviewSourceCase(): ListedCase | null {
+  const intent = readFilingIntent();
+  if (intent?.kind !== 'review' || !intent.caseId) return null;
+  return findListedCase(intent.caseId) ?? null;
+}
+
+export function reviewSourceLabel(formCode = ''): string {
+  const intent = readFilingIntent();
+  if (intent?.kind !== 'review' || !intent.caseId) return '';
+  const item = (formCode ? caseForForm(intent.caseId, formCode) : undefined) ?? reviewSourceCase();
+  const code = item ? caseNumberLabel(item) : intent.caseId;
+  const goods = item?.goods ? ` · ${item.goods}` : '';
+  const kind = item?.kind ? ` · ${item.kind}` : '';
+  const status = item?.status ? ` · ${item.status}` : '';
+  return `อ้างอิง Case ID ${code}${goods}${kind}${status}`;
+}
+
 export function cvdChosen(): boolean {
+  return dutyFromEntry() === 'subsidy';
+}
+
+/** มาตรการที่เลือกไว้ตอนเข้าแบบ ตอบโต้การทุ่มตลาดหรือการอุดหนุน */
+export function dutyFromEntry(): 'dumping' | 'subsidy' | '' {
   const router = inject(Router);
-  return router.parseUrl(router.url).queryParams['measure'] === 'cvd';
+  const query = router.parseUrl(router.url).queryParams['measure'];
+  if (query === 'cvd') return 'subsidy';
+  if (query === 'ad') return 'dumping';
+  const intent = readFilingIntent()?.measure;
+  if (intent === 'มาตรการ CVD') return 'subsidy';
+  if (intent === 'มาตรการ AD') return 'dumping';
+  return '';
 }
 
 export function filingMeasureTitle(fallback = 'มาตรการ AD'): string {

@@ -11,8 +11,8 @@ import { RequestForm, FilingKind, formOf, formsForKind, measureNoteFor, measures
 import { applicantFilingLabel, applicantOptionTags, filingRefId, readCaseStatus, readFilingFiler, startFilingCase, writeFilingFiler } from './case-status';
 import { readFilingIntent, saveFilingIntent } from './filing-intent';
 import { joinedCaseIds } from './interest-invite';
-import { allowedCaseIds, isActingAgent } from './proxy-grant';
-import { archiveCases, caseBrief, caseKey, caseNumberLabel, draftCases, findListedCase, latestDate, ListedCase } from './request-cases';
+import { allowedCaseIds } from './proxy-grant';
+import { archiveCases, caseBrief, caseKey, caseNumberLabel, findListedCase, latestDate, ListedCase, showcaseCases } from './request-cases';
 import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 
 type RequestTag = { label: string; tone: StatusTone };
@@ -95,18 +95,24 @@ export class RequestsPage implements OnDestroy {
     return [`รายการยื่นคำขอ (${this.filedRows.length})`, `ฉบับร่าง (${this.draftRows.length})`];
   }
 
+  /**
+   * ซ่อนเคสตัวอย่างอื่นไว้ก่อน — แสดงคำขอที่เริ่มยื่นในรอบนี้ กับเคสจริง 2 ชุดที่แยกกัน
+   * AD1046 (ยื่นมาตรการ AD ใหม่) และ AD1022 (ทบทวนมาตรา 56 / 57)
+   */
   protected get filedRows(): RequestRow[] {
-    const rows = this.visibleCases(archiveCases).map((item) => this.asRow(item));
     const live = this.liveFilingRow();
-    if (!live || live.draft) return rows;
-    return [live, ...rows];
+    return [...(live && !live.draft ? [live] : []), ...this.showcaseRows()];
+  }
+
+  /** เคสตัวอย่างแสดงสถานะขั้นสุดท้ายเสมอ ไม่ถูกทับด้วยคำขอที่กำลังยื่นในรอบนี้ */
+  private showcaseRows(): RequestRow[] {
+    if (!applicantRoles.has(this.accounts.role)) return [];
+    return showcaseCases.map((item) => this.asRow(item));
   }
 
   protected get draftRows(): RequestRow[] {
     const live = this.liveFilingRow();
-    const ownDraft = live?.draft ? [live] : [];
-    if (isActingAgent(this.accounts.username) || this.accounts.role === 'interest' || this.ownFilings().length) return ownDraft;
-    return [...ownDraft, ...draftCases.map((item) => this.asRow(item))];
+    return live?.draft ? [live] : [];
   }
 
   private liveFilingRow(): RequestRow | null {
@@ -124,14 +130,17 @@ export class RequestsPage implements OnDestroy {
     const waiting = sessionStorage.getItem('dft-por1-await-official') === '1';
     const shown = applicantFilingLabel(status);
     const tags = applicantOptionTags(status);
+    const intent = readFilingIntent();
+    const source = intent?.caseId ? findListedCase(intent.caseId) : undefined;
+    const form = intent?.codes.map((code) => formOf(code)).find((item) => item);
     const item: ListedCase = {
       id: 'live-por1',
-      code: '—',
+      code: source ? caseNumberLabel(source) : '—',
       ref: filingRefId,
-      goods: 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
-      countries: ['เวียดนาม', 'อียิปต์'],
-      kind: 'แบบ ปร.1',
-      measure: 'AD (ตอบโต้การทุ่มตลาด)',
+      goods: source?.goods || 'เหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์',
+      countries: source?.countries || ['เวียดนาม', 'อียิปต์'],
+      kind: form ? `แบบ ${form.code}` : 'แบบ ปร.1',
+      measure: source?.measure || (intent?.measure === 'มาตรการ CVD' ? 'CVD (ตอบโต้การอุดหนุน)' : intent?.measure === 'มาตรการ AC' ? 'AC (การหลบเลี่ยงมาตรการ)' : intent?.measure === 'มาตรการ SG' ? 'SG (มาตรการปกป้อง)' : 'AD (ตอบโต้การทุ่มตลาด)'),
       status: shown.label,
       tone: shown.tone,
       created,
@@ -141,7 +150,7 @@ export class RequestsPage implements OnDestroy {
       steps: [{ name: shown.label, state: 'current', date: created }],
       applicant: this.accounts.displayName || secondApplicant.name,
       filer: filer || mine || secondApplicant.username,
-      documents: ['แบบ ปร.1 คำขอเหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์'],
+      documents: [form ? `${form.code} อ้างอิง ${source ? caseNumberLabel(source) : intent?.caseId || '—'}` : 'แบบ ปร.1 คำขอเหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์'],
     };
     return { ...this.asRow(item), filing: true, ready: status !== 'cancelled', tags };
   }
@@ -194,6 +203,12 @@ export class RequestsPage implements OnDestroy {
     event?.stopPropagation();
     if (!row.ready) return;
     if (row.id === 'live-por1') {
+      const intent = readFilingIntent();
+      const form = intent?.codes.map((code) => formOf(code)).find((item) => item?.route);
+      if (form?.route) {
+        void this.router.navigate([form.route], { queryParams: this.filingQuery(intent) });
+        return;
+      }
       void this.router.navigate(['/requests', 'por-1']);
       return;
     }
@@ -251,12 +266,19 @@ export class RequestsPage implements OnDestroy {
       this.closeChooser();
       return;
     }
-    if (form?.code === 'ปร. 1') startFilingCase(this.accounts.username);
+    if (form?.code === 'ปร. 1' || this.filingKind === 'review') startFilingCase(this.accounts.username);
     this.choosing = false;
     document.body.classList.remove('chooser-open');
-    void this.router.navigate([route], {
-      queryParams: this.measure === 'มาตรการ CVD' ? { measure: 'cvd' } : this.measure === 'มาตรการ AD' ? { measure: 'ad' } : {},
-    });
+    void this.router.navigate([route], { queryParams: this.filingQuery() });
+  }
+
+  private filingQuery(intent = readFilingIntent()): Record<string, string> {
+    const params: Record<string, string> = {};
+    const measure = intent?.measure || this.measure;
+    if (measure === 'มาตรการ CVD') params['measure'] = 'cvd';
+    else if (measure === 'มาตรการ AD') params['measure'] = 'ad';
+    if (intent?.kind === 'review' && intent.caseId) params['case'] = intent.caseId;
+    return params;
   }
 
   protected closeChooser(): void {
@@ -305,7 +327,8 @@ export class RequestsPage implements OnDestroy {
   protected get reviewCaseOptions(): ListedCase[] {
     const seen = new Set<string>();
     const rows: ListedCase[] = [];
-    for (const item of this.visibleCases(archiveCases)) {
+    // รายการคำขอซ่อนเคสตัวอย่างไว้ แต่ตอนทบทวนต้องเลือกเคสที่ประกาศผลแล้วได้
+    for (const item of archiveCases) {
       const code = caseNumberLabel(item);
       if (code === '—' || seen.has(code)) continue;
       if (!this.isAnnouncedCase(item)) continue;

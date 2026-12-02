@@ -9,8 +9,9 @@ import { SideNav } from '../../menu-bar/side-nav';
 import { StatusTag } from '../../status-tag/status-tag';
 import { StepsMenuSection } from '../../steps-menu/steps-menu';
 import { TopHeader } from '../../top-header/top-header';
-import { filingMeasureTitle, cvdChosen } from './filing-intent';
-import { findListedCase } from './request-cases';
+import { dutyFromEntry, filingMeasureTitle } from './filing-intent';
+import { downloadFormTemplate } from './form-template';
+import { caseForForm } from './request-cases';
 import { scrollFormToTop } from './form-scroll';
 @Component({
   selector: 'app-por3-page',
@@ -24,7 +25,8 @@ export class Por3Page {
   protected returnCase = '';
   protected caseRef = '';
   protected caseNo = '';
-  protected measure: 'dumping' | 'subsidy' = cvdChosen() ? 'subsidy' : 'dumping';
+  protected readonly measureLocked = dutyFromEntry() !== '';
+  protected measure: 'dumping' | 'subsidy' = dutyFromEntry() || 'dumping';
   protected filing: 'self' | 'all' | 'part' = 'self';
   protected step = '1.1 ประเภทของการยื่นคำขอ';
   protected reviewOpen = false;
@@ -79,13 +81,13 @@ export class Por3Page {
     const code = route.snapshot.queryParamMap.get('case') ?? '';
     this.returnCase = /^[A-Za-z0-9]+$/u.test(code) ? code : '';
     this.viewing = route.snapshot.queryParamMap.get('view') === '1' && !!this.returnCase;
-    if (!this.viewing) return;
-    const item = findListedCase(this.returnCase);
+    const item = this.returnCase ? caseForForm(this.returnCase, 'ปร.3') : undefined;
     if (!item) return;
     this.caseRef = item.ref;
     this.caseNo = item.code;
-    this.measure = 'dumping';
-    this.fillSunset(item.id);
+    this.measure = item.measure.includes('อุดหนุน') ? 'subsidy' : 'dumping';
+    this.goods = item.goods;
+    if (item.id === 'ad1019-57' || item.id === 'ad102257') this.fillSunset(item.id);
   }
 
   private fillSunset(id: string): void {
@@ -119,6 +121,16 @@ export class Por3Page {
       fax: '02-333-3002',
       email: 'jirapon.yingsittisawad@bluescope.com',
     }];
+  }
+
+  protected get measureTag(): string {
+    return this.measure === 'subsidy' ? 'มาตรการ CVD' : 'มาตรการ AD';
+  }
+
+  protected downloadBlankForm(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    downloadFormTemplate('ปร. 3');
   }
 
   protected openFilledUpload(): void {
