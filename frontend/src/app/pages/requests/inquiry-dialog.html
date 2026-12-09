@@ -1,0 +1,228 @@
+<div class="inq" (click)="closed.emit()">
+  <section role="dialog" aria-modal="true" aria-labelledby="inq-title" (click)="$event.stopPropagation()">
+    <header class="inq__head">
+      <div>
+        <h2 id="inq-title">{{ title }}</h2>
+        <p>{{ readOnly ? 'ส่งแล้ว · ดูรายละเอียด · ' : '' }}ข้อ {{ def.clause }} ตามคู่มือ e-TR · {{ def.kind === 'other' || def.kind === 'verify' ? 'เคส ' + caseId : phaseText + ' · เคส ' + caseId }}</p>
+      </div>
+      <button type="button" aria-label="ปิด" (click)="closed.emit()">✕</button>
+    </header>
+
+    <div class="inq__body" [class.inq__body--locked]="readOnly">
+      <div class="inq__grid">
+        <app-input-field class="block" label="Case ID" state="readonly" [value]="caseId" />
+        <app-input-field class="block" label="ชื่อบริษัท" state="readonly" [value]="company" />
+        <app-input-field class="block" label="ชื่อสินค้า" state="readonly" [value]="goods" />
+        <app-input-field class="block" label="ประเทศ" state="readonly" [value]="countries" />
+        @if (def.kind === 'intent') {
+          <app-thai-date-field [required]="false" label="วันที่สิ้นสุดแจ้งความจำนงเข้าร่วมแสดงความคิดเห็น" state="readonly" [value]="values['endsOn']" />
+        }
+        @if (def.kind === 'other') {
+          <app-input-field class="block" label="Ref No./Case ID" state="readonly" [value]="caseId" />
+          <app-input-field class="block" label="ประเภทผู้มีส่วนได้เสีย" state="readonly" [value]="partyKind" />
+          <app-thai-date-field [required]="false" label="วันที่ขอเอกสาร" state="readonly" [value]="values['askedOn']" />
+          <app-thai-date-field [required]="false" label="วันครบกำหนดส่งเอกสาร" state="readonly" [value]="values['endsOn']" />
+          <app-input-field class="block wide" kind="textarea" label="รายละเอียด" state="readonly" [value]="values['detail']" />
+          <div class="wide">
+            <p class="inq__label">เอกสาร/หนังสือที่เจ้าหน้าที่แนบ</p>
+            <p class="inq__file">{{ values['askFile'] }}</p>
+          </div>
+        }
+        @if (def.kind === 'attend') {
+          <app-thai-date-field [required]="false" label="วันที่นัดรับฟังความคิดเห็น" state="readonly" [value]="values['meetOn']" />
+          <app-input-field class="block" label="เวลา" state="readonly" [value]="values['meetAt']" />
+          <app-input-field class="block wide" label="สถานที่" state="readonly" [value]="values['place']" />
+          <app-input-field class="block" label="ประเภทที่แจ้งไว้" state="readonly" [value]="values['speak'] || '—'" />
+          <app-input-field class="block" label="ผู้เข้าร่วมประชุม" state="readonly" [value]="values['people'] || '—'" />
+        }
+        @if (def.kind === 'verify') {
+          <app-thai-date-field [required]="false" label="วันที่เข้าตรวจสอบข้อมูล ณ ที่ทำการ" state="readonly" [value]="values['visitFrom']" />
+          <app-thai-date-field [required]="false" label="ถึงวันที่" state="readonly" [value]="values['visitTo']" />
+          <app-thai-date-field [required]="false" label="วันที่สิ้นสุดการตอบรับการตรวจสอบข้อมูล ณ ที่ทำการ" state="readonly" [value]="values['replyEnds']" />
+        }
+      </div>
+
+      @if (showStatus) {
+        <fieldset class="inq__choices">
+          <legend>{{ statusLabel }}<span aria-hidden="true">*</span></legend>
+          @for (choice of statusChoices; track choice.id) {
+            <button type="button" role="radio" [attr.aria-checked]="status === choice.id" (click)="pick(statusKey, choice.id)">
+              <img [src]="status === choice.id ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />
+              {{ choice.label }}
+            </button>
+          }
+        </fieldset>
+      }
+
+      @if (showTypes) {
+        <fieldset class="inq__choices inq__choices--stack">
+          <legend>ประเภทการแจ้งความจำนง<span aria-hidden="true">*</span></legend>
+          @for (type of types; track type.id) {
+            <button type="button" role="radio" [attr.aria-checked]="values['type'] === type.id" (click)="pick('type', type.id)">
+              <img [src]="values['type'] === type.id ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />
+              {{ type.label }}
+            </button>
+          }
+          <p class="inq__hint">{{ note }}</p>
+        </fieldset>
+        @if (joins) {
+          <fieldset class="inq__people">
+            <legend>รายชื่อผู้เข้าร่วมประชุม<span aria-hidden="true">*</span></legend>
+            @for (person of people; track $index) {
+              <div class="inq__person">
+                <app-input-field class="block" [label]="'ชื่อ-สกุล ผู้เข้าร่วมคนที่ ' + ($index + 1)" [editable]="true" placeholder="ระบุ" [value]="person" (valueChange)="setPerson($index, $event)" />
+                <app-button type="outline" size="sm" label="ลบ" (click)="removePerson($index)" />
+              </div>
+            }
+            <app-button type="outline" size="sm" label="เพิ่มผู้เข้าร่วม" (click)="addPerson()" />
+          </fieldset>
+        }
+      }
+
+      @if (sends && def.kind !== 'verify' && def.kind !== 'other') {
+        <h3 class="inq__section">ส่งความเห็นเป็นลายลักษณ์อักษร</h3>
+        <div class="inq__grid">
+          <app-thai-date-field [label]="dateLabel" [required]="true" [value]="values['sentOn']" (valueChange)="setValue('sentOn', $event)" />
+          <app-thai-date-field [required]="false" label="วันสิ้นสุดการส่งเอกสาร" state="readonly" [value]="values['endsOn']" />
+        </div>
+      }
+
+      @if (sends && hasOpinionFiles) {
+        <div class="inq__files">
+          <app-file-field class="wide" label="แนบความเห็นฉบับปกปิด (หากมี)" [accept]="accept" [note]="acceptNote" (valueChange)="addFile('secret', $event)" />
+          <table>
+            <thead><tr><th>ลำดับ</th><th>ชื่อเอกสาร</th><th>ชื่อเอกสารใหม่</th><th></th></tr></thead>
+            <tbody>
+              @for (row of secretFiles; track $index) {
+                <tr>
+                  <td>{{ $index + 1 }}</td>
+                  <td>{{ row.name }}</td>
+                  <td><input type="text" [value]="row.renamed" aria-label="ชื่อเอกสารใหม่" (input)="renameFile('secret', $index, $any($event.target).value)" /></td>
+                  <td><button type="button" (click)="removeFile('secret', $index)">ลบ</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4">ยังไม่ได้แนบไฟล์</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="inq__files">
+          <app-file-field class="wide" label="แนบความเห็นฉบับเปิดเผย (ต้องมี)" [required]="true" [accept]="accept" [note]="acceptNote" (valueChange)="addFile('public', $event)" />
+          <table>
+            <thead><tr><th>ลำดับ</th><th>ชื่อเอกสาร</th><th>ชื่อเอกสารใหม่</th><th></th></tr></thead>
+            <tbody>
+              @for (row of publicFiles; track $index) {
+                <tr>
+                  <td>{{ $index + 1 }}</td>
+                  <td>{{ row.name }}</td>
+                  <td><input type="text" [value]="row.renamed" aria-label="ชื่อเอกสารใหม่" (input)="renameFile('public', $index, $any($event.target).value)" /></td>
+                  <td><button type="button" (click)="removeFile('public', $index)">ลบ</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4">ยังไม่ได้แนบไฟล์</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (sends && (def.kind === 'verify' || def.kind === 'other')) {
+        <div class="inq__files">
+          <app-file-field class="wide" [label]="def.kind === 'verify' ? 'แนบไฟล์หนังสือตอบรับและส่งเอกสารเพิ่มเติม' : 'แนบเอกสารอื่น ๆ'" [required]="def.kind === 'other'" [accept]="accept" [note]="acceptNote" (valueChange)="addFile('public', $event)" />
+          <table>
+            <thead><tr><th>ลำดับ</th><th>ชื่อเอกสาร</th><th>ชื่อเอกสารใหม่</th><th></th></tr></thead>
+            <tbody>
+              @for (row of publicFiles; track $index) {
+                <tr>
+                  <td>{{ $index + 1 }}</td>
+                  <td>{{ row.name }}</td>
+                  <td><input type="text" [value]="row.renamed" aria-label="ชื่อเอกสารใหม่" (input)="renameFile('public', $index, $any($event.target).value)" /></td>
+                  <td><button type="button" (click)="removeFile('public', $index)">ลบ</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4">ยังไม่ได้แนบไฟล์</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (needsCover) {
+        <h3 class="inq__section">ข้อมูลหนังสือนำส่งของบริษัท</h3>
+        <div class="inq__grid">
+          <app-thai-date-field label="วันที่หนังสือ" [required]="true" [value]="cover.date" (valueChange)="setCover('date', $event)" />
+          <app-input-field class="block" label="เลขที่หนังสือ" [required]="true" [editable]="true" placeholder="ระบุ" helper="กรณีไม่มีให้ใส่เครื่องหมายขีดกลาง (-)" [value]="cover.no" (valueChange)="setCover('no', $event)" />
+          <app-input-field class="block wide" label="เรียน" [required]="true" state="readonly" [value]="cover.to" />
+          <app-input-field class="block wide" label="เรื่อง" [required]="true" [editable]="true" placeholder="ระบุ" [value]="cover.subject" (valueChange)="setCover('subject', $event)" />
+          <app-input-field class="block wide" label="อ้างถึง" [required]="true" [editable]="true" placeholder="ระบุ" helper="กรณีไม่มีให้ใส่เครื่องหมายขีดกลาง (-)" [value]="cover.ref" (valueChange)="setCover('ref', $event)" />
+          <app-input-field class="block wide" label="สิ่งที่แนบมาด้วย" [required]="true" [editable]="true" placeholder="ระบุ" helper="กรณีไม่มีให้ใส่เครื่องหมายขีดกลาง (-)" [value]="cover.enclosed" (valueChange)="setCover('enclosed', $event)" />
+          <app-input-field class="block wide" kind="textarea" label="รายละเอียด" [required]="true" [editable]="true" placeholder="ระบุ" [counter]="cover.detail.length + ' / 200'" [value]="cover.detail" (valueChange)="setCover('detail', $event)" />
+          <app-input-field class="block wide" label="รายชื่อบริษัทที่มอบอำนาจให้" [editable]="true" placeholder="ระบุ" [value]="cover.company" (valueChange)="setCover('company', $event)" />
+          <app-input-field class="block wide" label="มีความประสงค์ขอให้กรมการค้าต่างประเทศพิจารณา" [required]="true" [editable]="true" placeholder="ระบุ" [value]="cover.purpose" (valueChange)="setCover('purpose', $event)" />
+          <app-file-field label="แนบไฟล์ตราประทับบริษัท" [required]="true" accept=".png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg" [value]="cover.seal" (valueChange)="setCover('seal', $event)" />
+          <app-file-field label="แนบไฟล์หนังสือนำส่งฉบับจริง" accept=".png,.jpg,.jpeg,.pdf,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [value]="cover.letter" (valueChange)="setCover('letter', $event)" />
+          <div class="inq__note wide">
+            <p>หมายเหตุ : สามารถ Preview ตัวอย่างใบนำส่งเมื่อกรอกข้อมูลครบถ้วน</p>
+            <app-button type="primary" size="sm" label="ตัวอย่างใบนำส่ง" [state]="coverReady ? 'default' : 'disabled'" (click)="openCover()" />
+          </div>
+        </div>
+      }
+
+      @if (error) {
+        <p class="inq__error" role="alert">{{ error }}</p>
+      }
+    </div>
+
+    <footer class="inq__foot">
+      @if (readOnly) {
+        <app-button type="primary" label="ปิด" (click)="closed.emit()" />
+      } @else {
+        <app-button type="outline" label="บันทึกร่าง" (click)="saveDraft()" />
+        <app-button type="primary" [label]="submitLabel" (click)="submit()" />
+      }
+    </footer>
+  </section>
+</div>
+
+@if (confirmOpen) {
+  <div class="inq inq--top">
+    <app-modal kind="confirm" heading="ยืนยันการส่งข้อมูล" detail="หากยืนยันจะไม่สามารถแก้ไขข้อมูลได้" (choose)="confirm($event)" />
+  </div>
+}
+@if (sentOpen) {
+  <div class="inq inq--top">
+    <app-modal kind="success" heading="ส่งข้อมูลสำเร็จ" detail="ระบบส่งข้อมูลถึงเจ้าหน้าที่แล้ว รายการนี้เปลี่ยนเป็นสีเขียว" (choose)="finish()" />
+  </div>
+}
+@if (draftOpen) {
+  <div class="inq inq--top">
+    <app-modal kind="success" heading="บันทึกร่างแล้ว" detail="ข้อมูลที่กรอกถูกบันทึกเป็นร่าง ยังไม่ส่งถึงเจ้าหน้าที่" (choose)="finish()" />
+  </div>
+}
+@if (coverOpen) {
+  <div class="inq inq--top" (click)="coverOpen = false">
+    <section role="dialog" aria-modal="true" aria-labelledby="inq-cover" class="inq__cover" (click)="$event.stopPropagation()">
+      <header class="inq__head">
+        <div>
+          <h2 id="inq-cover">หนังสือนำส่ง</h2>
+          <p>ตัวอย่างใบนำส่งก่อนส่งข้อมูล</p>
+        </div>
+        <button type="button" aria-label="ปิด" (click)="coverOpen = false">✕</button>
+      </header>
+      <dl class="inq__slip">
+        <div><dt>วันที่หนังสือ</dt><dd>{{ cover.date }}</dd></div>
+        <div><dt>เลขที่หนังสือ</dt><dd>{{ cover.no }}</dd></div>
+        <div><dt>เรียน</dt><dd>{{ cover.to }}</dd></div>
+        <div><dt>เรื่อง</dt><dd>{{ cover.subject }}</dd></div>
+        <div><dt>อ้างถึง</dt><dd>{{ cover.ref }}</dd></div>
+        <div><dt>สิ่งที่แนบมาด้วย</dt><dd>{{ cover.enclosed }}</dd></div>
+        <div><dt>รายละเอียด</dt><dd>{{ cover.detail }}</dd></div>
+        <div><dt>รายชื่อบริษัทที่มอบอำนาจให้</dt><dd>{{ cover.company || '—' }}</dd></div>
+        <div><dt>มีความประสงค์ขอให้กรมการค้าต่างประเทศพิจารณา</dt><dd>{{ cover.purpose }}</dd></div>
+      </dl>
+      <footer class="inq__foot">
+        <app-button type="primary" label="ปิด" (click)="coverOpen = false" />
+      </footer>
+    </section>
+  </div>
+}

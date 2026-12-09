@@ -921,3 +921,13 @@ h2 {
   background: var(--color-info-bg);
   color: var(--color-primary);
 }
+
+.foreign-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-info-bg);
+  color: var(--color-primary);
+  font-size: var(--type-body-size);
+}

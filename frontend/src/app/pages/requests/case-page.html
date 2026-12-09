@@ -206,6 +206,9 @@
             </dl>
           </div>
         </section>
+        @if (inquiryItem; as inquiry) {
+          <app-inquiry-panel [item]="inquiry" />
+        }
         @if (flowActions.length === 1 && flowActions[0].id === 'withdraw') {
           <section class="guide" aria-label="การถอนคำขอ">
             <article>
@@ -914,7 +917,7 @@
         </div>
         <div class="ask-slots">
           <div class="ask-slots__head">
-            <span>วันและเวลาที่สะดวกให้ติดต่อ<span class="req">*</span></span>
+            <span>วันและเวลาที่สะดวกให้ติดต่อ (เฉพาะช่วง 08.30–16.00 น.)<span class="req">*</span></span>
             <button type="button" class="ask-slots__add" aria-label="เพิ่มช่วงเวลา" [disabled]="!canAddConsultSlot" (click)="addConsultSlot()">
               <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
             </button>

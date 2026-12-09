@@ -2,6 +2,9 @@ import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DftButton } from '../../button/button';
 import { InputField } from '../../input-field/input-field';
+import { FileField } from '../../fields/file-field';
+import { ThaiDateField } from '../../fields/thai-date-field';
+import { DftModal } from '../../modal/modal';
 import { SideNav } from '../../menu-bar/side-nav';
 import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 import { Tabs } from '../../tabs/tabs';
@@ -11,8 +14,17 @@ import { InterestFiling, InterestKind, interestKindLabel, joinedCaseIds, joinedF
 import { addGrant, allowedCaseIds, invitePath, isActingAgent, listGrants, powerLabel, proxyPowerChoices, ProxyGrant, ProxyPower, setGrantUse } from './proxy-grant';
 import { qnForUser, qnState } from './qn-exchange';
 import { archiveCases, caseKey, caseNumberLabel, ListedCase } from './request-cases';
+import { InquiryDialog } from './inquiry-dialog';
+import { inquiryPhase, readInquiries } from './inquiry-actions';
+import { InquiryPanel } from './inquiry-panel';
+import { InterestRegisterDialog } from './interest-register-dialog';
+import { blankLetter, disclosedDocs, feeLaw, InfoLetter, InfoRequest, infoStateLabel, readInfoRequests, writeInfoRequests } from './info-requests';
+import { thaiToday } from './inquiry-actions';
 
 type Desk = 'proxy' | 'interest' | 'cases' | 'exchange' | 'info';
+
+/** เคสตัวอย่างที่เปิดลงทะเบียนผู้มีส่วนได้เสียในหน้าผู้ยื่น: เปิดไต่สวน 1 เคส และรับฟังความคิดเห็น 1 เคส */
+const registerDemoIds = ['ac1002', 'ad1020'];
 type Band = 'wait' | 'done' | 'late';
 
 type Card = {
@@ -33,11 +45,13 @@ type Card = {
   invite?: string;
   grantId?: string;
   grantStatus?: ProxyGrant['status'];
+  infoId?: string;
+  infoState?: InfoRequest['state'];
 };
 
 @Component({
   selector: 'app-applicant-desk-page',
-  imports: [TopHeader, SideNav, DftButton, StatusTag, Tabs, InputField, RouterLink],
+  imports: [TopHeader, SideNav, DftButton, StatusTag, Tabs, InputField, RouterLink, InquiryDialog, InquiryPanel, InterestRegisterDialog, FileField, ThaiDateField, DftModal],
   templateUrl: './applicant-desk-page.html',
   styleUrl: './requests-page.css',
 })
@@ -55,14 +69,26 @@ export class ApplicantDeskPage implements OnDestroy {
   protected inviteLink = '';
   protected copied = '';
   protected proxyError = '';
-  protected topic = '';
-  protected detail = '';
+  protected infoRequests: InfoRequest[] = [];
+  protected infoMeasure = '';
+  protected infoCaseId = '';
+  protected infoItems: string[] = [''];
+  protected infoLetter: InfoLetter = blankLetter('ขอข้อมูลข่าวสาร', '');
+  protected infoError = '';
+  protected infoConfirm = false;
+  protected infoSent = false;
+  protected payId = '';
+  protected payProof = '';
+  protected payDate = thaiToday();
+  protected payAmount = '';
+  protected payError = '';
+  protected ackId = '';
+  protected readonly feeLaw = feeLaw;
   protected filings: InterestFiling[] = readInterestFilings();
   protected filingGroup: InterestKind = 'importer';
   protected fixNote = '';
   protected fixDue = '';
   protected readonly kindLabel = interestKindLabel;
-  private readonly addedInfo: Card[] = [];
 
   constructor(
     private readonly router: Router,
@@ -71,13 +97,71 @@ export class ApplicantDeskPage implements OnDestroy {
   ) {
     this.desk = (route.snapshot.data['desk'] as Desk) || 'cases';
     this.compose = route.snapshot.queryParamMap.get('compose') === '1';
-    if (this.desk === 'interest' && this.accounts.role !== 'interest' && !this.staffNotice) {
+    if (this.desk === 'info') this.infoRequests = readInfoRequests(this.scopedCases());
+    if (this.desk === 'interest' && !this.registers && !this.staffNotice) {
       void this.router.navigateByUrl('/requests');
     }
   }
 
   protected get interestUser(): boolean {
     return this.accounts.role === 'interest';
+  }
+
+  /** ผู้มีสิทธิ์เปิดหน้าลงทะเบียนผู้มีส่วนได้ส่วนเสีย: ผู้มีส่วนได้เสีย และผู้ยื่นคำขอ (นิติบุคคล/บุคคล/สมาคม) */
+  protected get registers(): boolean {
+    return this.accounts.role === 'interest' || this.applicantRegister;
+  }
+
+  /** ผู้ยื่นคำขอที่เปิดหน้าลงทะเบียนเป็นผู้มีส่วนได้เสียของเคสที่เปิดไต่สวน */
+  protected get applicantRegister(): boolean {
+    return this.desk === 'interest' && ['corporate', 'individual', 'association'].includes(this.accounts.role);
+  }
+
+  protected dialogItem: ListedCase | null = null;
+  protected dialogId = '';
+
+  protected startRow(card: Card, id: string, event: Event): void {
+    event.stopPropagation();
+    const item = this.matchCase(card);
+    if (!item) return;
+    this.dialogItem = item;
+    this.dialogId = id;
+    document.body.classList.add('chooser-open');
+  }
+
+  protected closeInquiry(): void {
+    this.dialogItem = null;
+    this.dialogId = '';
+    document.body.classList.remove('chooser-open');
+  }
+
+  protected otherState(card: Card): 'ready' | 'draft' | 'sent' | 'none' {
+    const item = this.matchCase(card);
+    if (!item || inquiryPhase(item) === null) return 'none';
+    const record = readInquiries(item)['other'];
+    return record?.state === 'sent' ? 'sent' : record ? 'draft' : 'ready';
+  }
+
+  protected registerItem: ListedCase | null = null;
+  protected registerLate = false;
+
+  /** เปิดฟอร์มลงทะเบียนในหน้านี้เลย ไม่พาออกไปหน้าสาธารณะ */
+  protected registerCase(card: Card, event: Event): void {
+    event.stopPropagation();
+    const item = this.matchCase(card);
+    if (!item) return;
+    this.registerItem = item;
+    this.registerLate = card.band === 'late';
+    window.scrollTo({ top: 0 });
+  }
+
+  protected closeRegister(): void {
+    this.registerItem = null;
+  }
+
+  protected registered(): void {
+    this.filings = readInterestFilings();
+    this.interestTab = 1;
   }
 
   /** แบบสอบถามที่เจ้าหน้าที่ส่งมาในระบบและยังรอผู้ใช้ตอบ */
@@ -91,15 +175,15 @@ export class ApplicantDeskPage implements OnDestroy {
 
   protected get menuOpen(): string {
     if (this.desk === 'info') return 'คำร้อง';
-    if (this.accounts.role === 'interest' || this.staffNotice) return 'กระบวนการไต่สวน';
+    if (this.accounts.role === 'interest' || this.staffNotice || this.applicantRegister) return 'กระบวนการไต่สวน';
     return 'คำขอ';
   }
 
   protected get menuActive(): string {
     if (this.desk === 'proxy') return 'มอบหมายผู้กระทำการแทน';
-    if (this.desk === 'interest' && this.accounts.role === 'interest') return 'ลงทะเบียนผู้มีส่วนได้ส่วนเสีย';
     if (this.desk === 'interest' && this.accounts.role === 'director') return 'อนุมัติผู้มีส่วนได้เสีย';
-    if (this.desk === 'interest') return 'แจ้งผู้มีส่วนได้เสีย';
+    if (this.desk === 'interest' && this.staffNotice) return 'แจ้งผู้มีส่วนได้เสีย';
+    if (this.desk === 'interest') return 'ลงทะเบียนผู้มีส่วนได้ส่วนเสีย';
     if (this.desk === 'cases') return 'Case ID';
     if (this.desk === 'exchange') return 'รับ–ส่งข้อมูลอื่น ๆ';
     return 'ขอข้อมูลข่าวสาร';
@@ -113,7 +197,9 @@ export class ApplicantDeskPage implements OnDestroy {
     if (this.desk === 'proxy') return 'มอบอำนาจให้ผู้อื่นดำเนินการแทนตลอดการยื่นคำขอและการไต่สวน';
     if (this.desk === 'interest' && this.accounts.role === 'interest') return 'ลงทะเบียนเองหลังได้รับแจ้งทางไปรษณีย์ อีเมล หรือหนังสือพิมพ์ แล้วเข้าคดีที่เปิดไต่สวน';
     if (this.desk === 'interest' && this.accounts.role === 'director') return 'ตรวจการลงทะเบียนของผู้มีส่วนได้เสียหลังเปิดไต่สวน';
-    if (this.desk === 'interest') return 'หลังเปิดไต่สวน แจ้งผู้มีส่วนได้เสียทางไปรษณีย์ อีเมล และหนังสือพิมพ์ด้วยลิงก์เชิญ';
+    if (this.applicantRegister) return 'ลงทะเบียนเป็นผู้มีส่วนได้เสียของเคสที่เปิดไต่สวนแล้ว เลือกเคสที่อยู่ในระยะลงทะเบียน';
+    if (this.desk === 'interest' && this.staffNotice) return 'หลังเปิดไต่สวน แจ้งผู้มีส่วนได้เสียทางไปรษณีย์ อีเมล และหนังสือพิมพ์ด้วยลิงก์เชิญ';
+    if (this.desk === 'interest') return 'ลงทะเบียนเองหลังได้รับแจ้งทางไปรษณีย์ อีเมล หรือหนังสือพิมพ์ แล้วเข้าคดีที่เปิดไต่สวน';
     if (this.desk === 'cases') return 'เข้าคดีเพื่อรับฟังความคิดเห็น ตอบแบบสอบถาม ยืนยันการตรวจสอบ และดูผล';
     if (this.desk === 'exchange') return 'รับและส่งข้อมูลอื่นที่ไม่อยู่ในแบบคำขอหรือแบบสอบถาม';
     return 'ขอข้อมูลข่าวสาร ชำระค่าธรรมเนียม และรับทราบเอกสารฉบับเปิดเผย';
@@ -139,6 +225,14 @@ export class ApplicantDeskPage implements OnDestroy {
   }
 
   protected get interestLabels(): string[] {
+    if (this.applicantRegister) {
+      const rows = this.applicantRegisterRows;
+      return [
+        `เปิดให้ลงทะเบียน (${rows.filter((row) => row.band === 'wait').length})`,
+        `ลงทะเบียนแล้ว (${rows.filter((row) => row.band === 'done').length})`,
+        `เกินระยะเวลาการลงทะเบียน (${rows.filter((row) => row.band === 'late').length})`,
+      ];
+    }
     const rows = this.interestRows;
     return [
       `รอลงทะเบียน (${rows.filter((row) => row.band === 'wait').length})`,
@@ -170,10 +264,11 @@ export class ApplicantDeskPage implements OnDestroy {
   protected get cards(): Card[] {
     if (this.desk === 'proxy') return this.proxyRows;
     if (this.desk === 'interest' && this.accounts.role === 'interest') return this.interestRows;
+    if (this.applicantRegister) return this.applicantRegisterRows.filter((row) => row.band === (['wait', 'done', 'late'] as Band[])[this.interestTab]);
     if (this.desk === 'interest') return this.interestRows.filter((row) => row.band === (['wait', 'done', 'late'] as Band[])[this.interestTab]);
     if (this.desk === 'cases') return this.caseRows;
     if (this.desk === 'exchange') return this.exchangeRows;
-    return [...this.infoRows, ...this.addedInfo];
+    return this.infoRows;
   }
 
   protected setInterestTab(index: number): void {
@@ -192,6 +287,10 @@ export class ApplicantDeskPage implements OnDestroy {
     const item = this.matchCase(card);
     if (!item) return;
     void this.router.navigate(['/requests', caseKey(item)]);
+  }
+
+  protected itemOf(card: Card): ListedCase | undefined {
+    return this.matchCase(card);
   }
 
   private matchCase(card: Card): ListedCase | undefined {
@@ -266,17 +365,160 @@ export class ApplicantDeskPage implements OnDestroy {
     document.body.classList.remove('chooser-open');
   }
 
-  protected saveInfo(): void {
-    const topic = this.topic.trim();
-    if (!topic) return;
-    this.addedInfo.unshift({
-      ...this.blankCard(`info-${this.addedInfo.length}`, topic, this.detail.trim() || 'คำร้องขอข้อมูลข่าวสาร'),
-      status: 'ส่งคำร้องแล้ว',
-      tone: 'info',
-    });
-    this.topic = '';
-    this.detail = '';
+  protected get measureChoices(): string[] {
+    return [...new Set(this.scopedCases().map((item) => item.measure))];
+  }
+
+  protected get infoCaseChoices(): ListedCase[] {
+    return this.scopedCases().filter((item) => !this.infoMeasure || item.measure === this.infoMeasure);
+  }
+
+  protected openCompose(): void {
+    this.infoMeasure = '';
+    this.infoCaseId = '';
+    this.infoItems = [''];
+    this.infoError = '';
+    this.infoLetter = blankLetter('ขอข้อมูลข่าวสาร', '');
+    this.compose = true;
+    document.body.classList.add('chooser-open');
+  }
+
+  protected closeCompose(): void {
     this.compose = false;
+    this.infoConfirm = false;
+    document.body.classList.remove('chooser-open');
+  }
+
+  protected pickMeasure(measure: string): void {
+    this.infoMeasure = measure;
+    if (!this.infoCaseChoices.some((item) => item.id === this.infoCaseId)) this.infoCaseId = '';
+    this.infoError = '';
+  }
+
+  protected pickInfoCase(id: string): void {
+    this.infoCaseId = id;
+    const item = this.scopedCases().find((row) => row.id === id);
+    if (item) {
+      this.infoLetter = { ...this.infoLetter, ref: `Case ID ${caseNumberLabel(item)}` };
+      if (!this.infoItems.some((row) => row.trim())) this.infoItems = disclosedDocs(item).slice(0, 1);
+    }
+    this.infoError = '';
+  }
+
+  protected setInfoItem(index: number, value: string): void {
+    this.infoItems = this.infoItems.map((row, at) => (at === index ? value : row));
+  }
+
+  protected addInfoItem(): void {
+    this.infoItems = [...this.infoItems, ''];
+  }
+
+  protected removeInfoItem(index: number): void {
+    this.infoItems = this.infoItems.length > 1 ? this.infoItems.filter((_, at) => at !== index) : [''];
+  }
+
+  protected setLetter(field: keyof InfoLetter, value: string): void {
+    this.infoLetter = { ...this.infoLetter, [field]: field === 'detail' ? value.slice(0, 200) : value };
+    this.infoError = '';
+  }
+
+  protected get letterReady(): boolean {
+    const c = this.infoLetter;
+    return [c.date, c.no, c.subject, c.ref, c.enclosed, c.detail, c.purpose, c.seal].every((row) => !!row.trim());
+  }
+
+  protected submitInfo(): void {
+    if (!this.infoMeasure) this.infoError = 'เลือกมาตรการ';
+    else if (!this.infoCaseId) this.infoError = 'เลือก Case ID';
+    else if (!this.infoItems.some((row) => row.trim())) this.infoError = 'เพิ่มเอกสารที่ต้องการขออย่างน้อย 1 รายการ';
+    else if (!this.letterReady) this.infoError = 'กรอกข้อมูลหนังสือนำส่งของบริษัทให้ครบถ้วน';
+    else {
+      this.infoError = '';
+      this.infoConfirm = true;
+    }
+  }
+
+  protected confirmInfo(choice: string): void {
+    this.infoConfirm = false;
+    if (choice !== 'ยืนยัน') return;
+    const row: InfoRequest = {
+      id: `info-${Date.now()}`,
+      caseId: this.infoCaseId,
+      measure: this.infoMeasure,
+      items: this.infoItems.map((item) => item.trim()).filter(Boolean),
+      sentOn: thaiToday(),
+      state: 'wait',
+      seen: false,
+      letter: this.infoLetter,
+    };
+    this.infoRequests = [row, ...this.infoRequests];
+    writeInfoRequests(this.infoRequests);
+    this.infoSent = true;
+  }
+
+  protected finishInfo(): void {
+    this.infoSent = false;
+    this.closeCompose();
+  }
+
+  protected openPay(id: string, event: Event): void {
+    event.stopPropagation();
+    this.payId = id;
+    this.payProof = '';
+    this.payDate = thaiToday();
+    this.payAmount = '';
+    this.payError = '';
+    document.body.classList.add('chooser-open');
+  }
+
+  protected closePay(): void {
+    this.payId = '';
+    document.body.classList.remove('chooser-open');
+  }
+
+  protected sendPay(): void {
+    if (!this.payProof.trim()) {
+      this.payError = 'แนบไฟล์หลักฐานการชำระค่าธรรมเนียม';
+      return;
+    }
+    if (!this.payAmount.trim()) {
+      this.payError = 'ระบุจำนวนเงินที่ชำระ';
+      return;
+    }
+    const row = this.infoRequests.find((item) => item.id === this.payId);
+    const item = row ? archiveCases.find((c) => c.id === row.caseId) : undefined;
+    this.infoRequests = this.infoRequests.map((entry) =>
+      entry.id === this.payId
+        ? { ...entry, state: 'docs' as const, paidOn: this.payDate, proof: this.payProof, docs: item ? disclosedDocs(item) : entry.items }
+        : entry,
+    );
+    writeInfoRequests(this.infoRequests);
+    this.closePay();
+  }
+
+  protected openAck(id: string, event: Event): void {
+    event.stopPropagation();
+    this.ackId = id;
+    document.body.classList.add('chooser-open');
+  }
+
+  protected closeAck(): void {
+    this.ackId = '';
+    document.body.classList.remove('chooser-open');
+  }
+
+  protected sendAck(): void {
+    this.infoRequests = this.infoRequests.map((entry) => (entry.id === this.ackId ? { ...entry, state: 'done' as const, ackOn: thaiToday() } : entry));
+    writeInfoRequests(this.infoRequests);
+    this.closeAck();
+  }
+
+  protected get ackRow(): InfoRequest | undefined {
+    return this.infoRequests.find((entry) => entry.id === this.ackId);
+  }
+
+  protected get payRow(): InfoRequest | undefined {
+    return this.infoRequests.find((entry) => entry.id === this.payId);
   }
 
   private fromCase(item: ListedCase, patch: Partial<Card> = {}): Card {
@@ -298,6 +540,8 @@ export class ApplicantDeskPage implements OnDestroy {
       invite: patch.invite,
       grantId: patch.grantId,
       grantStatus: patch.grantStatus,
+      infoId: patch.infoId,
+      infoState: patch.infoState,
     };
   }
 
@@ -338,6 +582,28 @@ export class ApplicantDeskPage implements OnDestroy {
         tone,
         result: link ? `${grant.person} · ${grant.org} · ${powers} · ${link}` : `${grant.person} · ${grant.org} · ${powers}`,
       })];
+    });
+  }
+
+  private get applicantRegisterRows(): Card[] {
+    const mine = this.accounts.username;
+    const joined = joinedCaseIds(mine);
+    return archiveCases.filter((item) => registerDemoIds.includes(item.id) && item.filer !== mine && this.opened(item)).map((item) => {
+      if (joined && (joined.has(item.id) || joined.has(item.code))) {
+        return this.fromCase(item, { status: 'ลงทะเบียนแล้ว', tone: 'success', band: 'done', result: item.note || item.kind });
+      }
+      const sent = this.filings.filter((row) => row.caseId === item.id && row.taxId === mine).at(-1);
+      if (sent) {
+        const label = sent.status === 'approved' ? 'อนุมัติแล้ว' : sent.status === 'conditional' ? 'อนุมัติแบบมีเงื่อนไข' : sent.status === 'fix' ? 'แจ้งแก้ไข' : 'รอพิจารณา';
+        const tone: StatusTone = sent.status === 'approved' ? 'success' : sent.status === 'fix' ? 'danger' : 'warning';
+        const extra = sent.status === 'fix' && sent.fixNote ? ` · แจ้งแก้ไข: ${sent.fixNote}` : '';
+        return this.fromCase(item, { status: label, tone, band: 'done', result: `ใบนำส่ง ${sent.receipt} · ${(sent.partyTypes ?? []).join(', ') || 'ลงทะเบียนแล้ว'}${extra}` });
+      }
+      if (item.status.includes('ประกาศ')) {
+        return this.fromCase(item, { status: 'เกินระยะเวลาการลงทะเบียน', tone: 'neutral', band: 'late', invite: interestInvitePath(item.id), result: 'พ้นระยะลงทะเบียนผู้มีส่วนได้เสีย ลงทะเบียนได้โดยยื่นเป็นคำร้องขอลงทะเบียน' });
+      }
+      const link = interestInvitePath(item.id);
+      return this.fromCase(item, { status: 'เปิดให้ลงทะเบียน', tone: 'info', band: 'wait', invite: link, result: `ลงทะเบียนเป็นผู้มีส่วนได้เสียของเคสนี้ได้จนกว่าจะประกาศผล` });
     });
   }
 
@@ -400,8 +666,8 @@ export class ApplicantDeskPage implements OnDestroy {
       item.documents.filter((file) => file.includes('หนังสือ') || file.includes('รับฟัง')).slice(0, 1).map((file) =>
         this.fromCase(item, {
           key: `${item.id}-${file}`,
-          status: item.status.includes('ประกาศ') ? 'ส่งแล้ว' : 'ระหว่างดำเนินการ',
-          tone: item.status.includes('ประกาศ') ? 'success' : 'info',
+          status: item.status.includes('ประกาศ') || readInquiries(item)['other']?.state === 'sent' ? 'ส่งแล้ว' : 'รอดำเนินการ',
+          tone: item.status.includes('ประกาศ') || readInquiries(item)['other']?.state === 'sent' ? 'success' : 'warning',
           result: file,
         }),
       ),
@@ -409,13 +675,17 @@ export class ApplicantDeskPage implements OnDestroy {
   }
 
   private get infoRows(): Card[] {
-    return this.scopedCases().filter((item) => item.documents.some((file) => file.includes('เปิดเผย') || file.includes('แถลง'))).map((item) =>
-      this.fromCase(item, {
-        status: item.status.includes('ประกาศ') ? 'รับทราบเอกสารฉบับเปิดเผย' : 'รอรับเอกสาร',
-        tone: item.status.includes('ประกาศ') ? 'success' : 'warning',
-        result: item.documents.find((file) => file.includes('เปิดเผย') || file.includes('แถลง')) ?? item.goods,
-      }),
-    );
+    return this.infoRequests.flatMap((row) => {
+      const item = archiveCases.find((entry) => entry.id === row.caseId);
+      if (!item) return [];
+      const tone: StatusTone = row.state === 'done' ? 'success' : row.state === 'wait' ? 'info' : 'warning';
+      const detail =
+        row.state === 'wait' ? 'ส่งคำร้องแล้ว รอเจ้าหน้าที่ตรวจสอบและแจ้งค่าธรรมเนียม'
+        : row.state === 'fee' ? `เจ้าหน้าที่แจ้งชำระค่าธรรมเนียม ภายในวันที่ ${row.feeDue ?? '—'}`
+        : row.state === 'docs' ? `ชำระค่าธรรมเนียมแล้ว ${row.paidOn ?? ''} · เอกสารฉบับเปิดเผยพร้อมรับทราบ`.trim()
+        : `รับทราบเอกสารฉบับเปิดเผยแล้ว ${row.ackOn ?? ''}`.trim();
+      return [this.fromCase(item, { key: row.id, infoId: row.id, infoState: row.state, openId: item.id, status: infoStateLabel[row.state], tone, result: `${row.items.join(' · ')} — ${detail}` })];
+    });
   }
 
   private opened(item: ListedCase): boolean {

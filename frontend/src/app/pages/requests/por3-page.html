@@ -1,8 +1,13 @@
-<div class="por1">
+<div class="por1" [class.por1--embed]="embedded">
+  @if (!embedded) {
   <app-top-header class="fluid" />
+  }
   <div class="por1__body">
+    @if (!embedded) {
     <app-side-nav open="คำขอ" active="รายการยื่นคำขอ" />
+    }
     <main>
+      @if (!embedded) {
       <div class="review-pin">
         <header class="head">
           <div>
@@ -35,6 +40,7 @@
           </div>
         </header>
       </div>
+      }
       <section class="sheet">
         <app-filing-tabs />
         <div class="sheet__bar">
@@ -223,6 +229,9 @@
                     <span class="select">
                       <select [value]="person.province" (change)="setField(i, 'province', $event)">
                         <option value="">เลือก</option>
+                        @if (person.province) {
+                          <option [value]="person.province" selected>{{ person.province }}</option>
+                        }
                       </select>
                       <img src="assets/icons/chevron-down.svg" width="24" height="24" alt="" />
                     </span>
@@ -231,6 +240,9 @@
                     <span class="select">
                       <select [value]="person.district" (change)="setField(i, 'district', $event)">
                         <option value="">เลือก</option>
+                        @if (person.district) {
+                          <option [value]="person.district" selected>{{ person.district }}</option>
+                        }
                       </select>
                       <img src="assets/icons/chevron-down.svg" width="24" height="24" alt="" />
                     </span>
@@ -239,12 +251,15 @@
                     <span class="select">
                       <select [value]="person.subdistrict" (change)="setField(i, 'subdistrict', $event)">
                         <option value="">เลือก</option>
+                        @if (person.subdistrict) {
+                          <option [value]="person.subdistrict" selected>{{ person.subdistrict }}</option>
+                        }
                       </select>
                       <img src="assets/icons/chevron-down.svg" width="24" height="24" alt="" />
                     </span>
                   </label>
                   <label class="field">รหัสไปรษณีย์<span class="req">*</span>
-                    <input type="text" placeholder="รหัสไปรษณีย์" disabled />
+                    <input type="text" placeholder="รหัสไปรษณีย์" [value]="person.postcode" [disabled]="!person.postcode" />
                   </label>
                   <label class="field" [class.field--bad]="i === 0 && bad('phone')">โทรศัพท์<span class="req">*</span>
                     <input type="text" placeholder="ระบุ" [value]="person.phone" (input)="setField(i, 'phone', $event)" />
@@ -304,6 +319,9 @@
               </label>
             } @else if (step === 'ยุติการเรียกเก็บอากรตอบโต้การทุ่มตลาดหรือการอุดหนุน') {
               <h3 id="por3-step">ยุติการเรียกเก็บอากรตอบโต้การทุ่มตลาดหรือการอุดหนุน</h3>
+              @if (viewing && !stopReason) {
+                <p class="note">ผู้ยื่นคำขอขอให้เรียกเก็บอากรต่อไปตามส่วนที่ 2 จึงไม่มีการขอยุติการเรียกเก็บอากรในส่วนนี้</p>
+              }
               <div class="grid">
                 <label class="note field--wide" [class.note--bad]="bad('stopReason')">เหตุที่ขอให้ยุติการเรียกเก็บอากร<span class="req">*</span>
                   <textarea maxlength="200" placeholder="ระบุ" [value]="stopReason" (input)="stopReason = $any($event.target).value"></textarea>

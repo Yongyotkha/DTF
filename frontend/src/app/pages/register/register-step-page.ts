@@ -310,7 +310,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
         }
         if (this.draft.regnoVerified && this.draft.values['name']) {
           this.regnoCheck.set('success');
-        } else {
+        } else if (!this.foreign) {
           this.regnoCheck.set('idle');
           this.clearRegnoLookup();
         }
@@ -480,8 +480,14 @@ export class RegisterStepPage implements OnInit, OnDestroy {
 
   protected setValue(key: string, value: string): void {
     if (key === 'username') return;
-    if (this.kind === 'corporate' && (regnoLookupKeys as readonly string[]).includes(key)) return;
-    if (key === 'regno' && (this.draft.values['regno'] ?? '') !== value) {
+    if (this.kind === 'corporate' && !this.foreign && (regnoLookupKeys as readonly string[]).includes(key)) return;
+    if (key === 'country' && this.kind === 'corporate' && (this.draft.values['country'] ?? '') !== value) {
+      this.regnoCheck.set('idle');
+      this.draft.regnoVerified = false;
+      for (const lookup of regnoLookupKeys) this.draft.values[lookup] = '';
+      this.draft.values['regno'] = '';
+    }
+    if (key === 'regno' && !this.foreign && (this.draft.values['regno'] ?? '') !== value) {
       this.regnoCheck.set('idle');
       this.draft.regnoVerified = false;
       this.clearRegnoLookup();
@@ -573,6 +579,11 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     const digits = new Uint32Array(2);
     crypto.getRandomValues(digits);
     this.draft.values['username'] = `${digits[0]}${digits[1]}`.replace(/\D/g, '').padStart(13, '0').slice(0, 13);
+  }
+
+  /** นิติบุคคลต่างประเทศ: ไม่ตรวจกับกรมพัฒนาธุรกิจการค้า กรอกเองตามหนังสือรับรองประเทศต้นทาง */
+  protected get foreign(): boolean {
+    return this.value('country') === 'ต่างประเทศ';
   }
 
   protected regnoState(): InputState {
@@ -901,6 +912,8 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       case 'prefixEn':
         return englishPrefixOptions.includes(value);
       case 'name':
+        if (this.kind === 'corporate' && this.foreign && !value) return true;
+        return personNameOk(value);
       case 'nameEn':
       case 'surname':
         return personNameOk(value);

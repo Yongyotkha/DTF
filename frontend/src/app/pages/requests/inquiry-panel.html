@@ -1,0 +1,47 @@
+@if (open) {
+  <div class="proc">
+    <section class="proc__col" aria-label="กระบวนการไต่สวน">
+      <h3>กระบวนการไต่สวน <span>{{ done }}</span></h3>
+      @for (row of rows; track row.def.id) {
+        <div class="proc__row" [class.proc__row--done]="row.state === 'sent'">
+          <div>
+            <p class="proc__name">{{ row.def.clause }} {{ row.def.label }}</p>
+            <p class="proc__note">{{ row.note }}</p>
+          </div>
+          <app-status-tag [tone]="tone(row)" [label]="label(row)" />
+          @if (row.state === 'ready' || row.state === 'draft') {
+            <app-button type="primary" size="sm" label="ดำเนินการ" (click)="start(row.def.id)" />
+          } @else if (row.state === 'sent') {
+            <app-button type="outline" size="sm" label="ดูรายละเอียด" (click)="start(row.def.id)" />
+          }
+        </div>
+      }
+    </section>
+    <section class="proc__col" aria-label="การตอบแบบสอบถาม">
+      <h3>การตอบแบบสอบถาม</h3>
+      <div class="proc__row">
+        <div>
+          <p class="proc__name">6.11–6.13 ส่งคำตอบแบบสอบถาม ขอขยายเวลา หรือส่งเอกสารเพิ่มเติม</p>
+          <p class="proc__note">ขยายเวลารวมกันได้ไม่เกิน 30 วัน</p>
+        </div>
+        <app-button type="primary" size="sm" label="ดำเนินการ" (click)="questionnaire()" />
+      </div>
+    </section>
+  </div>
+} @else if (closed) {
+  <div class="proc proc--one">
+    <section class="proc__col" aria-label="กระบวนการไต่สวน">
+      <h3>กระบวนการไต่สวน</h3>
+      <div class="proc__row proc__row--done">
+        <div>
+          <p class="proc__name">6.10 เรียกดูรายละเอียดแจ้งผลชั้นที่สุด</p>
+          <p class="proc__note">สิ้นสุดกระบวนการไต่สวนแล้ว ดูหนังสือแจ้งผล ประกาศ ทตอ. และประกาศกรมฯ ได้ในหน้ารายละเอียด</p>
+        </div>
+        <app-button type="outline" size="sm" label="ดูรายละเอียด" (click)="detail()" />
+      </div>
+    </section>
+  </div>
+}
+@if (dialogId) {
+  <app-inquiry-dialog [item]="item" [defId]="dialogId" (closed)="close()" />
+}

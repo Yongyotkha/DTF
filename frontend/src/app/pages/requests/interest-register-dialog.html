@@ -1,0 +1,123 @@
+<div class="inq inq--page">
+  <section aria-labelledby="reg-title">
+    <header class="inq__head">
+      <div>
+        <h2 id="reg-title">{{ title }}</h2>
+        <p>ข้อ 5 ตามคู่มือ e-TR · เคส {{ caseId }}</p>
+      </div>
+      <button type="button" class="inq__back" (click)="closed.emit()">← กลับ</button>
+    </header>
+
+    <div class="inq__body">
+      <div class="inq__grid">
+        <app-input-field class="block" label="Case ID" state="readonly" [value]="caseId" />
+        <app-input-field class="block" label="ชื่อบริษัท" state="readonly" [value]="company" />
+        <app-input-field class="block" label="ชื่อสินค้า" state="readonly" [value]="item.goods" />
+        <app-input-field class="block" label="ประเทศ" state="readonly" [value]="countries" />
+        <app-input-field class="block" label="เลขทะเบียนนิติบุคคล" state="readonly" [value]="registerNo" />
+        <app-input-field class="block" label="ชื่อนิติบุคคล" state="readonly" [value]="company" />
+        <app-thai-date-field [required]="false" label="วันที่จดทะเบียน" state="readonly" [value]="registeredOn" />
+        <div>
+          <p class="inq__label">หนังสือรับรองนิติบุคคล</p>
+          <p class="inq__file">{{ certFile }}</p>
+        </div>
+        <app-input-field class="block" label="หมายเลขโทรศัพท์" state="readonly" [value]="companyPhone" />
+        <app-input-field class="block" label="อีเมล" state="readonly" [value]="email || '—'" />
+        <app-input-field class="block wide" label="ที่อยู่" state="readonly" [value]="address" />
+        <app-input-field class="block" label="จังหวัด" state="readonly" [value]="province" />
+        <app-input-field class="block" label="อำเภอ/เขต" state="readonly" [value]="district" />
+        <app-input-field class="block" label="ตำบล/แขวง" state="readonly" [value]="subdistrict" />
+        <app-input-field class="block" label="รหัสไปรษณีย์" state="readonly" [value]="postcode" />
+      </div>
+
+      <h3 class="inq__section">ข้อมูลกรรมการบริษัท</h3>
+      <div class="inq__files">
+        <table>
+          <thead><tr><th>ชื่อ</th><th>นามสกุล</th><th>สถานะการใช้ลายเซ็น</th><th>แนบลายเซ็น</th></tr></thead>
+          <tbody>
+            @for (row of directors; track row.last) {
+              <tr><td>{{ row.first }}</td><td>{{ row.last }}</td><td>{{ row.use }}</td><td>{{ row.file }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="inq__files">
+        <app-file-field class="wide" label="แนบไฟล์ Digital Signature ของบริษัท" [accept]="accept" note="เฉพาะนามสกุล p12" (valueChange)="addP12($event)" />
+        <table>
+          <thead><tr><th>ลำดับ</th><th>ชื่อเอกสาร</th><th>ชื่อเอกสารใหม่</th><th></th></tr></thead>
+          <tbody>
+            @for (row of p12; track $index) {
+              <tr>
+                <td>{{ $index + 1 }}</td>
+                <td>{{ row.name }}</td>
+                <td><input type="text" [value]="row.renamed" aria-label="ชื่อเอกสารใหม่" (input)="renameP12($index, $any($event.target).value)" /></td>
+                <td><button type="button" (click)="removeP12($index)">ลบ</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4">ยังไม่ได้แนบไฟล์ (ไม่บังคับ)</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="inq__grid">
+        <app-input-field class="block" label="ชื่อบุคคลติดต่อ" [required]="true" [editable]="true" placeholder="ระบุ" [value]="contact" (valueChange)="set('contact', $event)" />
+        <app-input-field class="block" label="เบอร์โทรศัพท์มือถือ" [required]="true" [editable]="true" placeholder="0XXXXXXXXX" [value]="mobile" (valueChange)="set('mobile', $event)" />
+        <app-input-field class="block" label="เบอร์โทรศัพท์" [editable]="true" placeholder="ระบุ" [value]="phone" (valueChange)="set('phone', $event)" />
+      </div>
+
+      <fieldset class="inq__choices inq__choices--stack">
+        <legend>ประเภทผู้มีส่วนได้ส่วนเสีย<span aria-hidden="true">*</span></legend>
+        @for (type of types; track type) {
+          <button type="button" role="checkbox" [attr.aria-checked]="picked.includes(type)" (click)="toggleType(type)">
+            <img [src]="picked.includes(type) ? 'assets/icons/por1-check-on.svg' : 'assets/icons/por1-check-off.svg'" width="20" height="20" alt="" />
+            {{ type }}
+          </button>
+        }
+      </fieldset>
+
+      @if (error) {
+        <p class="inq__error" role="alert">{{ error }}</p>
+      }
+    </div>
+
+    <footer class="inq__foot">
+      <app-button type="outline" label="ยกเลิก" (click)="closed.emit()" />
+      <app-button type="primary" label="ส่ง" (click)="submit()" />
+    </footer>
+  </section>
+</div>
+
+@if (confirmOpen) {
+  <div class="inq inq--top">
+    <app-modal kind="confirm" heading="ยืนยันการส่งข้อมูล" detail="หากยืนยันจะไม่สามารถแก้ไขข้อมูลได้" (choose)="confirm($event)" />
+  </div>
+}
+@if (codeOpen) {
+  <div class="inq inq--top">
+    <section role="dialog" aria-modal="true" aria-labelledby="reg-code" class="inq__cover">
+      <header class="inq__head">
+        <div>
+          <h2 id="reg-code">รหัสสำหรับตรวจสอบ Digital Signature</h2>
+          <p>ระบบพบไฟล์ Digital Signature ของบริษัท กรอกรหัสสำหรับตรวจสอบแล้วกด ตกลง</p>
+        </div>
+      </header>
+      <div class="inq__body">
+        <app-input-field class="block" inputType="password" [reveal]="true" label="รหัสสำหรับตรวจสอบ Digital Signature" [required]="true" [editable]="true" placeholder="ระบุ" [value]="code" (valueChange)="code = $event; codeError = ''" />
+        @if (codeError) {
+          <p class="inq__error" role="alert">{{ codeError }}</p>
+        }
+      </div>
+      <footer class="inq__foot">
+        <app-button type="outline" label="ยกเลิก" (click)="codeOpen = false" />
+        <app-button type="primary" label="ตกลง" (click)="submitCode()" />
+      </footer>
+    </section>
+  </div>
+}
+@if (sentOpen) {
+  <div class="inq inq--top">
+    <app-modal kind="success" heading="ลงทะเบียนสำเร็จ" [detail]="'ส่งให้เจ้าหน้าที่พิจารณาแล้ว เลขที่ใบนำส่ง ' + receipt + ' ติดตามสถานะได้ที่แท็บ ลงทะเบียนแล้ว'" (choose)="finish()" />
+  </div>
+}

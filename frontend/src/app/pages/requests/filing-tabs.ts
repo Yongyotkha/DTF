@@ -18,7 +18,7 @@ export class FilingTabs {
   protected readonly sourceLabel: string;
   private readonly viewQuery: { case: string; view: string } | null;
   private readonly subsidyQuery: { measure: string } | null;
-  private readonly caseQuery: { case: string } | null;
+  private readonly caseQuery: Record<string, string> | null;
 
   constructor(private readonly router: Router) {
     const url = this.router.parseUrl(this.router.url);
@@ -30,7 +30,8 @@ export class FilingTabs {
     const current = requestForms.find((form) => form.route === this.path);
     this.sourceLabel = viewing ? '' : reviewSourceLabel(current?.code ?? '');
     const source = reviewSourceCase();
-    this.caseQuery = !viewing && source ? { case: source.code } : !viewing && intent?.kind === 'review' && intent.caseId ? { case: intent.caseId } : null;
+    const refKey = intent?.kind === 'new' ? 'base' : 'case';
+    this.caseQuery = !viewing && source ? { [refKey]: source.code } : !viewing && intent?.caseId ? { [refKey]: intent.caseId } : null;
     const measure = url.queryParams['measure'];
     this.subsidyQuery = measure === 'cvd' || measure === 'ad' ? { measure } : null;
     if (viewing) {

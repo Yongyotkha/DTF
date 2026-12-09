@@ -1,0 +1,80 @@
+:host {
+  display: block;
+}
+
+.proc {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.proc__col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.proc__col h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 21px;
+}
+
+.proc__col h3 span {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.proc__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+}
+
+.proc__row--done {
+  background: var(--color-success-bg);
+}
+
+.proc__row > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.proc__name,
+.proc__note {
+  margin: 0;
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.proc__name {
+  color: var(--color-primary);
+}
+
+.proc__note {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 900px) {
+  .proc {
+    grid-template-columns: 1fr;
+  }
+}
+
+.proc--one {
+  grid-template-columns: 1fr;
+}

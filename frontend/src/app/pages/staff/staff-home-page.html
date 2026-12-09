@@ -225,6 +225,30 @@
                     }
                   }
                 </dl>
+                @if (trailOf(row); as trail) {
+                  <section class="job__trail" aria-label="ความคืบหน้าและเอกสารของเคส">
+                    @if (trail.note) {
+                      <p class="job__note">{{ trail.note }}</p>
+                    }
+                    <ol>
+                      @for (step of trail.steps; track step.name) {
+                        <li [class.job__trail--todo]="step.state === 'todo'">
+                          <p class="job__step"><b>{{ step.name }}</b>@if (step.date) { <span>{{ step.date }}</span> }</p>
+                          @if (step.result) {
+                            <p class="job__result">{{ step.result }}</p>
+                          }
+                          @if (step.docs.length) {
+                            <ul>
+                              @for (doc of step.docs; track doc) {
+                                <li>{{ doc }}</li>
+                              }
+                            </ul>
+                          }
+                        </li>
+                      }
+                    </ol>
+                  </section>
+                }
               }
               <footer>
                 <button type="button" class="job__icon" aria-label="ดูรายละเอียด" (click)="toggleJob(taskKey(row))">

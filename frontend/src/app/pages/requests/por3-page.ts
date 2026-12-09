@@ -22,6 +22,8 @@ import { scrollFormToTop } from './form-scroll';
 export class Por3Page {
   protected readonly filingTitle = filingMeasureTitle();
   protected viewing = false;
+  /** ฝังในหน้าเจ้าหน้าที่ (route มี data.review): ไม่แสดงหัวเว็บและเมนูซ้ำ และเปิดแบบในโหมดดูเท่านั้น */
+  protected embedded = false;
   protected returnCase = '';
   protected caseRef = '';
   protected caseNo = '';
@@ -80,14 +82,15 @@ export class Por3Page {
   ) {
     const code = route.snapshot.queryParamMap.get('case') ?? '';
     this.returnCase = /^[A-Za-z0-9]+$/u.test(code) ? code : '';
-    this.viewing = route.snapshot.queryParamMap.get('view') === '1' && !!this.returnCase;
+    this.embedded = !!route.snapshot.data['review'];
+    this.viewing = (route.snapshot.queryParamMap.get('view') === '1' || this.embedded) && !!this.returnCase;
     const item = this.returnCase ? caseForForm(this.returnCase, 'ปร.3') : undefined;
     if (!item) return;
     this.caseRef = item.ref;
     this.caseNo = item.code;
     this.measure = item.measure.includes('อุดหนุน') ? 'subsidy' : 'dumping';
     this.goods = item.goods;
-    if (item.id === 'ad1019-57' || item.id === 'ad102257') this.fillSunset(item.id);
+    if (item.id === 'ad1019-57' || item.id === 'ad102257' || item.id === 'ad1005') this.fillSunset(item.id);
   }
 
   private fillSunset(id: string): void {
@@ -105,6 +108,58 @@ export class Por3Page {
       }));
       return;
     }
+    if (id === 'ad1005') {
+      // แบบ ปร.3 ทบทวนครั้งที่ 4 AD 14 ประเทศ (ฉบับเปิดเผย) ยื่น 06/02/2569 ข้อมูลตามแบบที่ยื่นจริง
+      this.filing = 'self';
+      this.goods = 'เหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วน';
+      this.notice = 'ผลการพิจารณาทบทวนความจำเป็นในการใช้มาตรการตอบโต้การทุ่มตลาดสินค้าเหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วนจาก 14 ประเทศ พ.ศ. 2564';
+      this.signer = 'นายประกิต กาญจนการไกร และ นายภาสกร สิริกันตโชติ';
+      this.roleTitle = 'ผู้มีอำนาจกระทำการแทน/ผู้รับมอบอำนาจ';
+      this.signedOn = '06/02/2569';
+      this.ack = true;
+      this.evidence = [
+        'สิ่งที่ส่งมาด้วย 24 คาดการณ์ผลกระทบกรณีต่อและไม่ต่ออายุมาตรการ.pdf',
+        'สิ่งที่ส่งมาด้วย 16 สถิตินำเข้า_JP KR TW.pdf',
+        'สิ่งที่ส่งมาด้วย 22 แหล่งข้อมูล_ปริมาณการผลิตเหล็กดิบ_worldsteel.org.pdf',
+        'สิ่งที่ส่งมาด้วย 21 เเหล่งข้อมูล_กำลังการผลิตเหล็กดิบ_oecd.org.pdf',
+      ];
+      this.evidenceReady = true;
+      this.otherFiles = [
+        'เอกสารประกอบแบบ ปร.3_AD 14 ประเทศ_ต่ออายุ 2569 ฉบับเปิดเผย.docx',
+        'หนังสือนำส่งคำขอทบทวน HRC 14 ประเทศ - ลงรับ.pdf',
+      ];
+      const person = (base: Partial<Record<string, string>>, finance: string, power: string) => ({
+        ...this.blank(true),
+        nation: 'ไทย',
+        ...base,
+        files: { finance, power },
+      });
+      this.applicants = [
+        person({
+          name: 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)',
+          address: '28/1 อาคารประภาวิทย์ ชั้น 2-3 ถนนสุรศักดิ์ แขวงสีลม',
+          province: 'กรุงเทพมหานคร',
+          district: 'บางรัก',
+          subdistrict: 'สีลม',
+          postcode: '10500',
+          phone: '02-238-3063',
+          fax: '02-236-8892',
+          email: 'prakitk@ssi-steel.com',
+        }, "FS SSI_'25.pdf", 'หนังสือมอบอำนาจ SSI.pdf'),
+        person({
+          name: 'บริษัท จี สตีล จำกัด (มหาชน)',
+          address: 'โครงการแฮปปี้แทท (เดอะ ฮิลล์ท็อป ออฟฟิศเศส) เลขที่ 991 หมู่ 12 อาคาร N2 ชั้น 9 ห้อง 914-915',
+          province: 'สมุทรปราการ',
+          district: 'บางพลี',
+          subdistrict: 'บางแก้ว',
+          postcode: '10540',
+          phone: '02-821-0330',
+          fax: '',
+          email: 'pasakorn@gjsteel.co.th',
+        }, 'FS GST 2025 Th.pdf', 'หนังสือมอบอำนาจ G.pdf'),
+      ];
+      return;
+    }
     if (id !== 'ad102257') return;
     this.filing = 'self';
     this.goods = 'เหล็กแผ่นรีดเย็นชุบหรือเคลือบด้วยโลหะเจือของอะลูมิเนียมและสังกะสีแบบจุ่มร้อน';
@@ -112,11 +167,33 @@ export class Por3Page {
     this.signer = 'นายจิรพล ยิ่งสิทธิสวัสดิ์';
     this.roleTitle = 'ผู้มีอำนาจกระทำการแทน';
     this.signedOn = '11/09/2566';
+    this.ack = true;
+    // ไฟล์จริงในแฟ้มคำขอ AD1022 มาตรา 57 (ไม่มีหนังสือรับรองบริษัท/หนังสือมอบอำนาจในแฟ้ม จึงไม่ระบุ)
+    this.evidence = [
+      '231102 แบบปร1_2021 GL Sunset Case Non Confidential V.2.pdf',
+      '231027 แบบปร1_2021 GL Sunset Case Non Confidential.pdf',
+      '231030 ส่วนแบ่งการตลาดที่ปรับลดลงมาก.pdf',
+      'Taiwan Capacity and Production_SEAISI.pdf',
+      'หนังสือยื่นแก้ไขเพิ่มเติม จาก Bluescope 19 ตค 66.pdf',
+    ];
+    this.evidenceReady = true;
+    this.otherFiles = [
+      'หนังสือนำส่งแบบคำขอ BlueScope GL 57.pdf',
+      'สรุปประเด็นแก้ไขร่างคำขอ 57 GL.docx',
+      '230913 8.1 GL Import ปี 62-Q2 66 V.2R wt Non-Con_To DFT.xlsx',
+      '230913 8.2.1 GL Price Undercut ปี 62-Q2 66 V.2R wt Non-Con_To DFT.xlsx',
+      '231012 4 - 6 Dumping Margin Calculation wt Non-Con V.3_DFT.xlsx',
+    ];
     this.applicants = [{
       ...this.blank(true),
       name: 'บริษัท เอ็นเอส บลูสโคป (ประเทศไทย) จำกัด',
       nation: 'ไทย',
-      address: '188 อาคารสปริงทาวเวอร์ ชั้น 14 ถนนราชเทวี ทุ่งพญาไท ราชเทวี กรุงเทพฯ 10400',
+      address: '188 อาคารสปริงทาวเวอร์ ชั้น 14 ถนนราชเทวี',
+      province: 'กรุงเทพมหานคร',
+      district: 'ราชเทวี',
+      subdistrict: 'ทุ่งพญาไท',
+      postcode: '10400',
+      files: { finance: 'FS_TH_NS BlueScope (Thailand) on 30 June 2022.pdf' },
       phone: '02-333-3000',
       fax: '02-333-3002',
       email: 'jirapon.yingsittisawad@bluescope.com',
@@ -182,7 +259,7 @@ export class Por3Page {
   }
 
   private blank(open = true) {
-    return { open, name: '', nation: '', address: '', province: '', district: '', subdistrict: '', phone: '', fax: '', email: '', foreign: false, files: {} as Record<string, string> };
+    return { open, name: '', nation: '', address: '', province: '', district: '', subdistrict: '', postcode: '', phone: '', fax: '', email: '', foreign: false, files: {} as Record<string, string> };
   }
   protected open(label: string, event?: Event): void {
     const labels = this.labels();

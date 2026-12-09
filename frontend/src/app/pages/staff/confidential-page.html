@@ -1,0 +1,45 @@
+<div class="staff">
+  <app-top-header class="fluid" />
+  <div class="staff__body">
+    <app-side-nav kind="staff" open="กระบวนการไต่สวน" active="พื้นที่จัดการความลับ" />
+    <main>
+      <p class="crumb">กระบวนการไต่สวน <span>›</span> พื้นที่จัดการความลับทางการค้า</p>
+      <div class="head">
+        <div>
+          <h1>พื้นที่จัดการความลับทางการค้า</h1>
+          <p class="sub">{{ caseId }} · {{ caseName }} · {{ measure }}</p>
+        </div>
+        <div class="tools">
+          <app-button type="outline" label="กลับ" (click)="back()" />
+          <app-button type="outline" [label]="locked ? 'ปลดล็อกตัวเลขดิบ' : 'ล็อกตัวเลขดิบ'" (click)="toggleLock()" />
+          <app-button type="primary" label="บันทึกเข้าฉบับเปิดเผย" [state]="locked && !saved ? 'default' : 'disabled'" (click)="save()" />
+        </div>
+      </div>
+      <div class="work">
+        <app-stepper-1 [current]="stepIndex" [steps]="steps" />
+        <div class="work__main">
+          <section class="sheet">
+            <header class="sheet__bar sheet__bar--secret">
+              <span>ฉบับปกปิด · ตัวเลขดิบจาก 4 บริษัท · เห็นเฉพาะเจ้าหน้าที่</span>
+              <app-status-tag [tone]="locked ? 'success' : 'warning'" variant="solid" [label]="locked ? 'ล็อกแล้ว' : 'ยังไม่ล็อก'" />
+            </header>
+            <div class="sheet__body">
+              <p class="note">{{ item }} ตามคำตอบแบบสอบถามที่ผู้ผลิตภายในประเทศแต่ละรายส่งมาและผ่านการตรวจ Verify แล้ว ระบบรวมเป็นยอดรวมให้อัตโนมัติ ตัวเลขดิบไม่ออกไปยังฉบับเปิดเผย</p>
+              <app-data-table class="fill" [columns]="rawColumns" [rows]="rawRows" />
+            </div>
+          </section>
+          <section class="sheet">
+            <header class="sheet__bar">
+              <span>ฉบับเปิดเผย · แปลงเป็นดัชนี ปี 2560 = 100</span>
+              <app-status-tag [tone]="saved ? 'success' : 'info'" variant="solid" [label]="saved ? 'บันทึกแล้ว' : 'ร่าง รอเจ้าหน้าที่ตรวจทาน'" />
+            </header>
+            <div class="sheet__body">
+              <p class="note">ฉบับเปิดเผยแสดงดัชนีและแนวโน้มเท่านั้น ไม่แสดงปริมาณจริง ผู้ตรวจทานเทียบกับฉบับปกปิดก่อนบันทึก และหัวหน้ากลุ่มอนุมัติเอกสารฉบับเปิดเผยอีกชั้นหนึ่ง</p>
+              <app-data-table class="fill" [columns]="publicColumns" [rows]="publicRows" />
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>

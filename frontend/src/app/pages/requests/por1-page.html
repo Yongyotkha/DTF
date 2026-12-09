@@ -875,7 +875,11 @@
           }
         </section>
       }
-      @if (reviewRole && reviewTab !== 'form') {
+      @if (dossierItem && reviewTab !== 'form' && reviewTab !== 'link' && !(reviewTab === 'assign' && brAssign)) {
+        <section class="desk-wrap" aria-label="แฟ้มเอกสารของเคส">
+          <app-case-dossier [item]="dossierItem" [tab]="dossierTab" />
+        </section>
+      } @else if (reviewRole && reviewTab !== 'form') {
         <section class="desk-wrap" aria-label="งานของเคส">
           @if (reviewTab === 'assign') {
             <div class="assign-card">
@@ -6010,7 +6014,7 @@
               <header class="assign-head">
                 <div>
                   <h2>เปิดไต่สวน</h2>
-                  <p>มาตรา 39 · เลขสารบรรณ {{ filingSaraban }}</p>
+                  <p>มาตรา 39{{ filingSaraban ? ' · เลขสารบรรณ ' + filingSaraban : '' }}</p>
                 </div>
                 @if (inquiryOpen === 'open') {
                   <app-status-tag tone="success" label="เปิดการไต่สวน" />
@@ -6024,7 +6028,7 @@
                 <p>คณะกรรมการไม่รับคำขอฉบับสมบูรณ์ จึงไม่เข้าขั้นตอนเปิดไต่สวน</p>
               } @else {
                 <section class="notice-form" aria-label="สารบรรณและ e-TR">
-                  <p>เลขสารบรรณ {{ filingSaraban }} · Ref e-TR {{ etrRefNo }}</p>
+                  <p>{{ filingSaraban ? 'เลขสารบรรณ ' + filingSaraban + ' · ' : '' }}Ref e-TR {{ etrRefNo }}</p>
                   @if (laterPhase.notes['case-split']) {
                     <p>{{ laterPhase.notes['case-split'] }}</p>
                   } @else {
@@ -6049,7 +6053,7 @@
                     @if (inquiryPart === 'prepare') {
                       <section class="notice-form" aria-label="เตรียมข้อมูลเปิดไต่สวน">
                         <h3>เตรียมข้อมูล</h3>
-                        <p class="link-detail">เลขสารบรรณ {{ filingSaraban }} · Ref {{ refId }}</p>
+                        <p class="link-detail">{{ filingSaraban ? 'เลขสารบรรณ ' + filingSaraban + ' · ' : '' }}Ref {{ refId }}</p>
                         <div class="table-wrap consult-table">
                           <table>
                             <thead>
@@ -8670,7 +8674,7 @@
                         </footer>
                       }
                       @if (casePublished) {
-                        <p>ส่งปิดคดีแล้ว เลขสารบรรณ {{ filingSaraban }} · Ref e-TR {{ etrRefNo }}</p>
+                        <p>ส่งปิดคดีแล้ว {{ filingSaraban ? 'เลขสารบรรณ ' + filingSaraban + ' · ' : '' }}Ref e-TR {{ etrRefNo }}</p>
                       }
                       <footer class="doc-foot">
                         <app-button type="primary" [label]="casePublished ? 'ปิดงานแล้ว' : 'ส่งปิดคดีและเผยแพร่'" [state]="casePublished || webPostMemo ? 'default' : 'disabled'" (click)="publishCase()" />
@@ -8988,7 +8992,17 @@
           }
         </section>
       }
-      @if (showForm) {
+      @if (dossierItem && reviewTab === 'form') {
+        @if (dossierItem.id === 'ad102256') {
+          <app-por2-page />
+        } @else if (dossierItem.id === 'ad102257' || dossierItem.id === 'ad1005') {
+          <app-por3-page />
+        } @else if (dossierItem.id === 'ac1001') {
+          <app-por6-page />
+        } @else {
+          <app-case-dossier [item]="dossierItem" tab="form" />
+        }
+      } @else if (showForm && !dossierItem) {
       <section class="sheet" [class.sheet--view]="formLocked">
         <app-filing-tabs />
         <div class="sheet__bar">
@@ -9193,6 +9207,12 @@
             <fieldset class="form" [class.form--fix]="sectionNeedsFix" [disabled]="formLocked" (input)="publishGuide()" (change)="publishGuide()" (click)="publishGuide()" (focusin)="noteField($event)">
             @if (section === '1' && anchor === 'part-1-1') {
               <h3 id="part-1-1">1.1 ผู้ยื่นคำขอ</h3>
+              @if (linkedFetch) {
+                <div class="linked-note">
+                  <app-status-tag tone="success" label="ผูกระบบรับมอบอำนาจแล้ว" />
+                  <p>ดึงข้อมูลอัตโนมัติและล็อกช่องไว้ ชื่อ ที่อยู่ และสัญชาติจากกรมพัฒนาธุรกิจการค้า ผู้มีอำนาจกระทำแทนจากกรมการปกครอง ถ้าเชื่อมโยงไม่ได้ให้กรอกเองและระบุเหตุ</p>
+                </div>
+              }
               <div class="grid">
                 <fieldset class="field--wide">
                   <legend>มาตรการที่ขอให้ดำเนินการพิจารณา</legend>
@@ -9200,15 +9220,17 @@
                 </fieldset>
                 <label class="field">
                   ชื่อ/บริษัท/สมาคม<span class="req">*</span>
-                  <input type="text" placeholder="ระบุ" [value]="company" [disabled]="!canEditShared" (input)="company = $any($event.target).value" />
-                  @if (!canEditShared) {
+                  <input type="text" placeholder="ระบุ" [value]="company" [disabled]="!canEditShared || linkedFetch" (input)="company = $any($event.target).value" />
+                  @if (linkedFetch) {
+                    <small class="linked-src">ดึงจากกรมพัฒนาธุรกิจการค้า</small>
+                  } @else if (!canEditShared) {
                     <small>ส่วนร่วม — แก้ได้เฉพาะคนหลัก</small>
                   }
                 </label>
                 <label class="field">
                   สัญชาติ<span class="req">*</span>
                   <span class="select">
-                    <select [value]="nationality" (change)="nationality = $any($event.target).value">
+                    <select [value]="nationality" [disabled]="linkedFetch" (change)="nationality = $any($event.target).value">
                       @for (item of nationalities; track item) {
                         <option [value]="item">{{ item }}</option>
                       }
@@ -9218,7 +9240,10 @@
                 </label>
                 <label class="field field--wide">
                   ที่อยู่<span class="req">*</span>
-                  <textarea rows="1" placeholder="ระบุ" [value]="address" (input)="address = $any($event.target).value"></textarea>
+                  <textarea rows="1" placeholder="ระบุ" [value]="address" [disabled]="linkedFetch" (input)="address = $any($event.target).value"></textarea>
+                  @if (linkedFetch) {
+                    <small class="linked-src">ดึงจากกรมพัฒนาธุรกิจการค้า</small>
+                  }
                 </label>
                 <label class="field" [class.field--bad]="bad('phone')">
                   โทรศัพท์<span class="req">*</span>
@@ -9234,8 +9259,11 @@
                 </label>
                 <label class="field field--wide">
                   โดย<span class="req">*</span>
-                  <input type="text" placeholder="ระบุ" [value]="agent" [disabled]="poaAttached && !poaAllows('contact')" (input)="agent = $any($event.target).value" />
+                  <input type="text" placeholder="ระบุ" [value]="agent" [disabled]="linkedFetch || (poaAttached && !poaAllows('contact'))" (input)="agent = $any($event.target).value" />
                   <small>(ผู้มีอำนาจกระทำแทน/ผู้รับมอบอำนาจ — ตามหนังสือมอบอำนาจ)</small>
+                  @if (linkedFetch) {
+                    <small class="linked-src">ดึงจากกรมการปกครอง</small>
+                  }
                 </label>
                 <label class="field" [class.field--bad]="bad('agentPhone')">
                   โทรศัพท์
@@ -11919,7 +11947,7 @@
         </div>
         <div class="ask-slots">
           <div class="ask-slots__head">
-            <span>วันและเวลาที่สะดวกให้ติดต่อ<span class="req">*</span></span>
+            <span>วันและเวลาที่สะดวกให้ติดต่อ (เฉพาะช่วง 08.30–16.00 น.)<span class="req">*</span></span>
             <button type="button" class="ask-slots__add" aria-label="เพิ่มช่วงเวลา" [disabled]="!canAddConsultSlot" (click)="addConsultSlot()">
               <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
             </button>
@@ -12143,8 +12171,10 @@
             <button type="button" [class.on]="draftGroups.includes(group.name)" (click)="toggleDraftGroup(group.name)">
               <span class="dot" aria-hidden="true"></span>
               <span class="mode-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20v-1a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v1" /><circle cx="10" cy="8" r="3" /><path d="M20 20v-1a3 3 0 0 0-2.2-2.9" /></svg></span>
-              <span class="work-list__copy"><strong>{{ group.name }}</strong><small>หัวหน้ากลุ่ม · {{ groupHeadName(group.name) }}</small></span>
-              <span class="work-list__count">{{ group.count }} คน</span>
+              <span class="work-list__copy"><strong>{{ group.name }}</strong><small>{{ groupHeadName(group.name) ? 'หัวหน้ากลุ่ม · ' + groupHeadName(group.name) : group.detail }}</small></span>
+              @if (group.count) {
+                <span class="work-list__count">{{ group.count }} คน</span>
+              }
               <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </button>
           </li>

@@ -1251,3 +1251,67 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.job__trail {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-sans-thai);
+}
+
+.job__trail ol,
+.job__trail ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job__trail ol > li {
+  padding: 8px 0 8px 12px;
+  border-left: 2px solid var(--color-primary);
+}
+
+.job__trail ol > li.job__trail--todo {
+  border-left-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.job__trail p {
+  margin: 0;
+}
+
+.job__note,
+.job__result {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.job__note {
+  margin-bottom: 8px !important;
+}
+
+.job__step {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-primary);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.job__step span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.job__trail ul {
+  margin-top: 4px;
+}
+
+.job__trail ul li {
+  padding: 2px 0;
+  color: var(--color-primary);
+  font-size: 12px;
+  line-height: 18px;
+}

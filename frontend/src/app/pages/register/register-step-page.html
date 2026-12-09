@@ -48,12 +48,17 @@
           </span>
         </fieldset>
         <div class="regno">
-          <app-id-number-field label="เลขทะเบียนนิติบุคคล" placeholder="0105538041238" [digitsOnly]="true" [maxLength]="13" [state]="regnoState()" [helper]="regnoHelper()" [value]="value('regno')" (valueChange)="setValue('regno', $event)" (blurred)="touch('regno')" />
-          <app-button type="secondary" label="ตรวจสอบข้อมูล" [loading]="checkingRegno()" (click)="checkRegno()" />
+          <app-id-number-field [label]="foreign ? 'เลขทะเบียนนิติบุคคล (ประเทศต้นทาง)' : 'เลขทะเบียนนิติบุคคล'" [placeholder]="foreign ? 'Business registration no.' : '0105538041238'" [digitsOnly]="!foreign" [maxLength]="foreign ? 30 : 13" [state]="foreign ? stateOf(fieldBy('regno')) : regnoState()" [helper]="foreign ? message('regno') : regnoHelper()" [value]="value('regno')" (valueChange)="setValue('regno', $event)" (blurred)="touch('regno')" />
+          @if (!foreign) {
+            <app-button type="secondary" label="ตรวจสอบข้อมูล" [loading]="checkingRegno()" (click)="checkRegno()" />
+          }
         </div>
-        <app-thai-date-field label="วันที่จดทะเบียนนิติบุคคล" placeholder="30/04/2538" limit="untilToday" [editable]="false" [state]="regnoFieldState('registered')" [helper]="message('registered')" [value]="value('registered')" (valueChange)="setValue('registered', $event)" (blurred)="touch('registered')" />
-        <app-input-field class="block" label="ชื่อนิติบุคคล (ภาษาไทย)" [required]="true" [editable]="false" placeholder="บริษัท ดาต้า มายนิ่ง จำกัด" [state]="regnoFieldState('name')" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
-        <app-input-field class="block" label="ชื่อนิติบุคคล (ภาษาอังกฤษ)" [required]="true" [editable]="false" placeholder="Data Mining Co., Ltd." [state]="regnoFieldState('nameEn')" [helper]="message('nameEn')" [value]="value('nameEn')" (valueChange)="setValue('nameEn', $event)" (blurred)="touch('nameEn')" />
+        @if (foreign) {
+          <p class="foreign-note span-2">ผู้ประกอบการต่างประเทศไม่ตรวจกับกรมพัฒนาธุรกิจการค้า กรอกข้อมูลตามหนังสือรับรองจากประเทศต้นทาง ใช้อีเมลยืนยันตัวตน และเจ้าหน้าที่ตรวจเอกสารที่แนบภายหลัง</p>
+        }
+        <app-thai-date-field [label]="foreign ? 'วันที่จดทะเบียนนิติบุคคล (พ.ศ.)' : 'วันที่จดทะเบียนนิติบุคคล'" placeholder="30/04/2538" limit="untilToday" [editable]="foreign" [state]="foreign ? stateOf(fieldBy('registered')) : regnoFieldState('registered')" [helper]="message('registered')" [value]="value('registered')" (valueChange)="setValue('registered', $event)" (blurred)="touch('registered')" />
+        <app-input-field class="block" [label]="foreign ? 'ชื่อนิติบุคคล (ภาษาไทย ถ้ามี)' : 'ชื่อนิติบุคคล (ภาษาไทย)'" [required]="!foreign" [editable]="foreign" [placeholder]="foreign ? 'ถ้ามี' : 'บริษัท ดาต้า มายนิ่ง จำกัด'" [state]="foreign ? stateOf(fieldBy('name')) : regnoFieldState('name')" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
+        <app-input-field class="block" label="ชื่อนิติบุคคล (ภาษาอังกฤษ)" [required]="true" [editable]="foreign" [placeholder]="foreign ? 'Company name as registered' : 'Data Mining Co., Ltd.'" [state]="foreign ? stateOf(fieldBy('nameEn')) : regnoFieldState('nameEn')" [helper]="message('nameEn')" [value]="value('nameEn')" (valueChange)="setValue('nameEn', $event)" (blurred)="touch('nameEn')" />
         <app-phone-field placeholder="02-348-8700" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
         <app-email-field placeholder="support@datamining.co.th" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
         <app-file-field label="หนังสือรับรองนิติบุคคล" [required]="true" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />

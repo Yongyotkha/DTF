@@ -45,3 +45,16 @@ next-env.d.ts
 
 # local reference documents
 /document/
+/notes/
+
+# Word lock / temp files
+~$*
+**/~$*.docx
+**/~$*.doc
+
+# Sample case documents (keep local only — do not push)
+/frontend/src/assets/samples/**
+!/frontend/src/assets/samples/dossiers.json
+
+# Delivery docs (local only — do not push; some files exceed GitHub 100MB)
+/แก้ไขเอกสารงวดงานที่ 2/

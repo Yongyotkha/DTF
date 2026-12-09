@@ -31,6 +31,8 @@ type Account = {
   country?: string;
   idType?: string;
   identity?: IdentityVerify;
+  /** หน่วยงานของเจ้าหน้าที่ — ใช้กรองกลุ่มงานที่มอบหมายได้ */
+  unit?: string;
 };
 
 export type SavedLogin = { username: string; password: string; email: string };
@@ -66,6 +68,7 @@ const demoMenu: { username: string; group: string }[] = [
   { username: '1000000000125', group: 'ผู้ยื่นแทน' },
   { username: '1000000000123', group: 'ผู้มีส่วนได้เสีย' },
   { username: '1000000000102', group: 'ผู้อำนวยการ' },
+  { username: '1000000000128', group: 'ผู้อำนวยการ บร.' },
   { username: '1000000000106', group: 'หัวหน้ากลุ่ม' },
   { username: '1000000000107', group: 'หัวหน้ากลุ่ม' },
   { username: '1000000000108', group: 'หัวหน้ากลุ่ม' },
@@ -101,6 +104,7 @@ export class Accounts {
     ['1103700123456', { password: 'Person@2569', role: 'individual', nationality: 'ไทย', idType: 'บัตรประจำตัวประชาชน', country: 'ประเทศไทย' }],
     ['0994000167890', { password: 'Assoc@2569', role: 'association', country: 'ประเทศไทย', nationality: 'ไทย' }],
     ['1000000000102', { password: 'Director@2569', role: 'director', person: 'นางสาวเบญจมาภรณ์ พรมเพิ่ม', personTitle: 'ผู้อำนวยการ' }],
+    ['1000000000128', { password: 'DirectorBR@2569', role: 'director', person: 'ผู้อำนวยการกองบริหารการนำเข้าและรับรองถิ่นกำเนิด', personTitle: 'ผู้อำนวยการ บร.', unit: 'กองบริหารการนำเข้าและรับรองถิ่นกำเนิด' }],
     ['1000000000103', { password: 'Head@2569', role: 'head' }],
     ['1000000000104', { password: 'Officer@2569', role: 'officer' }],
     ['1000000000105', { password: 'Bureau@2569', role: 'director', person: 'นางสาวเบญจมาภรณ์ พรมเพิ่ม', personTitle: 'ผู้อำนวยการ' }],
@@ -434,6 +438,11 @@ export class Accounts {
 
   get username(): string {
     return this.userId;
+  }
+
+  /** หน่วยงานของผู้ใช้ปัจจุบัน (เจ้าหน้าที่) */
+  get unit(): string {
+    return this.users.get(this.userId)?.unit ?? 'กองปกป้องและตอบโต้ทางการค้า';
   }
 
   get displayName(): string {

@@ -12412,3 +12412,36 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   padding: 0;
   border: 0;
 }
+
+.por1--embed {
+  min-height: 0;
+  background: transparent;
+}
+
+.por1--embed .por1__body {
+  display: block;
+}
+
+.linked-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--color-info-bg);
+}
+
+.linked-note p {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.linked-src {
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 12px;
+}

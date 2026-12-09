@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ConfidentialPage } from './pages/staff/confidential-page';
 import { AiWorkspacePage } from './pages/ai/ai-workspace-page';
 import { DesignSystemPage } from './pages/design-system/design-system';
 import { ForgotPage } from './pages/register/forgot-page';
@@ -52,6 +53,7 @@ export const routes: Routes = [
   { path: 'staff/tasks/:code', component: StaffTaskPage },
   { path: 'director', component: StaffHomePage, data: { role: 'director' } },
   { path: 'cases', component: CaseRegistryPage },
+  { path: 'confidential', component: ConfidentialPage },
   { path: 'director/filing', component: Por1Page, data: { review: 'director' } },
   { path: 'director/tasks/:code', component: StaffTaskPage, data: { role: 'director' } },
   { path: 'head', component: StaffHomePage, data: { role: 'head' } },

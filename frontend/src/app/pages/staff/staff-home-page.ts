@@ -8,7 +8,7 @@ import { TopHeader } from '../../top-header/top-header';
 import { assignmentReachesOfficer, groupHead, groupMembers, staffPeople, workGroups } from './staff-roster';
 import { listGrants, powerLabel, reviewGrant } from '../requests/proxy-grant';
 import { readFilingIntent } from '../requests/filing-intent';
-import { caseForForm, caseKey, findListedCase, showcaseCases, type ListedCase } from '../requests/request-cases';
+import { caseForForm, caseKey, documentsForStage, findListedCase, showcaseCases, stageResult, stepLabel, type ListedCase } from '../requests/request-cases';
 import { acceptedAssignees, addThaiMonths, assignmentStepLabel, assignmentStepTone, caseStatusLabel, consultAwaitingDirector, consultChannelLabel, filingOfficer, filingRefId, filingUnit, firstFiledOn, readCaseStatus, readConsult, readConsultAssigned, readConsultGroup, readConsultPlan, readConsultStep, readEofficeDirectorHandoff, readFilingGate, readDocNotice, readReceipt, readWorkAssignment, releaseFilingToDirector, writeApprovedBy, writeCaseStatus, writeConsultAssigned, writeConsultGroup, writeConsultPlan, writeConsultStep, writeEofficeDirectorHandoff, writeFilingGate, writeWorkAssignment, type ConsultChannel, type ConsultPlan, type ConsultStep, type FilingGate } from '../requests/case-status';
 
 type Bucket = 'in' | 'pending' | 'out' | 'follow' | 'group';
@@ -113,7 +113,7 @@ export class StaffHomePage implements OnDestroy {
   protected query = '';
   protected assignOpen = false;
   protected pickTasksOpen = false;
-  protected readonly consultGroups = workGroups;
+  protected readonly consultGroups = workGroups.filter((group) => group.unit === 'กองปกป้องและตอบโต้ทางการค้า');
   protected consultGroup = workGroups[0]?.name ?? '';
 
   private readonly accounts = inject(Accounts);
@@ -222,6 +222,25 @@ export class StaffHomePage implements OnDestroy {
     this.openCode = this.openCode === code ? '' : code;
   }
 
+  /** แฟ้มเคสตัวอย่าง: เส้นทางสถานะรายขั้น พร้อมผลและเอกสารของขั้นนั้น (ข้อมูลเดียวกับฝั่งผู้ยื่น) */
+  protected trailOf(row: TaskCase): { note: string; steps: { name: string; state: string; date: string; result: string; docs: string[] }[] } | null {
+    const item = findListedCase(row.caseId || row.code);
+    if (!item || item.draft) return null;
+    return {
+      note: item.note ?? '',
+      steps: item.steps.map((step) => {
+        const label = stepLabel(step.name);
+        return {
+          name: label,
+          state: step.state,
+          date: step.date ?? '',
+          result: step.state === 'todo' ? '' : stageResult(item, label, step.state === 'done'),
+          docs: step.state === 'todo' ? [] : documentsForStage(item, label),
+        };
+      }),
+    };
+  }
+
   protected taskKey(row: TaskCase): string {
     return `${row.caseId || row.code}:${row.title}`;
   }
@@ -285,9 +304,7 @@ export class StaffHomePage implements OnDestroy {
   private showcaseTasks(): TaskCase[] {
     if (this.role !== 'director' && this.role !== 'head' && this.role !== 'officer') return [];
     if (this.role !== 'director' && !this.myGroup().includes('(AD)')) return [];
-    const started = !!sessionStorage.getItem('dft-por1-case');
     return showcaseCases
-      .filter((item) => !(started && item.ref === this.filingRef))
       .map((item) => ({
         code: item.code,
         caseId: caseKey(item),
@@ -312,7 +329,9 @@ export class StaffHomePage implements OnDestroy {
       : this.role === 'officer' ? this.officerFlow(jobs)
       : this.role === 'bureau' ? this.bureauFlow()
       : [];
-    return [...live, ...this.showcaseTasks()];
+    // ตัวอย่างเคสทั้ง 3 ต้องอยู่ในบอร์ดเสมอ (ตรงกับฝั่งผู้ยื่น) ยกเว้นมีงานจริงของเคสเดียวกันแล้ว
+    const liveCodes = new Set(live.map((row) => row.code));
+    return [...live, ...this.showcaseTasks().filter((row) => !liveCodes.has(row.code))];
   }
 
   private flowReply(value: string | undefined): FlowOfficer['reply'] {

@@ -1,8 +1,13 @@
-<div class="por1">
+<div class="por1" [class.por1--embed]="embedded">
+  @if (!embedded) {
   <app-top-header class="fluid" />
+  }
   <div class="por1__body">
+    @if (!embedded) {
     <app-side-nav open="คำขอ" active="รายการยื่นคำขอ" />
+    }
     <main>
+      @if (!embedded) {
       <div class="review-pin">
         <header class="head">
           <div>
@@ -13,7 +18,7 @@
               <h1>{{ viewing ? 'แบบ ปร. 6' : filingTitle }}</h1>
               <app-status-tag [tone]="viewing ? 'info' : 'neutral'" [label]="viewing ? 'ดูแบบฟอร์ม' : 'ร่าง'" />
             </div>
-            <p>{{ viewing ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase : 'แบบคำขอให้ดำเนินการพิจารณาตอบโต้การหลบเลี่ยงมาตรการตอบโต้การทุ่มตลาดหรือการอุดหนุนตามมาตรา 71/6 วรรคหนึ่ง' }}</p>
+            <p>{{ viewing ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase : (baseLabel ? 'อ้างอิง Case ID ' + baseLabel + ' · ' : '') + 'แบบคำขอให้ดำเนินการพิจารณาตอบโต้การหลบเลี่ยงมาตรการตอบโต้การทุ่มตลาดหรือการอุดหนุนตามมาตรา 71/6 วรรคหนึ่ง' }}</p>
           </div>
           <div class="head__actions">
             <button type="button" class="head__history" aria-label="ประวัติคำขอ">
@@ -27,6 +32,7 @@
           </div>
         </header>
       </div>
+      }
       <section class="sheet">
         <app-filing-tabs />
         <div class="sheet__bar">

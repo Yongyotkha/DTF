@@ -224,9 +224,12 @@ export class Por2Page {
   private allFilled = false;
   protected reviewOpen = false;
   protected viewing = false;
+  /** ฝังในหน้าเจ้าหน้าที่ (route มี data.review): ไม่แสดงหัวเว็บและเมนูซ้ำ และเปิดแบบในโหมดดูเท่านั้น */
+  protected embedded = false;
   protected returnCase = '';
   protected caseRef = '';
   protected caseKind = '';
+  protected caseNo = '';
   protected uploadOpen = false;
   protected readOn = false;
   protected readonly behalfLeft = behalfLeft;
@@ -260,10 +263,11 @@ export class Por2Page {
   ) {
     const code = route.snapshot.queryParamMap.get('case') ?? '';
     this.returnCase = /^[A-Za-z0-9]+$/.test(code) ? code : '';
-    this.viewing = route.snapshot.queryParamMap.get('view') === '1' && !!this.returnCase;
-    this.menu = this.buildMenu();
+    this.embedded = !!route.snapshot.data['review'];
+    this.viewing = (route.snapshot.queryParamMap.get('view') === '1' || this.embedded) && !!this.returnCase;
     const item = this.returnCase ? caseForForm(this.returnCase, 'ปร.2') : undefined;
     if (item) this.applyListedCase(item);
+    this.menu = this.buildMenu();
     this.armCheck();
   }
 
@@ -271,7 +275,7 @@ export class Por2Page {
   private buildMenu(): StepsMenuSection[] {
     return [
       {
-        title: this.returnCase ? `Case ID ${this.returnCase}` : 'Case ID ยังไม่ระบุ',
+        title: this.caseNo || this.returnCase ? `Case ID ${this.caseNo || this.returnCase}` : 'Case ID ยังไม่ระบุ',
         items: [{ label: 'รายละเอียดการใช้มาตรการของสินค้า', state: 'onclick' }],
       },
       {
@@ -308,9 +312,10 @@ export class Por2Page {
   /** เปิดแบบตามสำนวนจริงของเคส ไม่ใช้ไฟล์ตัวอย่างที่ไม่ได้มาจากแฟ้ม */
   private applyListedCase(item: ListedCase): void {
     this.caseRef = item.ref;
+    this.caseNo = item.code;
     this.caseKind = item.kind;
     this.measure = item.measure.includes('อุดหนุน') ? 'subsidy' : 'dumping';
-    this.role = item.id === 'ad1022-56' ? 'อุตสาหกรรมภายใน' : 'ผู้ผลิตภายในประเทศ';
+    this.role = item.id === 'ad102256' ? 'อุตสาหกรรมภายใน' : 'ผู้ผลิตภายในประเทศ';
     this.goods = item.goods;
     this.origins = item.countries.join(', ');
     this.inForce = measureInForce(item);
@@ -320,7 +325,7 @@ export class Por2Page {
     // แบบ ปร.2 เป็นตัวแบบเอง เอกสารแนบคือ แบบ ปร.1 ของเคสนั้น
     this.evidence = item.documents.filter((file) => /แบบ ปร\.\s*1/u.test(file));
     this.evidenceReady = this.evidence.length > 0;
-    if (item.id === 'ad1022-56') {
+    if (item.id === 'ad102256') {
       // ค่าจาก แบบปร2_GL AD Rate Review CN, KR (ลงวันที่ 28 มี.ค. 2568) ในแฟ้มคำขอครั้งที่ 1
       this.signer = 'นายจิรพล ยิ่งสิทธิสวัสดิ์';
       this.roleTitle = 'Manager Corporate and External Affairs';

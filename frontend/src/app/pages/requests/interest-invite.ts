@@ -50,7 +50,24 @@ export type InterestFiling = {
   /** ไฟล์อื่นที่สแกนแนบ */
   files?: string[];
   note?: string;
+  /** ประเภทผู้มีส่วนได้เสียตามฟอร์มลงทะเบียนใน e-TR (เลือกได้หลายประเภท) */
+  partyTypes?: string[];
+  phone?: string;
+  /** ไฟล์ Digital Signature ของบริษัท (.p12) และรหัสสำหรับตรวจสอบ */
+  p12?: string[];
+  verifyCode?: string;
 };
+
+/** ประเภทผู้มีส่วนได้เสียตามหน้าจอลงทะเบียน e-TR คู่มือข้อ 5 พร้อมกลุ่มที่เจ้าหน้าที่ใช้จัดกลุ่ม */
+export const partyTypeChoices: { label: string; kind: InterestKind }[] = [
+  { label: 'ผู้ผลิตภายในประเทศ', kind: 'domestic' },
+  { label: 'ผู้ผลิต/ผู้ส่งออกจากต่างประเทศ', kind: 'exporter' },
+  { label: 'ผู้นำเข้า/ผู้ใช้ในประเทศ', kind: 'importer' },
+  { label: 'รัฐบาลของประเทศแหล่งกำเนิด/ผู้ส่งออก', kind: 'agency' },
+  { label: 'กลุ่มอุตสาหกรรมและสมาคมที่เกี่ยวข้อง (ผู้ผลิตในประเทศ)', kind: 'domestic' },
+  { label: 'กลุ่มอุตสาหกรรมและสมาคมที่เกี่ยวข้อง (ผู้นำเข้า/ผู้ใช้)', kind: 'importer' },
+  { label: 'ผู้ประกอบสินค้าตามมาตรา 71/1', kind: 'domestic' },
+];
 
 export type InterestVia = 'system' | 'outside';
 

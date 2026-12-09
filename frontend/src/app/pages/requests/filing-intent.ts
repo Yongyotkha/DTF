@@ -9,7 +9,7 @@ export type FilingIntent = {
   measure: string;
   codes: readonly string[];
   kind?: 'new' | 'review';
-  /** Case ID ของมาตรการเดิม เมื่อยื่นทบทวน */
+  /** Case ID ของมาตรการเดิม เมื่อยื่นทบทวน หรือมาตรการ AD/CVD ที่ถูกหลบเลี่ยง เมื่อยื่น ปร.6 ใหม่ */
   caseId?: string;
 };
 
@@ -41,16 +41,16 @@ export function clearFilingIntent(): void {
   }
 }
 
-/** เคสที่ประกาศผลแล้ว ซึ่งคำขอทบทวนนี้อ้างอิง */
+/** เคสที่ประกาศผลแล้ว ซึ่งคำขอทบทวนหรือคำขอหลบเลี่ยง (ปร.6) นี้อ้างอิง */
 export function reviewSourceCase(): ListedCase | null {
   const intent = readFilingIntent();
-  if (intent?.kind !== 'review' || !intent.caseId) return null;
+  if (!intent?.caseId) return null;
   return findListedCase(intent.caseId) ?? null;
 }
 
 export function reviewSourceLabel(formCode = ''): string {
   const intent = readFilingIntent();
-  if (intent?.kind !== 'review' || !intent.caseId) return '';
+  if (!intent?.caseId) return '';
   const item = (formCode ? caseForForm(intent.caseId, formCode) : undefined) ?? reviewSourceCase();
   const code = item ? caseNumberLabel(item) : intent.caseId;
   const goods = item?.goods ? ` · ${item.goods}` : '';

@@ -181,7 +181,7 @@
         <app-button class="icon-before" type="outline" label="ย้อนกลับ" (click)="backToKind()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </app-button>
-        <app-button type="primary" [label]="filingKind === 'review' ? 'ถัดไป เลือก Case ID' : 'ถัดไป'" [state]="canContinue() ? 'default' : 'disabled'" (click)="continueFiling()">
+        <app-button type="primary" [label]="requiresCase ? 'ถัดไป เลือก Case ID' : 'ถัดไป'" [state]="canContinue() ? 'default' : 'disabled'" (click)="continueFiling()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </app-button>
       </footer>
@@ -195,7 +195,7 @@
         }
         <app-input-field class="block case-search" label="ค้นหา Case ID" placeholder="ค้นหาเลขเคส สินค้า หรือมาตรการ" [editable]="true" [value]="caseQuery" (valueChange)="caseQuery = $event" />
         @if (!filteredReviewCases.length) {
-          <p class="chooser__empty">ไม่พบเคสที่ประกาศผลแล้วในมาตรการนี้</p>
+          <p class="chooser__empty">{{ needsBaseCase ? 'ไม่พบมาตรการ AD/CVD ที่ประกาศผลชั้นที่สุดขึ้นไป' : 'ไม่พบเคสที่ประกาศผลแล้วในมาตรการนี้' }}</p>
         } @else {
           <div class="cards case-cards" role="radiogroup" aria-label="Case ID">
             @for (item of filteredReviewCases; track item.id) {

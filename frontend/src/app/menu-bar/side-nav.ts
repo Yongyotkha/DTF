@@ -52,6 +52,7 @@ type NavMenu = { title: string; items: string[] };
 
 const applicantMenus: NavMenu[] = [
   { title: 'คำขอ', items: ['รายการยื่นคำขอ', 'มอบหมายผู้กระทำการแทน', 'รับ–ส่งข้อมูลอื่น ๆ'] },
+  { title: 'กระบวนการไต่สวน', items: ['ลงทะเบียนผู้มีส่วนได้ส่วนเสีย'] },
   { title: 'คำร้อง', items: ['ขอพบเจ้าหน้าที่', 'ขอข้อมูลข่าวสาร'] },
 ];
 
@@ -72,13 +73,13 @@ const directorMenus: NavMenu[] = [
 
 const headMenus: NavMenu[] = [
   { title: 'งาน', items: ['รายงานผลหรือส่งต่อ', 'รายการยื่นคำขอ'] },
-  { title: 'กระบวนการไต่สวน', items: ['อนุมัติเอกสารฉบับเปิดเผย', 'Case ID'] },
+  { title: 'กระบวนการไต่สวน', items: ['อนุมัติเอกสารฉบับเปิดเผย', 'พื้นที่จัดการความลับ', 'Case ID'] },
   { title: 'รายงาน', items: ['ตรวจสอบการรายงานผล'] },
 ];
 
 const officerMenus: NavMenu[] = [
   { title: 'งาน', items: ['ติดตามกระบวนงานยื่นคำขอ', 'บันทึกรับเรื่อง', 'รายการยื่นคำขอ'] },
-  { title: 'กระบวนการไต่สวน', items: ['แจ้งผู้มีส่วนได้เสีย', 'Case ID', 'รับ–ส่งข้อมูลอื่น ๆ', 'แบบสอบถาม'] },
+  { title: 'กระบวนการไต่สวน', items: ['แจ้งผู้มีส่วนได้เสีย', 'พื้นที่จัดการความลับ', 'Case ID', 'รับ–ส่งข้อมูลอื่น ๆ', 'แบบสอบถาม'] },
   { title: 'คำร้อง', items: ['คำร้องขอพบเจ้าหน้าที่', 'คำร้องขอข้อมูลข่าวสาร'] },
 ];
 
@@ -293,6 +294,8 @@ export class SideNav implements OnInit, OnDestroy {
       void this.router.navigateByUrl('/requests/proxy');
     } else if (label === 'ลงทะเบียนผู้มีส่วนได้ส่วนเสีย' || label === 'แจ้งผู้มีส่วนได้เสีย' || label === 'อนุมัติผู้มีส่วนได้เสีย') {
       void this.router.navigateByUrl('/requests/interest');
+    } else if (label === 'พื้นที่จัดการความลับ') {
+      void this.router.navigateByUrl('/confidential');
     } else if (label === 'Case ID') {
       void this.router.navigateByUrl(internal ? '/cases' : '/requests/cases');
     } else if (label === 'รับ–ส่งข้อมูลอื่น ๆ') {

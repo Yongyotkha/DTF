@@ -2,7 +2,7 @@ export type StaffPerson = { name: string; title: string; unit: string; work?: st
 
 export const staffGroups = ['กรมการค้าต่างประเทศ', 'กองปกป้องและตอบโต้ทางการค้า', 'กลุ่มงานไต่สวน', 'กลุ่ม บท.'];
 
-export type WorkGroup = { name: string; detail: string; unit: string; count: number };
+export type WorkGroup = { name: string; detail: string; unit: string; count?: number };
 
 /** กลุ่มงานย่อยในกองปกป้อง ตามหน้ามอบหมายของเคสนี้ */
 export const workGroups: WorkGroup[] = [
@@ -11,6 +11,9 @@ export const workGroups: WorkGroup[] = [
   { name: 'กลุ่มงานมาตรการป้องกัน (SG)', detail: 'รับผิดชอบการไต่สวนมาตรการป้องกัน', unit: 'กองปกป้องและตอบโต้ทางการค้า', count: 6 },
   { name: 'กลุ่มงานวิเคราะห์และการกำหนดมาตรการ', detail: 'สนับสนุนการวิเคราะห์ข้อมูลและเสนอแนะ', unit: 'กองปกป้องและตอบโต้ทางการค้า', count: 5 },
   { name: 'กลุ่ม บท.', detail: 'แตกเคสจากสรุปประชุมรายเดือน ทำมติและรายงานเสนอกรม', unit: 'กองปกป้องและตอบโต้ทางการค้า', count: 3 },
+  { name: 'บร./AC1', detail: 'คำขอหลบเลี่ยงมาตรการ เหล็กแผ่นรีดร้อน', unit: 'กองบริหารการนำเข้าและรับรองถิ่นกำเนิด' },
+  { name: 'บร./AC2', detail: 'คำขอหลบเลี่ยงมาตรการ หลอดและท่อ เหล็กแผ่นรีดเย็น', unit: 'กองบริหารการนำเข้าและรับรองถิ่นกำเนิด' },
+  { name: 'บร./AC3', detail: 'คำขอหลบเลี่ยงมาตรการ เหล็กเคลือบสังกะสี', unit: 'กองบริหารการนำเข้าและรับรองถิ่นกำเนิด' },
 ];
 
 const adGroup = 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)';

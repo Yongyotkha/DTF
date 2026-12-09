@@ -278,6 +278,8 @@ export class RequestsPage implements OnDestroy {
     if (measure === 'มาตรการ CVD') params['measure'] = 'cvd';
     else if (measure === 'มาตรการ AD') params['measure'] = 'ad';
     if (intent?.kind === 'review' && intent.caseId) params['case'] = intent.caseId;
+    // ยื่นคำขอหลบเลี่ยงมาตรการ (ปร.6) ใหม่ ต้องอ้างอิง Case ID ของมาตรการ AD/CVD ที่ประกาศผลแล้ว
+    else if (intent?.kind === 'new' && intent.caseId) params['base'] = intent.caseId;
     return params;
   }
 
@@ -293,7 +295,7 @@ export class RequestsPage implements OnDestroy {
 
   protected pickFilingKind(value: FilingKind): void {
     this.filingKind = value;
-    if (value !== 'review') this.filingCaseId = '';
+    this.filingCaseId = '';
   }
 
   protected canContinueKind(): boolean {
@@ -302,7 +304,7 @@ export class RequestsPage implements OnDestroy {
 
   protected continueKind(): void {
     if (!this.canContinueKind() || !this.filingKind) return;
-    if (this.filingKind !== 'review') this.filingCaseId = '';
+    this.filingCaseId = '';
     this.goToFormsStep();
   }
 
@@ -324,15 +326,28 @@ export class RequestsPage implements OnDestroy {
     return /AD|ทุ่มตลาด|มาตรา\s*5[6-9]/u.test(raw) || (!/CVD|SG|AC|อุดหนุน|ปกป้อง|หลบเลี่ยง/u.test(raw) && caseNumberLabel(item).startsWith('AD'));
   }
 
+  /** ยื่นคำขอใหม่แบบ ปร.6 (หลบเลี่ยงมาตรการ) ต้องเลือกมาตรการ AD/CVD เดิมที่ประกาศผลแล้วก่อน */
+  protected get needsBaseCase(): boolean {
+    return this.filingKind === 'new' && this.measure === 'มาตรการ AC' && this.chosenCodes().includes('ปร. 6');
+  }
+
+  protected get requiresCase(): boolean {
+    return this.filingKind === 'review' || this.needsBaseCase;
+  }
+
   protected get reviewCaseOptions(): ListedCase[] {
     const seen = new Set<string>();
     const rows: ListedCase[] = [];
+    const base = this.needsBaseCase;
     // รายการคำขอซ่อนเคสตัวอย่างไว้ แต่ตอนทบทวนต้องเลือกเคสที่ประกาศผลแล้วได้
     for (const item of archiveCases) {
       const code = caseNumberLabel(item);
       if (code === '—' || seen.has(code)) continue;
       if (!this.isAnnouncedCase(item)) continue;
-      if (!this.caseMatchesMeasure(item, this.measure)) continue;
+      if (base) {
+        // มาตรการเดิมที่ถูกหลบเลี่ยงต้องเป็น AD หรือ CVD (ไม่ใช่ AC) และประกาศผลชั้นที่สุดขึ้นไป
+        if (code.startsWith('AC') || !(this.caseMatchesMeasure(item, 'มาตรการ AD') || this.caseMatchesMeasure(item, 'มาตรการ CVD'))) continue;
+      } else if (!this.caseMatchesMeasure(item, this.measure)) continue;
       seen.add(code);
       rows.push(item);
     }
@@ -405,7 +420,7 @@ export class RequestsPage implements OnDestroy {
       measure: this.measure,
       codes,
       kind: this.filingKind || undefined,
-      caseId: this.filingKind === 'review' ? this.filingCaseId || undefined : undefined,
+      caseId: this.requiresCase ? this.filingCaseId || undefined : undefined,
     } as const;
   }
 
@@ -439,12 +454,11 @@ export class RequestsPage implements OnDestroy {
   protected continueFiling(): void {
     const picked = this.chosenCodes();
     if (!picked.length || !this.filingKind) return;
-    if (this.filingKind === 'review') {
-      saveFilingIntent(this.intentPayload(picked));
+    saveFilingIntent(this.intentPayload(picked));
+    if (this.requiresCase) {
       this.goToCaseStep();
       return;
     }
-    saveFilingIntent(this.intentPayload(picked));
     const form = this.visibleForms.find((item) => picked.includes(item.code) && item.route);
     if (form) {
       this.openForm(form.code);
@@ -519,7 +533,7 @@ export class RequestsPage implements OnDestroy {
 
   protected get chooserTitle(): string {
     if (this.filingStep === 'kind') return 'เลือกประเภทการยื่นคำขอ';
-    if (this.filingStep === 'case') return 'เลือก Case ID ที่จะทบทวน';
+    if (this.filingStep === 'case') return this.needsBaseCase ? 'เลือก Case ID ของมาตรการที่ถูกหลบเลี่ยง' : 'เลือก Case ID ที่จะทบทวน';
     if (this.filingStep === 'forms') {
       return this.filingKind === 'review' ? 'เลือกแบบฟอร์มทบทวน' : 'เลือกแบบฟอร์มยื่นมาตรการใหม่';
     }
@@ -530,6 +544,9 @@ export class RequestsPage implements OnDestroy {
     if (this.filingStep === 'kind') return 'เลือกประเภทให้ตรงกับสถานะมาตรการของคุณ แล้วระบบจะแสดงแบบฟอร์มที่เกี่ยวข้อง';
     if (this.filingStep === 'case') {
       const forms = this.chosenFormLabel;
+      if (this.needsBaseCase) {
+        return `แสดงเฉพาะมาตรการ AD/CVD ที่ประกาศผลชั้นที่สุดขึ้นไป · แบบ ${forms}`;
+      }
       return forms
         ? `แสดงเฉพาะเคสที่ประกาศผลแล้วในมาตรการที่เลือก · แบบ ${forms}`
         : 'แสดงเฉพาะเคสที่ประกาศผลแล้วในมาตรการที่เลือก';

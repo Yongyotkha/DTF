@@ -10,7 +10,7 @@ import { StatusTag } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
 import { filingMeasureTitle } from './filing-intent';
 import { caseFormExtra } from './case-form';
-import { findListedCase } from './request-cases';
+import { caseForForm, findListedCase, measureInForce, type ListedCase } from './request-cases';
 import { scrollFormToTop } from './form-scroll';
 
 type TocItem = { id: string; label: string };
@@ -88,7 +88,11 @@ export class Por6Page {
     'ข้าพเจ้าขอรับรองว่า ข้อความข้างต้นนี้ตลอดจนข้อความในเอกสารผนวกที่แนบและเอกสารหลักฐานที่นำมาประกอบคำขอฉบับนี้เป็นความจริงและถูกต้องทุกประการและหากข้อมูลและเอกสารหลักฐานที่ปรากฏในคำขอฉบับนี้เป็นข้อมูลเท็จ ข้าพเจ้าขอรับผิดตามกฎหมายแต่เพียงผู้เดียว และขอรับรองว่าข้าพเจ้าได้รับมอบหมายให้ดำเนินการแทนผู้ร้องเรียนรายอื่นดังกล่าวในฐานะผู้ยื่นคำขอ';
   protected pledgeSignedName = '';
   protected viewing = false;
+  protected embedded = false;
   protected returnCase = '';
+  /** Case ID ของมาตรการ AD/CVD ที่ถูกหลบเลี่ยง (ตอนยื่นคำขอใหม่) */
+  protected baseCase = '';
+  protected baseLabel = '';
   protected caseRef = '';
   protected reviewOpen = false;
   protected uploadOpen = false;
@@ -175,8 +179,19 @@ export class Por6Page {
   ) {
     const code = route.snapshot.queryParamMap.get('case') ?? '';
     this.returnCase = /^[A-Za-z0-9]+$/.test(code) ? code : '';
-    this.viewing = route.snapshot.queryParamMap.get('view') === '1' && !!this.returnCase;
-    if (this.viewing) this.fillCase();
+    this.embedded = !!route.snapshot.data['review'];
+    this.viewing = (route.snapshot.queryParamMap.get('view') === '1' || this.embedded) && !!this.returnCase;
+    if (this.viewing) {
+      this.fillCase();
+      return;
+    }
+    const base = route.snapshot.queryParamMap.get('base') ?? '';
+    const baseItem = /^[A-Za-z0-9]+$/.test(base) ? findListedCase(base) : undefined;
+    if (baseItem) {
+      this.baseCase = baseItem.code;
+      this.baseLabel = `${baseItem.code} ${baseItem.goods}`;
+      this.fillFromBase(baseItem);
+    }
   }
 
   protected get completion(): boolean {
@@ -455,8 +470,13 @@ export class Por6Page {
   }
 
   private fillCase(): void {
-    const item = findListedCase(this.returnCase);
+    const item = caseForForm(this.returnCase, 'ปร.6');
     if (!item) return;
+    this.caseRef = item.ref;
+    if (item.id === 'ac1001') {
+      this.fillAlloy();
+      return;
+    }
     const extra = caseFormExtra(item);
     this.caseRef = item.ref;
     this.measure = 'dumping';
@@ -479,6 +499,116 @@ export class Por6Page {
     attach('catalog', extra.files.catalog);
     attach('modeProof', extra.files.inquiry);
     attach('poaSigned', extra.files.power);
+  }
+
+  /** แบบ ปร.6 คำขอหลบเลี่ยงมาตรการ AD เหล็กแผ่นรีดร้อนเจืออัลลอย (จีน) ยื่น 12/01/2566 ข้อมูลตามแบบฉบับเปิดเผยที่ยื่นจริง */
+  private fillAlloy(): void {
+    this.measure = 'dumping';
+    this.filing = 'some';
+    this.power = true;
+    this.company = 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน) และ บริษัท จี สตีล จำกัด (มหาชน)';
+    this.nationality = 'ไทย';
+    this.address = 'เลขที่ 28/1 อาคารประภาวิทย์ ชั้น 2-3 ถนนสุรศักดิ์ แขวงสีลม เขตบางรัก กรุงเทพฯ 10500';
+    this.phone = '02-238-3063';
+    this.fax = '02-236-8892';
+    this.email = 'kittikomp@ssi-steel.com';
+    this.agent = 'นายกิตติคม พูลสมบัติ หรือ นายประกิต กาญจนการไกร';
+    this.agentPhone = '02-238-3063 ต่อ 1288';
+    this.agentFax = '02-236-8892';
+    this.agentEmail = 'kittikomp@ssi-steel.com, prakitk@ssi-steel.com';
+    this.priorAid = [
+      '1) AD เหล็กแผ่นรีดร้อน 14 ประเทศ: ประกาศผลทบทวน 21 พ.ค. 2558 และ 8 มิ.ย. 2564 สถานะบังคับใช้',
+      '2) AD เหล็กแผ่นรีดร้อน จีนและมาเลเซีย: ประกาศ 11 ส.ค. 2554, ผลทบทวน 22 มิ.ย. 2560, เปิดทบทวน 20 มิ.ย. 2565 สถานะอยู่ระหว่างทบทวน',
+      '3) AD เหล็กแผ่นรีดร้อนเจือโบรอน จีน: ประกาศ 25 ธ.ค. 2555, ผลทบทวน 12 ธ.ค. 2561 สถานะบังคับใช้',
+      '4) AD เหล็กแผ่นรีดร้อน บราซิล อิหร่าน ตุรกี: ประกาศ 15 พ.ค. 2560 สถานะอยู่ระหว่างทบทวน',
+      '5) AD เหล็กแผ่นรีดร้อน เวียดนาม อียิปต์: ประกาศ 30 พ.ย. 2564 สถานะบังคับใช้',
+      '6) มาตรการปกป้อง เหล็กแผ่นรีดร้อนเจืออื่น ๆ: 13 ก.ย. 2556 ยุติ 27 ก.พ. 2562',
+      '7) มาตรการปกป้อง เหล็กแผ่นรีดร้อนไม่เจือ: 22 ธ.ค. 2557 ยุติ 7 มิ.ย. 2563',
+    ].join('\n');
+    this.adapt = 'อุตสาหกรรมภายในบริษัทได้มีการพัฒนาปรับตัวและปรับปรุงโครงสร้างการผลิตให้สามารถแข่งขันในตลาด และมีการดูแลผู้ใช้สินค้าที่ได้รับผลกระทบจากการใช้มาตรการตอบโต้ฯ โดยมีรายละเอียดดังสิ่งที่ส่งมาด้วย 1';
+    this.notice = 'การตอบโต้การทุ่มตลาดสินค้าเหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วนที่มีแหล่งกำเนิดจากสาธารณรัฐประชาชนจีนและประเทศมาเลเซีย (ฉบับที่ 3) พ.ศ. 2554';
+    this.noticeDate = '11/08/2554';
+    this.subjectGoods = 'สินค้าเหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วน ที่มีแหล่งกำเนิดจากสาธารณรัฐประชาชนจีนและประเทศมาเลเซีย ความหนา 0.9 ถึง 100.0 มม. ความกว้าง 100 ถึง 3,200 มม.';
+    this.subjectHs = 'ตามสิ่งที่ส่งมาด้วย 2.1';
+    this.country = 'สาธารณรัฐประชาชนจีน';
+    this.subjectParties = 'สาธารณรัฐประชาชนจีน อัตราอากร AD เท่ากับ 30.91% ทั้งหมด';
+    this.parties['3.1'] = [
+      { name: "ANGANG STEEL COMPANY LIMITED", address: "Ansteel Factory, Tiexi District, ANSHAN, LIA 114021, CN", phone: "86-412-673-4878", fax: "86-412-672-7772", web: "http://www.ansteel.com.cn", email: "" },
+      { name: "ANGANG STEEL COMPANY LIMITED BAYUQUAN IRON & STEEL SUBSIDIARY", address: "Production Area of Angang Steel, Tie Xi District, Anshan City, Liaoning", phone: "86-41-2673-4878", fax: "86-41-2672-7772", web: "http://en.ansteel.cn/about/lianxiwomen/", email: "ag6723090@163.com" },
+      { name: "BAOSHAN IRON & STEEL CO., LTD.", address: "Baosteel Administrative Center, No. 885 Fujin Road, Baoshan District, Shanghai 201900", phone: "86 21 2664 7000", fax: "86 21 2664 6999", web: "www.baosteel.com", email: "ir@baosteel.com" },
+      { name: "BAOSTEEL ZHANJIANG IRON & STEEL CO., LTD.", address: "Baosteel Zhanjiang Iron & Steel Plant, Dongjian town, Donghai Island, Zhanjiang City, Guangdong Province, 430083 China", phone: "86-27-8689-1081", fax: "86-27-8680-7875", web: "www.baosteel.com/about/product", email: "" },
+      { name: "BENGANG STEEL PLATES CO., LTD", address: "16 Renmin Road Pingshan District Benxi Liaoning Benxi, Liaoning, 117000 China", phone: "86-24-4782-8360", fax: "86-24-4782-4158", web: "", email: "bgbczjc761@126.com" },
+      { name: "HBIS COMPANY LIMITED CHENGDE BRANCH", address: "No.1 Gangcheng road, Luanhe town, Shuangluan district, Chengde city, Hebei province 067102", phone: "86 31 4407 6988", fax: "86 31 4407 6781", web: "www.cdsteel.cn", email: "cg@cdsteel.cn" },
+      { name: "HEBEI YANSHAN IRON AND STEEL GROUP CO.,LTD.", address: "No.9 Binhe Road, Tangshan, Hebei,China, 063000", phone: "86 31 5270 2409", fax: "86 31 5270 2449", web: "www.tangsteel.com", email: "" },
+      { name: "JIANGSU SHAGANG GROUP CO., LTD", address: "Jinfeng Town Zhangjiagang, 215600 China", phone: "86-512-5856-8800", fax: "86-512-5855-0336", web: "www.sha-steel.com", email: "" },
+      { name: "MINMETALS YINGKOU MEDIUM PLATE CO.,LTD.", address: "No.1 Fanrong Road, Yejin Street, Laobian District Yingkou, Liaoning, 115005 china", phone: "86-417-3256-011", fax: "86-417-3256-000", web: "www.rgykzb.com/en/", email: "" },
+      { name: "NANJING IRON & STEEL COMPANY LIMITED", address: "Xiyejiadian Liouhe Dt. Nanjing Jiangsu Nanjing; Jiangsu; 210035 China", phone: "86-25-5707-2073", fax: "", web: "www.600282.net", email: "nggf@600282.net" },
+      { name: "NANYANG HANYE SPECIAL STEEL CO., LTD.", address: "Huiche Industrial Zone Xixia County Nanyang, 474500 China", phone: "86-377-6969-5621", fax: "86-377-6039-6230", web: "www.hanyesteel.com", email: "contact@hanyesteel.com" },
+      { name: "RIZHAO STEEL WIRE CO.,LTD.", address: "No. 600 Yanhai Road, Rizhao City, Shandong, 276803 China", phone: "86-633-2969-580", fax: "86-633-6181-166", web: "https://rizhaosteel.diytrade.com/", email: "" },
+      { name: "RIZHAO STEEL YINGKOU MEDIUM PLATE CO.,LTD.", address: "No.600, Binhai Road，Rizhao City, Shandong, China", phone: "86-633-6187610", fax: "", web: "https://www.rizhaosteel.com/en/", email: "rzgt@rizhaosteel.com" },
+      { name: "SHANGHAI MEISHAN IRON & STEEL CO., LTD", address: "Xinjian Zhonghuamenwai Yuhuatai District Nanjing, 210039 China", phone: "86-25-8636-3114", fax: "", web: "", email: "" },
+      { name: "TANGSHAN YANSHAN IRON AND STEEL CO.,LTD", address: "West Qian'an Railway Station Qian'an City Tangshan, 063000 China", phone: "86-315-7967-902", fax: "", web: "", email: "" },
+      { name: "XINYU IRON & STEEL CO., LTD.", address: "Xinyu Iron and Steel Group, Xingang Metallurgical Road, Yushui District, Xinyu City, 338001 China", phone: "86-790-6293-157", fax: "86-790-6294-999", web: "www.xinsteel.com.cn", email: "zyj@xinsteel.com.cn" },
+      { name: "ZHONGPU (HANDAN) IRON AND STEEL CO.,LTD.", address: "Yangyi Town, Wu an City, Hebei Province, 056305", phone: "86-310-5178-900", fax: "", web: "http://www.pygt.cn/indexEng.asp", email: "pygt@pygt.cn" },
+    ];
+    this.currency = 'บาท';
+    this.exchange = 'ตามสิ่งที่ส่งมาด้วย 12, 14 และ 20';
+    this.exchangeSource = 'ธนาคารแห่งประเทศไทย';
+    this.tradePattern = 'หลังมีมาตรการ AD HR จีน/มาเลเซีย ผู้ส่งออกเปลี่ยนมาส่งสินค้าเหล็กแผ่นรีดร้อนเจืออัลลอยอื่นที่ไม่ใช่โบรอน เพื่อไม่ต้องชำระอากร AD ปริมาณนำเข้าสินค้า AC เพิ่มจาก 173,296.25 ตันในปี 2564 เป็น 377,320.83 ตันในปี 2565 (เพิ่มขึ้น 117.73%) และมีสัดส่วนต่อการผลิตในประเทศ 16.33% (ตารางที่ 3.2.1-3.2.2)';
+    this.modes = { ...this.modes, modify: true };
+    this.modifyWhere = 'origin';
+    this.consideredGoods = 'สินค้าเหล็กแผ่นรีดร้อนชนิดเป็นม้วนและไม่เป็นม้วน เจืออัลลอย ความหนา 0.9 ถึง 100.0 มม. ความกว้าง 100 ถึง 3,200 มม. แหล่งกำเนิดจากสาธารณรัฐประชาชนจีน (ค่าเคมีตามสิ่งที่ส่งมาด้วย 15)';
+    this.consideredHs = 'ตามสิ่งที่ส่งมาด้วย 3';
+    this.economy = 'ราคานำเข้ารวม 31,138.82 บาท/ตัน ต่ำกว่าราคาสินค้าที่ถูกใช้มาตรการ AD หลังรวมอากรนำเข้าและอากร AD (40,901.70 บาท/ตัน) อยู่ 9,762.88 บาท/ตัน หลบเลี่ยงอากร AD ได้ 9,220.66 บาท/ตัน ขณะที่ต้นทุนเจืออัลลอยเพิ่มเพียงประมาณ 272.03 บาท/ตัน จึงไม่มีเหตุผลทางเศรษฐกิจรองรับ นอกจากเพื่อมิให้อยู่ภายใต้อากรตอบโต้การทุ่มตลาด';
+    this.priceEffect = 'ราคาส่งออกสินค้าที่ถูกพิจารณาจากจีน ระดับ CIF ปี 2565 เฉลี่ย 30,779.99 บาท/ตัน รวมค่าใช้จ่ายผ่านพิธีการและค่าบริการ 358.83 บาท/ตัน เป็นราคา FOT 31,138.82 บาท/ตัน เทียบกับราคาเป้าหมายของอุตสาหกรรมภายใน 33,802.68 บาท/ตัน (ต้นทุนการผลิต 17,291.70 + ค่าใช้จ่ายขายและบริหาร 2,808.01 + กำไรที่เหมาะสม 10% 2,009.97 บาท/ตัน)';
+    this.volumeEffect = 'ก่อนมาตรการ AD ปี 2552-2553 สินค้า AC นำเข้า 2,013.88 และ 40,689.56 ตัน ต่อมาเพิ่มขึ้นต่อเนื่อง ปี 2565 เพิ่มจาก 173,296.25 ตัน เป็น 377,320.83 ตัน (+117.73%) เทียบปี 2553 เพิ่ม 827.32% และสัดส่วนต่อการผลิตในประเทศเพิ่มจาก 1.09% เป็น 16.33%';
+    this.dumpingProof = 'มูลค่าปกติ ณ ระดับ FOB 24,585.28 บาท/ตัน จากข้อมูล GTA เดือน ต.ค. 2558 (การต่ออายุมาตรการ AD ครั้งล่าสุด) ปรับตามราคา Slab เดือน ต.ค. 2565 (ต่างกัน 8,830.55 บาท/ตัน) และหักค่าขนส่งจากท่าเรือถึงโรงงาน แล้วเปรียบเทียบกับราคาส่งออกสินค้าที่ถูกพิจารณา (ตารางที่ 3.6.1)';
+    this.compare = {
+      [this.compareRows[3]]: { left: 'เหล็กกล้าคาร์บอน (ไม่มีธาตุเจือเข้าข่ายเหล็กกล้าคาร์บอนเจืออัลลอย)', right: 'เหล็กกล้าคาร์บอนเจืออัลลอย (ไม่รวมสินค้าเหล็กเจือโบรอนที่อยู่ในขอบข่าย AD โบรอนจากจีน) ตามสิ่งที่ส่งมาด้วย 15' },
+      [this.compareRows[4]]: { left: 'รายละเอียดดังสิ่งที่ส่งมาด้วย 7', right: 'รายละเอียดดังสิ่งที่ส่งมาด้วย 7 เหมือนกันกับสินค้าที่ถูกใช้มาตรการตอบโต้' },
+      [this.compareRows[5]]: { left: 'วัตถุดิบ Slab น้ำหนัก 5-32 ตัน ความหนา 160-250 มม. (สิ่งที่ส่งมาด้วย 8.1-8.2)', right: 'เหมือนกันกับสินค้าที่ถูกใช้มาตรการ เจือในกระบวนการ Ladle Heating Furnace ซึ่งเป็นขั้นตอนผลิต Slab (สิ่งที่ส่งมาด้วย 8.2)' },
+    };
+    this.parties['5.1'] = [{ ...this.blankParty(), name: 'รายชื่อผู้นำเข้าสินค้าที่ถูกพิจารณา ตามสิ่งที่ส่งมาด้วย 9' }];
+    this.parties['5.2'] = [
+      { name: "กลุ่มอุตสาหกรรมเหล็ก สภาอุตสาหกรรมแห่งประเทศไทย", address: "ชั้น 8 อาคารปฏิบัติการเทคโนโลยีเชิงสร้างสรรค์ เลขที่ 2 ถนนนางลิ้นจี่ แขวงทุ่งมหาเมฆ เขตสาทร กรุงเทพมหานคร 10120", phone: "02-345-1000", fax: "02-345-1295-9", web: "https://www.fti.or.th", email: "information@fti.or.th" },
+      { name: "สมาคมเหล็กแผ่นรีดร้อนไทย", address: "28/1 อาคารประภาวิทย์ ชั้น 3 ถ.สุรศักดิ์ สีลม บางรัก กรุงเทพฯ 10500", phone: "02-238-3063", fax: "02-236-8892", web: "https://the-association-of-thai-hot-rolled.business.site/", email: "athfthailand@gmail.com" },
+      { name: "สมาคมเหล็กแผ่นรีดเย็นไทย", address: "28/1 อาคารประภาวิทย์ ชั้น 5 ถ.สุรศักดิ์ สีลม บางรัก กรุงเทพฯ 10500", phone: "02-6300300", fax: "02-6300320-2", web: "", email: "" },
+      { name: "สมาคมผู้ผลิตท่อโลหะและแปรรูปเหล็กแผ่น", address: "อาคารสำนักพัฒนาอุตสาหกรรมรายสาขา ชั้น 1 ซอยตรีมิตร ถนนพระราม 4 แขวงพระโขนง เขตคลองเตย กรุงเทพฯ 10110", phone: "0-2712-1179", fax: "0-2712-1179", web: "www.thaimetaltube.com", email: "info@thaimetaltube.com" },
+      { name: "สมาคมต่อเรือและซ่อมเรือไทย", address: "96/67-68 หมู่ 9 ถนนพระราม 2 ซอย 30 แขวงบางมด เขตจอมทอง กรุงเทพฯ 10150", phone: "0-2452-1266", fax: "0-2452-1267", web: "http://www.tsba.or.th", email: "thaiship_tsba@yahoo.com" },
+    ];
+    this.parties['5.3'] = [{ ...this.blankParty(), name: 'รายชื่อบริษัทที่ซื้อสินค้าจากผู้ยื่นคำขอ ตามสิ่งที่ส่งมาด้วย 10' }];
+    this.parties['annex-b1'] = [
+      { name: "บมจ. สหวิริยาสตีลอินดัสตรี", address: "เลขที่ 28/1 อาคารประภาวิทย์ ชั้น 2-3 ถนนสุรศักดิ์ แขวงสีลม เขตบางรัก กรุงเทพฯ 10500", phone: "02-238-3063", fax: "02-236-8892", web: "www.ssi-steel.com", email: "kittikomp@ssi-steel.com" },
+      { name: "บมจ. จีสตีล", address: "เลขที่ 88 ปาโซ่ ทาวเวอร์ ชั้น 18 ถนนสีลม แขวงสุริยวงศ์ เขตบางรัก กรุงเทพฯ 10500", phone: "02-634-2222", fax: "02-634-4114", web: "www.gsteel.com", email: "pasakorn@gjsteel.co.th" },
+      { name: "บมจ. จี เจ สตีล", address: "เลขที่ 88 อาคารปาโซ่ ชั้น 24 ถนนสีลม แขวงสุริยวงศ์ เขตบางรัก กรุงเทพฯ 10500", phone: "02-267-8222", fax: "02-267-9048", web: "www.gjsteel.co.th", email: "pasakorn@gjsteel.co.th" },
+      { name: "บมจ. สหวิริยาเพลทมิล", address: "28/1 อาคารประภาวิทย์ ชั้น 4 ถนนสุรศักดิ์ แขวงสีลม เขตบางรัก กรุงเทพมหานคร 10500", phone: "02-630-0257-61", fax: "02-630-0267", web: "www.spm-plate.com", email: "rawik@ssi-steel.com" },
+    ];
+    this.files = {
+      aVolume: [],
+      bVolume: ['SSI-เอกสารแนบ production.pdf', 'ข้อมูลปริมาณการผลิต - Gsteel.pdf', 'ข้อมูลปริมาณการผลิต - GJS.pdf'],
+      trade: ['สิ่งที่ส่งมาด้วย 3 (HS Code AC CN).pdf', 'สิ่งที่ส่งมาด้วย 3.1 (2560-2564).pdf'],
+      modeProof: ['สิ่งที่สงมาด้วย 7 (มาตรฐานและชั้นคุณภาพ).pdf'],
+      price: ['ค่าขนส่งในประเทศ บางสะพาน-กรุงเทพฯ.pdf'],
+      catalog: ['ตอนที่ 72 พิกัดเหล็กและเหล็กกล้า.pdf'],
+      other: ['นส. นำส่ง.pdf'],
+    };
+    this.signer = 'นายประกิต กาญจนการไกร และ นายภาสกร สิริกันตโชติ';
+    this.signerPrint = this.signer;
+    this.roleTitle = 'ผู้มีอำนาจกระทำการแทน/ผู้รับมอบอำนาจ';
+    this.signedDate = '12/01/2566';
+    this.ack = true;
+  }
+
+  /** ยื่นใหม่: นำข้อมูลมาตรการ AD/CVD ที่ถูกหลบเลี่ยง (ประกาศผลแล้ว) มาใส่ส่วนที่ 2 */
+  private fillFromBase(item: ListedCase): void {
+    const force = measureInForce(item);
+    this.measure = item.measure.includes('CVD') || item.measure.includes('อุดหนุน') ? 'subsidy' : 'dumping';
+    this.subjectGoods = item.goods;
+    this.country = item.countries.join(' และ ');
+    if (!force) return;
+    this.notice = force.subject.slice(0, 200);
+    this.subjectHs = force.hsCodes.join(', ');
+    this.subjectParties = force.rates.map((rate) => `${rate.country} ${rate.text}`).join(' · ');
   }
 
   private blankParty(): PartyRow {

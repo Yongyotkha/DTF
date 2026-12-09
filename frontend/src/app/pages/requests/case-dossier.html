@@ -1,0 +1,130 @@
+<section class="dos" [attr.aria-label]="head.title">
+  <header class="dos__head">
+    <div>
+      <h2>{{ head.title }}</h2>
+      <p>{{ head.note }}</p>
+    </div>
+    <app-status-tag [tone]="item.tone" [label]="item.status" />
+  </header>
+
+  @if (tab === 'form') {
+    <dl class="dos__facts">
+      @for (row of facts; track row.label) {
+        <div>
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </div>
+      }
+      @if (forms.length) {
+        <div>
+          <dt>แบบที่ใช้ยื่น</dt>
+          <dd>{{ forms.join(' · ') }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <ol class="dos__steps" aria-label="ขั้นตอนของเคส">
+    @for (step of steps; track $index) {
+      <li>
+        <span class="dos__no">{{ $index + 1 }}</span>
+        <div>
+          <strong>{{ step.name }}</strong>
+          <small>{{ step.date ? step.date + ' · ' : '' }}{{ step.state }}</small>
+        </div>
+      </li>
+    }
+  </ol>
+
+  @if (!ready) {
+    <p class="dos__empty">กำลังโหลดรายการเอกสาร…</p>
+  } @else if (treeMode) {
+    <div class="dos__tree">
+      <nav class="dos__nav" aria-label="หัวข้อเอกสารในแฟ้มคดี">
+        <p class="dos__navhead">รายการเอกสาร <span>{{ total + formCount }} ไฟล์</span></p>
+        @for (section of nav; track section.title) {
+          <p class="dos__navtitle">{{ section.title }}</p>
+          @for (navItem of section.items; track navItem.key) {
+            <button
+              type="button"
+              class="dos__navitem"
+              [class.dos__navitem--child]="navItem.child"
+              [class.is-active]="navItem.key === selected"
+              [attr.aria-current]="navItem.key === selected ? 'true' : null"
+              (click)="select(navItem.key)"
+            >
+              <span>{{ navItem.label }}</span>
+              <small>{{ navItem.count }}</small>
+            </button>
+          }
+        }
+      </nav>
+
+      <div class="dos__content">
+        <h3 class="dos__count">{{ selectedLabel }} <span>{{ item.ref }}</span></h3>
+        @if (shownParts.length) {
+          @for (entry of shownParts; track entry.index) {
+            <section class="dos__part">
+              <h4>{{ entry.part.no }} · {{ entry.part.title }}</h4>
+              @if (entry.part.note) {
+                <p class="dos__sub">{{ entry.part.note }}</p>
+              }
+              @for (slot of entry.part.slots; track slot.label) {
+                <p class="dos__sub dos__slot">{{ slot.label }}</p>
+                @if (slot.files.length) {
+                  <ng-container *ngTemplateOutlet="fileList; context: { $implicit: slot.files }" />
+                }
+                @for (name of slot.missing; track name) {
+                  <p class="dos__empty dos__missing">{{ name }} · ไฟล์นี้ไม่ได้แนบในตัวอย่าง (ขนาดใหญ่ หรืออยู่คนละแฟ้ม)</p>
+                }
+                @if (!slot.files.length && !slot.missing.length) {
+                  <p class="dos__empty dos__missing">{{ slot.empty || 'ไม่มีไฟล์แนบ' }}</p>
+                }
+              }
+            </section>
+          }
+        } @else if (selectedGroup; as group) {
+          @for (sub of group.subs; track sub.sub) {
+            @if (sub.sub) {
+              <p class="dos__sub dos__slot">{{ sub.sub }}</p>
+            }
+            <ng-container *ngTemplateOutlet="fileList; context: { $implicit: sub.files }" />
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    @if (!groups.length) {
+      <p class="dos__empty">ขั้นตอนนี้ไม่มีไฟล์ในแฟ้มเคสนี้</p>
+    } @else {
+      <h3 class="dos__count">เอกสารของเคส {{ item.ref }} <span>{{ total }} ไฟล์</span></h3>
+      @for (group of groups; track group.stage; let first = $first) {
+        <details class="dos__group" [open]="first">
+          <summary><strong>{{ group.stage }}</strong><span>{{ group.count }} ไฟล์</span></summary>
+          @for (sub of group.subs; track sub.sub) {
+            @if (sub.sub) {
+              <p class="dos__sub">{{ sub.sub }}</p>
+            }
+            <ng-container *ngTemplateOutlet="fileList; context: { $implicit: sub.files }" />
+          }
+        </details>
+      }
+    }
+  }
+</section>
+
+<ng-template #fileList let-files>
+  <ul class="dos__files">
+    @for (file of files; track file.href) {
+      <li>
+        <span class="dos__ext">{{ file.ext }}</span>
+        <span class="dos__name">{{ file.name }}</span>
+        <span class="dos__size">{{ file.size }}</span>
+        @if (file.viewable) {
+          <a [href]="file.href" target="_blank" rel="noopener">เปิดดู</a>
+        }
+        <a [href]="file.href" [attr.download]="file.name">ดาวน์โหลด</a>
+      </li>
+    }
+  </ul>
+</ng-template>

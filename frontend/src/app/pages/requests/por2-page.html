@@ -1,8 +1,13 @@
-<div class="por1">
+<div class="por1" [class.por1--embed]="embedded">
+  @if (!embedded) {
   <app-top-header class="fluid" />
+  }
   <div class="por1__body">
+    @if (!embedded) {
     <app-side-nav open="คำขอ" active="รายการยื่นคำขอ" />
+    }
     <main>
+      @if (!embedded) {
       <div class="review-pin">
         <header class="head" [class.head--status]="showStatus">
           <div>
@@ -22,7 +27,7 @@
               }
             </div>
             @if (viewing) {
-              <p>{{ caseRef ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase + (caseKind ? ' · ' + caseKind : '') : '' }}</p>
+              <p>{{ caseRef ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + (caseNo || returnCase) + (caseKind ? ' · ' + caseKind : '') : '' }}</p>
             } @else if (!flow) {
               <p>แบบคำขอให้พิจารณาทบทวนความจำเป็นในการใช้บังคับอากรตอบโต้การทุ่มตลาดหรือการอุดหนุน</p>
             } @else if (!showStatus) {
@@ -63,6 +68,7 @@
           }
         </header>
       </div>
+      }
       @if (showStatus) {
         @if (checking) {
           <section class="sheet review" aria-label="สถานะการตรวจสอบคำขอ">
@@ -257,7 +263,7 @@
                 <dl class="submit__check">
                   <div>
                     <dt>Case ID</dt>
-                    <dd>{{ returnCase || '—' }}</dd>
+                    <dd>{{ caseNo || returnCase || '—' }}</dd>
                   </div>
                   <div>
                     <dt>สินค้า</dt>

@@ -798,3 +798,36 @@ h2 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.info-item {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.info-item app-input-field {
+  flex: 1;
+}
+
+.info-docs {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.proc__name {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 21px;
+}
+
+main.reg-open > .head,
+main.reg-open > .panel {
+  display: none;
+}

@@ -2,7 +2,10 @@
   <app-top-header class="fluid" />
   <div class="requests__body">
     <app-side-nav [kind]="staffNotice ? 'staff' : 'applicant'" [open]="menuOpen" [active]="menuActive" />
-    <main>
+    <main [class.reg-open]="!!registerItem">
+      @if (registerItem) {
+        <app-interest-register-dialog [item]="registerItem" [late]="registerLate" (closed)="closeRegister()" (done)="registered()" />
+      }
       <header class="head">
         <div>
           <h1>{{ title }}</h1>
@@ -13,8 +16,8 @@
             <img src="assets/icons/list-plus.svg" width="24" height="24" alt="" />
           </app-button>
         }
-        @if (desk === 'info' && !compose) {
-          <app-button class="icon-before soft-shadow" label="ยื่นคำร้อง" (click)="compose = true">
+        @if (desk === 'info') {
+          <app-button class="icon-before soft-shadow" label="ยื่นคำร้อง" (click)="openCompose()">
             <img src="assets/icons/list-plus.svg" width="24" height="24" alt="" />
           </app-button>
         }
@@ -69,6 +72,9 @@
           }
           <app-tabs line [labels]="interestLabels" [selected]="interestTab" (activeChange)="setInterestTab($event)" />
         }
+        @if (applicantRegister) {
+          <app-tabs line [labels]="interestLabels" [selected]="interestTab" (activeChange)="setInterestTab($event)" />
+        }
         @if (desk === 'proxy' && inviteLink) {
           <article class="item">
             <p class="item__ask">ลิงก์เชิญผู้กระทำการแทน</p>
@@ -77,18 +83,6 @@
               <app-button type="outline" [label]="copied === inviteLink ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์เชิญ'" (click)="copyText(inviteLink, $event)" />
             </div>
           </article>
-        }
-        @if (desk === 'info' && compose) {
-          <form class="list" (submit)="$event.preventDefault(); saveInfo()">
-            <article class="item">
-              <app-input-field label="เรื่องที่ขอข้อมูล" [required]="true" [value]="topic" (valueChange)="topic = $event" />
-              <app-input-field kind="textarea" label="รายละเอียด" [value]="detail" (valueChange)="detail = $event" />
-              <div class="item__foot">
-                <app-button type="outline" label="ยกเลิก" (click)="compose = false" />
-                <app-button type="primary" label="ส่งคำร้อง" (click)="saveInfo()" />
-              </div>
-            </article>
-          </form>
         }
         @if (cards.length === 0) {
           <p class="empty">ไม่พบรายการ</p>
@@ -114,8 +108,20 @@
                   <div><dt>เลขเคส</dt><dd>{{ caseNo(card) }}</dd></div>
                 </dl>
                 <p class="item__result">{{ card.result }}</p>
+                @if (desk === 'cases' && canOpen(card)) {
+                  <app-inquiry-panel [item]="itemOf(card)!" (click)="$event.stopPropagation()" />
+                }
                 <div class="item__foot">
-                  @if (card.invite) {
+                  @if (card.infoState === 'fee' && card.infoId) {
+                    <app-button type="primary" label="ชำระค่าธรรมเนียม" (click)="openPay(card.infoId, $event)" />
+                  }
+                  @if (card.infoState === 'docs' && card.infoId) {
+                    <app-button type="primary" label="รับทราบเอกสารฉบับเปิดเผย" (click)="openAck(card.infoId, $event)" />
+                  }
+                  @if (desk === 'exchange' && otherState(card) !== 'none' && otherState(card) !== 'sent') {
+                    <app-button type="primary" label="ดำเนินการ" (click)="startRow(card, 'other', $event)" />
+                  }
+                  @if (card.invite && !applicantRegister) {
                     <app-button type="outline" [label]="copied === card.invite ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์เชิญ'" (click)="copyText(card.invite, $event)" />
                   }
                   @if (card.grantStatus === 'active' && card.grantId) {
@@ -123,6 +129,9 @@
                   }
                   @if (card.grantStatus === 'suspended' && card.grantId) {
                     <app-button type="primary" label="อนุญาต" (click)="useGrant(card.grantId, true, $event)" />
+                  }
+                  @if (applicantRegister && (card.band === 'wait' || card.band === 'late')) {
+                    <app-button type="primary" label="ลงทะเบียน" (click)="registerCase(card, $event)" />
                   }
                   <app-button type="outline" label="ดูรายละเอียด" [state]="canOpen(card) ? 'default' : 'disabled'" (click)="openCard(card)" />
                 </div>
@@ -134,6 +143,138 @@
     </main>
   </div>
 </div>
+@if (desk === 'info' && compose) {
+  <div class="chooser" (click)="closeCompose()">
+    <section class="chooser--method" role="dialog" aria-modal="true" aria-labelledby="info-title" (click)="$event.stopPropagation()">
+      <form (submit)="$event.preventDefault(); submitInfo()">
+        <header class="chooser__head">
+          <div>
+            <h2 id="info-title">ยื่นคำร้องขอข้อมูลข่าวสาร</h2>
+            <p>ข้อ 8.1 ตามคู่มือ e-TR · เลือกมาตรการ Case ID และเอกสารที่ต้องการขอ</p>
+          </div>
+          <button type="button" aria-label="ปิด" (click)="closeCompose()">✕</button>
+        </header>
+        <div class="chooser__body">
+          <label class="role">
+            <span>มาตรการ *</span>
+            <select aria-label="มาตรการ" [value]="infoMeasure" (change)="pickMeasure($any($event.target).value)">
+              <option value="">เลือกมาตรการ</option>
+              @for (measure of measureChoices; track measure) {
+                <option [value]="measure" [selected]="measure === infoMeasure">{{ measure }}</option>
+              }
+            </select>
+          </label>
+          <label class="role">
+            <span>Case ID *</span>
+            <select aria-label="Case ID" [value]="infoCaseId" (change)="pickInfoCase($any($event.target).value)">
+              <option value="">เลือก Case ID</option>
+              @for (item of infoCaseChoices; track item.id) {
+                <option [value]="item.id" [selected]="item.id === infoCaseId">{{ caseLabel(item) }} · {{ item.goods }}</option>
+              }
+            </select>
+          </label>
+          <fieldset class="powers">
+            <legend>เอกสารที่ต้องการขอ *</legend>
+            @for (row of infoItems; track $index) {
+              <div class="info-item">
+                <app-input-field class="block" [label]="'รายการที่ ' + ($index + 1)" [editable]="true" placeholder="ระบุชื่อเอกสาร" [value]="row" (valueChange)="setInfoItem($index, $event)" />
+                <app-button type="outline" size="sm" label="ลบ" (click)="removeInfoItem($index)" />
+              </div>
+            }
+            <app-button type="outline" size="sm" label="เพิ่มข้อมูล" (click)="addInfoItem()" />
+          </fieldset>
+          <p class="chooser__note">ค่าธรรมเนียมการขอข้อมูลข่าวสาร {{ feeLaw }}</p>
+          <p class="proc__name">ข้อมูลหนังสือนำส่งของบริษัท</p>
+          <app-thai-date-field label="วันที่หนังสือ" [required]="true" [value]="infoLetter.date" (valueChange)="setLetter('date', $event)" />
+          <app-input-field class="block" label="เลขที่หนังสือ" [required]="true" [editable]="true" placeholder="ระบุ" [value]="infoLetter.no" (valueChange)="setLetter('no', $event)" />
+          <app-input-field class="block" label="เรื่อง" [required]="true" [editable]="true" placeholder="ระบุ" [value]="infoLetter.subject" (valueChange)="setLetter('subject', $event)" />
+          <app-input-field class="block" label="อ้างถึง" [required]="true" [editable]="true" placeholder="ระบุ" helper="กรณีไม่มีให้ใส่เครื่องหมายขีดกลาง (-)" [value]="infoLetter.ref" (valueChange)="setLetter('ref', $event)" />
+          <app-input-field class="block" label="สิ่งที่แนบมาด้วย" [required]="true" [editable]="true" placeholder="ระบุ" helper="กรณีไม่มีให้ใส่เครื่องหมายขีดกลาง (-)" [value]="infoLetter.enclosed" (valueChange)="setLetter('enclosed', $event)" />
+          <app-input-field class="block" kind="textarea" label="รายละเอียด" [required]="true" [editable]="true" placeholder="ระบุ" [counter]="infoLetter.detail.length + ' / 200'" [value]="infoLetter.detail" (valueChange)="setLetter('detail', $event)" />
+          <app-input-field class="block" label="รายชื่อบริษัทที่ได้รับมอบอำนาจ (ถ้ามี)" [editable]="true" placeholder="ระบุ" [value]="infoLetter.company" (valueChange)="setLetter('company', $event)" />
+          <app-input-field class="block" label="มีความประสงค์ขอให้กรมการค้าต่างประเทศพิจารณา" [required]="true" [editable]="true" placeholder="ระบุ" [value]="infoLetter.purpose" (valueChange)="setLetter('purpose', $event)" />
+          <app-file-field label="แนบไฟล์ตราประทับบริษัท" [required]="true" accept=".png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg" [value]="infoLetter.seal" (valueChange)="setLetter('seal', $event)" />
+          <app-file-field label="แนบไฟล์หนังสือนำส่งฉบับจริง (ถ้ามี)" accept=".png,.jpg,.jpeg,.pdf,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [value]="infoLetter.letter" (valueChange)="setLetter('letter', $event)" />
+          @if (infoError) {
+            <p class="empty" role="alert">{{ infoError }}</p>
+          }
+        </div>
+        <div class="chooser__foot">
+          <app-button type="outline" label="ยกเลิก" (click)="closeCompose()" />
+          <app-button type="primary" label="ส่ง" (click)="submitInfo()" />
+        </div>
+      </form>
+    </section>
+  </div>
+}
+@if (infoConfirm) {
+  <div class="chooser">
+    <app-modal kind="confirm" heading="ยืนยันการส่งข้อมูล" detail="หากยืนยันจะไม่สามารถแก้ไขข้อมูลได้" (choose)="confirmInfo($event)" />
+  </div>
+}
+@if (infoSent) {
+  <div class="chooser">
+    <app-modal kind="success" heading="ส่งคำร้องสำเร็จ" detail="รายการอยู่ในสถานะ รอดำเนินการ เจ้าหน้าที่จะแจ้งค่าธรรมเนียมในระบบ" (choose)="finishInfo()" />
+  </div>
+}
+@if (payRow) {
+  <div class="chooser" (click)="closePay()">
+    <section class="chooser--method" role="dialog" aria-modal="true" aria-labelledby="pay-title" (click)="$event.stopPropagation()">
+      <form (submit)="$event.preventDefault(); sendPay()">
+        <header class="chooser__head">
+          <div>
+            <h2 id="pay-title">ชำระค่าธรรมเนียม</h2>
+            <p>ข้อ 8.2 ตามคู่มือ e-TR · แนบไฟล์ชำระค่าธรรมเนียม แล้วกด ส่ง</p>
+          </div>
+          <button type="button" aria-label="ปิด" (click)="closePay()">✕</button>
+        </header>
+        <div class="chooser__body">
+          <app-input-field class="block" label="รายการที่ขอ" state="readonly" [value]="payRow.items.join(' · ')" />
+          <app-thai-date-field label="ภายในวันที่" [required]="false" state="readonly" [value]="payRow.feeDue ?? ''" />
+          <p class="chooser__note">ค่าธรรมเนียม {{ feeLaw }}</p>
+          <app-thai-date-field label="ชำระเมื่อวันที่" [required]="true" [value]="payDate" (valueChange)="payDate = $event" />
+          <app-input-field class="block" label="จำนวนเงิน (บาท)" [required]="true" [editable]="true" placeholder="ระบุ" [value]="payAmount" (valueChange)="payAmount = $event" />
+          <app-file-field label="แนบไฟล์หลักฐานการชำระค่าธรรมเนียม" [required]="true" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.jpeg,.jpg,.png,.tiff" note="เฉพาะนามสกุล doc, docx, xls, xlsx, ppt, pptx, pdf, jpeg, jpg, png, tiff" [value]="payProof" (valueChange)="payProof = $event; payError = ''" />
+          @if (payError) {
+            <p class="empty" role="alert">{{ payError }}</p>
+          }
+        </div>
+        <div class="chooser__foot">
+          <app-button type="outline" label="ยกเลิก" (click)="closePay()" />
+          <app-button type="primary" label="ส่ง" (click)="sendPay()" />
+        </div>
+      </form>
+    </section>
+  </div>
+}
+@if (ackRow) {
+  <div class="chooser" (click)="closeAck()">
+    <section class="chooser--method" role="dialog" aria-modal="true" aria-labelledby="ack-title" (click)="$event.stopPropagation()">
+      <header class="chooser__head">
+        <div>
+          <h2 id="ack-title">รับทราบเอกสารฉบับเปิดเผย</h2>
+          <p>ข้อ 8.3 ตามคู่มือ e-TR · ตรวจเอกสารแล้วกด ส่ง เพื่อรับทราบ</p>
+        </div>
+        <button type="button" aria-label="ปิด" (click)="closeAck()">✕</button>
+      </header>
+      <div class="chooser__body">
+        <p class="proc__name">เอกสารฉบับเปิดเผยที่เจ้าหน้าที่ส่งให้</p>
+        <ul class="info-docs">
+          @for (doc of ackRow.docs ?? ackRow.items; track doc) {
+            <li>{{ doc }}</li>
+          }
+        </ul>
+      </div>
+      <div class="chooser__foot">
+        <app-button type="outline" label="ยกเลิก" (click)="closeAck()" />
+        <app-button type="primary" label="ส่ง" (click)="sendAck()" />
+      </div>
+    </section>
+  </div>
+}
+@if (dialogItem) {
+  <app-inquiry-dialog [item]="dialogItem" [defId]="dialogId" (closed)="closeInquiry()" />
+}
 @if (desk === 'proxy' && proxyOpen) {
   <div class="chooser" (click)="closeProxy()">
     <section class="chooser--method" role="dialog" aria-modal="true" aria-labelledby="proxy-title" (click)="$event.stopPropagation()">

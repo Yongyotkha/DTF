@@ -12,6 +12,8 @@ import { SideNav } from '../../menu-bar/side-nav';
 import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 import { StepperOneItem } from '../../stepper-1/stepper-1';
 import { Tabs } from '../../tabs/tabs';
+import { InquiryPanel } from './inquiry-panel';
+import { inquiryClosed, inquiryPhase } from './inquiry-actions';
 import { TopHeader } from '../../top-header/top-header';
 import { formOf } from './form-catalog';
 import { formCodeIn } from './case-form';
@@ -26,7 +28,7 @@ import { caseBrief, CaseParty, caseNumberLabel, documentsForStage, findListedCas
 
 @Component({
   selector: 'app-case-page',
-  imports: [NgTemplateOutlet, TopHeader, SideNav, RouterLink, DftButton, StatusTag, DftModal, FileField, InputField, ThaiDateField, DataTable, Tabs],
+  imports: [NgTemplateOutlet, TopHeader, SideNav, RouterLink, DftButton, StatusTag, DftModal, FileField, InputField, ThaiDateField, DataTable, Tabs, InquiryPanel],
   templateUrl: './case-page.html',
   styleUrl: './case-page.css',
 })
@@ -57,43 +59,21 @@ export class CasePage implements OnDestroy {
     const withdraw = { id: 'withdraw', label: 'ถอนคำขอ', hint: 'ผู้ยื่นถอนคำขอเองได้ก่อนเปิดไต่สวน หากเกิน 4 เดือนเจ้าหน้าที่จะตีคืนแล้วนับระยะใหม่' };
     if (stage === 'file') return [withdraw];
     if (stage === 'check') return [{ id: 'fee', label: 'บันทึกหลักฐานการชำระค่าธรรมเนียม', hint: 'เมื่อได้รับแจ้งให้ชำระค่าธรรมเนียมคำขอ ให้บันทึกหลักฐานในเคสนี้' }, withdraw];
-    if (stage === 'open' || stage === 'question') {
-      return [
-        { id: 'qn', label: 'ส่งคำตอบแบบสอบถาม', hint: 'ส่งคำตอบแบบสอบถามของเคสนี้' },
-        { id: 'extend', label: 'ขอขยายเวลา', hint: 'ขอขยายเวลาได้ก่อนวันครบกำหนด 7 วัน' },
-        { id: 'exchange', label: 'รับ–ส่งข้อมูลอื่น', hint: 'ส่งเอกสารที่ไม่อยู่ในแบบคำขอหรือแบบสอบถาม' },
-      ];
-    }
-    if (stage === 'prelim') {
-      return [
-        { id: 'facts', label: 'ขอทราบรายละเอียดข้อเท็จจริง', hint: 'ขอทราบรายละเอียดข้อเท็จจริงแล้วส่งความเห็นกลับ' },
-        { id: 'hearing', label: 'ขอจัด hearing', hint: 'ส่งคำขอให้จัด hearing ภายใน 30 วันหลังประกาศผลขั้นต้น' },
-        { id: 'exchange', label: 'รับ–ส่งข้อมูลอื่น', hint: 'ส่งเอกสารที่ไม่อยู่ในแบบคำขอหรือแบบสอบถาม' },
-      ];
-    }
-    return [
-      { id: 'object', label: 'ส่งความเห็นและข้อโต้แย้ง', hint: 'ส่งความเห็นและข้อโต้แย้งต่อร่างผลชั้นที่สุด' },
-      { id: 'exchange', label: 'รับ–ส่งข้อมูลอื่น', hint: 'ส่งเอกสารที่ไม่อยู่ในแบบคำขอหรือแบบสอบถาม' },
-    ];
+    // ระยะไต่สวน (เปิดไต่สวน → ชั้นต้น → ร่างผลชั้นที่สุด) ดำเนินการผ่านแผง e-TR ข้อ 6.1–6.9, 6.14 และหน้าแบบสอบถาม
+    return [];
   }
 
   private interestActions(stage: string): { id: string; label: string; hint: string }[] {
-    if (stage === 'file' || stage === 'check' || stage === 'closed' || stage === 'stopped') return [];
-    if (stage === 'open' || stage === 'question') {
-      return [
-        { id: 'qn', label: 'ส่งคำตอบแบบสอบถาม', hint: 'ส่งคำตอบและแบบสอบถามของผู้มีส่วนได้เสีย' },
-        { id: 'extend', label: 'ขอขยายเวลา', hint: 'ขอขยายเวลาได้ก่อนวันครบกำหนด 7 วัน' },
-        { id: 'opinion', label: 'ส่งความเห็น', hint: 'ส่งความเห็นต่อข้อมูลที่เปิดเผย' },
-      ];
-    }
-    if (stage === 'prelim') {
-      return [
-        { id: 'hearing', label: 'ขอเข้า hearing', hint: 'ขอจัดหรือขอเข้าร่วมภายใน 30 วันนับจากวันประกาศ' },
-        { id: 'join', label: 'ยืนยันเข้าร่วมรับฟังความคิดเห็น', hint: 'ยืนยันการเข้าร่วมตามนัด' },
-        { id: 'opinion', label: 'ส่งความเห็น', hint: 'ส่งความเห็นต่อข้อมูลที่เปิดเผย' },
-      ];
-    }
-    return [{ id: 'draft', label: 'ส่งความเห็นต่อร่างผล', hint: 'ส่งความเห็นและข้อโต้แย้งต่อร่างผลชั้นที่สุด' }];
+    void stage;
+    return [];
+  }
+
+  /** แผงกระบวนการไต่สวนตามคู่มือ e-TR บทที่ 6 สำหรับผู้ยื่นและผู้มีส่วนได้เสียที่มีสิทธิ์ในเคสนี้ */
+  protected get inquiryItem(): ListedCase | undefined {
+    const item = this.listed;
+    if (!item || this.interestLocked() || !['corporate', 'individual', 'association', 'interest'].includes(this.accounts.role)) return undefined;
+    if (this.casePowers() && !allows(this.casePowers(), 'qn')) return undefined;
+    return inquiryPhase(item) !== null || inquiryClosed(item) ? item : undefined;
   }
 
   protected get agentNote(): string {
@@ -1155,7 +1135,9 @@ export class CasePage implements OnDestroy {
   }
 
   private slotTimeOk(value: string): boolean {
-    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim());
+    // เวลานัดหมายต้องอยู่ในช่วง 08:30–16:00 น. ตามคู่มือ e-TR ข้อ 7.1
+    const text = value.trim();
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(text) && text >= '08:30' && text <= '16:00';
   }
 
   private get consultSlotsReady(): boolean {
