@@ -2,8 +2,6 @@
   <app-top-header class="fluid" [account]="false" />
   <p class="crumb">
     <a routerLink="/login">ลงทะเบียนสมาชิก</a>
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-    <a [routerLink]="['/register', kind, 1]">{{ title }}</a>
   </p>
   <div class="stepper-scroll">
     <app-steps [current]="registered() ? 4 : step" />
@@ -16,7 +14,7 @@
           <path class="done__check" d="M16 28l7 7 15-16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <h2>ลงทะเบียนสำเร็จ</h2>
-        <p>บัญชีพร้อมเข้าใช้งานแล้ว</p>
+        <p>บัญชีผู้ใช้งานของท่านได้รับการลงทะเบียนเรียบร้อยแล้ว</p>
         <app-button label="ไปยังหน้าเข้าสู่ระบบ" (click)="goLogin()" />
       </div>
     } @else if (step === 1) {
