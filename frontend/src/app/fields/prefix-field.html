@@ -1,6 +1,6 @@
 <label [class.error]="error">
   @if (!bare) {
-    <span>คำนำหน้า <span>*</span></span>
+    <span>{{ label }} @if (required) { <span>*</span> }</span>
   }
   <select [class.placeholder]="!value" (change)="choose($any($event.target).value)" (blur)="blurred.emit()">
     <option value="" [selected]="!value">เลือก</option>
