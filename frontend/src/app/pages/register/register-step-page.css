@@ -173,14 +173,14 @@ app-steps {
 
 .choice {
   gap: 8px;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .choice legend {
   padding: 0;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .choice span,
@@ -278,6 +278,98 @@ app-steps {
 .download button:hover,
 .download__link:hover {
   color: var(--color-link-hover);
+}
+
+.proxy-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-page);
+  box-shadow: 0 1px 4px rgb(14 35 70 / 6%);
+}
+
+.proxy-forms__label {
+  margin: 0 2px;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 21px;
+}
+
+.proxy-forms__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proxy-forms__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 6px 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+}
+
+.proxy-forms__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-primary);
+}
+
+.proxy-forms__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.proxy-forms__download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 18px;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-state),
+    border-color var(--motion-state),
+    box-shadow var(--motion-state);
+}
+
+.proxy-forms__download:hover {
+  background: var(--color-bg-page);
+}
+
+.proxy-forms__download:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
 }
 
 .director-bar {
@@ -462,6 +554,10 @@ h2 {
   .place,
   .fields,
   .access {
+    grid-template-columns: 1fr;
+  }
+
+  .proxy-forms__list {
     grid-template-columns: 1fr;
   }
 

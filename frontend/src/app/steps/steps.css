@@ -1,4 +1,4 @@
-/* Step 214:5198. Reached steps are navy. Upcoming steps and lines are secondary. */
+/* steps-menu 251:15060 — done=primary, current=secondary, upcoming=neutral */
 .steps {
   display: flex;
   align-items: flex-start;
@@ -25,10 +25,11 @@
   right: calc(50% + 16px);
   width: 228px;
   height: 2px;
-  background: var(--color-secondary);
+  background: var(--color-border);
 }
 
-.steps__item--reached:not(:first-child)::before {
+.steps__item--done:not(:first-child)::before,
+.steps__item--current:not(:first-child)::before {
   background: var(--color-primary);
 }
 
@@ -39,7 +40,7 @@
   box-sizing: border-box;
   width: 32px;
   height: 32px;
-  border: 2px solid var(--color-secondary);
+  border: 2px solid var(--color-border);
   border-radius: 50%;
 }
 
@@ -50,7 +51,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--color-secondary);
+  background: var(--color-border);
   color: var(--color-white);
   font-family: "Noto Serif", serif;
   font-size: 16px;
@@ -58,11 +59,19 @@
   line-height: 1;
 }
 
-.steps__item--reached .steps__mark {
+.steps__item--current .steps__mark {
+  border-color: var(--color-secondary);
+}
+
+.steps__item--current .steps__mark span {
+  background: var(--color-secondary);
+}
+
+.steps__item--done .steps__mark {
   border-color: var(--color-primary);
 }
 
-.steps__item--reached .steps__mark span {
+.steps__item--done .steps__mark span {
   background: var(--color-primary);
 }
 
@@ -73,4 +82,9 @@
   font-weight: 400;
   line-height: 18px;
   text-align: center;
+}
+
+.steps__item--current .steps__label {
+  color: var(--color-primary);
+  font-weight: 700;
 }

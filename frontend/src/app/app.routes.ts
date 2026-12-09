@@ -6,7 +6,6 @@ import { ForgotPage } from './pages/register/forgot-page';
 import { HomePage } from './pages/home/home-page';
 import { LoginPage } from './pages/login/login-page';
 import { ProfilePage } from './pages/profile/profile-page';
-import { RegisterPage } from './pages/register/register-page';
 import { RegisterStepPage } from './pages/register/register-step-page';
 import { CasePage } from './pages/requests/case-page';
 import { DraftPage } from './pages/requests/draft-page';
@@ -44,7 +43,7 @@ export const routes: Routes = [
   { path: 'act/:id', component: ProxyJoinPage },
   { path: 'cofile/:id', component: CofilerJoinPage },
   { path: 'forgot-password', component: ForgotPage },
-  { path: 'register', component: RegisterPage },
+  { path: 'register', pathMatch: 'full', redirectTo: 'register/individual/1' },
   { path: 'register/:kind/:step', component: RegisterStepPage },
   { path: 'home', component: HomePage },
   { path: 'ai-workspace', component: AiWorkspacePage },

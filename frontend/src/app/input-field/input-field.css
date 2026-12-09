@@ -120,6 +120,8 @@
 
 .field--date .field__icon {
   order: -1;
+  width: 16px;
+  height: 16px;
 }
 
 .field__chips {

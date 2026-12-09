@@ -1,7 +1,7 @@
 <div class="screen">
   <app-top-header class="fluid" [account]="false" />
   <p class="crumb">
-    <a routerLink="/register">ลงทะเบียนสมาชิก</a>
+    <a routerLink="/login">ลงทะเบียนสมาชิก</a>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
     <a [routerLink]="['/register', kind, 1]">{{ title }}</a>
   </p>
@@ -33,7 +33,7 @@
       }
     } @else if (showFormChrome) {
       <header class="form-head">
-        <h2>{{ isAccessForm ? 'กำหนดข้อมูลผู้ใช้งาน สำหรับการเข้าใช้งานระบบ' : 'ลงทะเบียนผู้ประกอบการใหม่ - ' + title }}</h2>
+        <h2>{{ isAccessForm ? 'กำหนดข้อมูลผู้ใช้งาน สำหรับการเข้าใช้งานระบบ' : 'ลงทะเบียนผู้ประกอบการใหม่' }}</h2>
         <p>โปรดกรอกข้อมูลให้ครบถ้วน</p>
       </header>
     }
@@ -156,7 +156,7 @@
           (districtChange)="setValue('issueDistrict', $event)"
           (fieldBlur)="touch($event === 'province' ? 'issueProvince' : 'issueDistrict')"
         />
-        <app-phone-field label="โทรศัพท์" placeholder="ระบุ" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
+        <app-phone-field label="โทรศัพท์" [required]="false" placeholder="ระบุ" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
         <app-phone-field label="โทรศัพท์มือถือ" placeholder="ระบุ" [state]="stateOf(fieldBy('mobile'))" [helper]="message('mobile')" [value]="value('mobile')" (valueChange)="setValue('mobile', $event)" (blurred)="touch('mobile')" />
         <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
         <h3 class="part span-2">{{ addressPartTitle }}</h3>
@@ -181,10 +181,58 @@
           (postcodeChange)="setValue('postcode', $event)"
           (fieldBlur)="touch($event)"
         />
-      </div>
-      <h3 class="part">3. ข้อมูลผู้รับมอบอำนาจ</h3>
-      <div class="form-grid">
-        <app-file-field label="หนังสือมอบอำนาจ" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
+        <h3 class="part span-2">3. ประเภทผู้ลงทะเบียนและเอกสารประกอบ</h3>
+        <div class="proxy-forms span-2">
+          <span class="proxy-forms__label">แบบฟอร์มดาวน์โหลด</span>
+          <ul class="proxy-forms__list">
+            @for (doc of proxyFormDownloads; track doc.file) {
+              <li class="proxy-forms__item">
+                <svg class="proxy-forms__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  <path d="M14 2v6h6M9 13h6M9 17h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="proxy-forms__name">{{ doc.name }}</span>
+                <button type="button" class="proxy-forms__download" (click)="downloadProxyForm(doc)">
+                  <svg viewBox="0 0 12 13" width="12" height="12" aria-hidden="true"><path d="M6 1V9M6 9L3 6M6 9L9 6M1 12H11" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+                  ดาวน์โหลด
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+        <fieldset class="choice span-2">
+          <legend>ประเภทผู้ลงทะเบียน <span>*</span></legend>
+          <span class="choice__row">
+            <label><input type="radio" name="registrantType" value="corporate" [checked]="registrantType === 'corporate'" (change)="setValue('registrantType', 'corporate'); touch('registrantType')" />นิติบุคคล</label>
+            <label><input type="radio" name="registrantType" value="individual" [checked]="registrantType === 'individual'" (change)="setValue('registrantType', 'individual'); touch('registrantType')" />บุคคลธรรมดา</label>
+            <label><input type="radio" name="registrantType" value="association" [checked]="registrantType === 'association'" (change)="setValue('registrantType', 'association'); touch('registrantType')" />สมาคมการค้า</label>
+          </span>
+          @if (tried() && invalid('registrantType')) {
+            <span class="meta">โปรดเลือกประเภทผู้ลงทะเบียน</span>
+          }
+        </fieldset>
+        <fieldset class="choice span-2">
+          <legend>ผู้รับมอบอำนาจ <span>*</span></legend>
+          <span class="choice__row">
+            <label><input type="radio" name="proxy" value="no" [checked]="value('proxy') === 'no'" (change)="setProxy('no')" />ไม่มีผู้รับมอบอำนาจ</label>
+            <label><input type="radio" name="proxy" value="yes" [checked]="value('proxy') === 'yes'" (change)="setProxy('yes')" />มีผู้รับมอบอำนาจ</label>
+          </span>
+        </fieldset>
+        @if (hasProxy) {
+          <app-file-field label="หนังสือมอบอำนาจ" [required]="true" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
+          <app-file-field label="ลายเซ็นผู้รับมอบอำนาจ" [required]="true" accept=".png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg" [error]="invalid('proxySign')" [message]="message('proxySign')" [value]="value('proxySign')" (valueChange)="setValue('proxySign', $event)" (blurred)="touch('proxySign')" />
+        }
+        @if (registrantType === 'corporate') {
+          <app-file-field label="หนังสือรับรองนิติบุคคล" [required]="true" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
+          <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+        } @else if (registrantType === 'individual') {
+          <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+          <app-file-field [label]="identityCopyLabel" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('identityDoc')" [message]="message('identityDoc')" [value]="value('identityDoc')" (valueChange)="setValue('identityDoc', $event)" (blurred)="touch('identityDoc')" />
+        } @else if (registrantType === 'association') {
+          <app-file-field [label]="certLabel" [required]="true" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
+          <app-file-field label="ไฟล์ลายเซ็น" accept=".png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg" [error]="invalid('signature')" [message]="message('signature')" [value]="value('signature')" (valueChange)="setValue('signature', $event)" (blurred)="touch('signature')" />
+          <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+        }
       </div>
     } @else if (isAssociationForm) {
       <div class="form-grid">
@@ -419,7 +467,17 @@
     <app-modal kind="error" />
   </div>
 }
-@if (step === 4 && !registered()) {
+@if (step === 3 && otpAlert()) {
+  <div class="notice" (click)="acceptOtpAlert($event)">
+    <app-modal kind="email" heading="ส่งรหัส OTP เรียบร้อยแล้ว" detail="otp" [email]="value('email')" />
+  </div>
+}
+@if (step === 3 && otpEntry()) {
+  <div class="notice" (click)="confirmOtp($event)">
+    <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
+  </div>
+}
+@if (step === 4 && !registered() && kind !== 'individual') {
   <div class="notice" (click)="confirmOtp($event)">
     <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
   </div>

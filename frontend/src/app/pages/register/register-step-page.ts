@@ -80,7 +80,7 @@ const details: Record<Kind, Field[]> = {
     { key: 'cardExpiry', label: 'วันที่หมดอายุ', kind: 'date', required: true, placeholder: '22/09/2574' },
     { key: 'issueProvince', label: 'จังหวัด ที่ออกบัตร', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'issueDistrict', label: 'อำเภอ/เขต ที่ออกบัตร', kind: 'dropdown', required: true, placeholder: 'เลือก' },
-    { key: 'phone', label: 'โทรศัพท์', required: true, placeholder: 'ระบุ' },
+    { key: 'phone', label: 'โทรศัพท์', placeholder: 'ระบุ' },
     { key: 'mobile', label: 'โทรศัพท์มือถือ', required: true, placeholder: 'ระบุ' },
     { key: 'email', label: 'อีเมล', required: true, placeholder: 'ระบุ' },
     { key: 'address', label: 'ที่อยู่', required: true, placeholder: 'เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน' },
@@ -88,7 +88,14 @@ const details: Record<Kind, Field[]> = {
     { key: 'district', label: 'อำเภอ/เขต', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'subdistrict', label: 'ตำบล/แขวง', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'postcode', label: 'รหัสไปรษณีย์', required: true, placeholder: 'รหัสไปรษณีย์' },
-    { key: 'proxyDoc', label: 'หนังสือมอบอำนาจ' },
+    { key: 'registrantType', label: 'ประเภทผู้ลงทะเบียน', required: true },
+    { key: 'cert', label: 'หนังสือรับรอง', required: true },
+    { key: 'consent', label: 'หนังสือยินยอมให้ใช้ข้อมูล' },
+    { key: 'identityDoc', label: 'สำเนาบัตรประชาชนหรือหนังสือเดินทาง' },
+    { key: 'signature', label: 'ไฟล์ลายเซ็น' },
+    { key: 'proxy', label: 'ผู้รับมอบอำนาจ', required: true },
+    { key: 'proxyDoc', label: 'หนังสือมอบอำนาจ', required: true },
+    { key: 'proxySign', label: 'ลายเซ็นผู้รับมอบอำนาจ', required: true },
   ],
   association: [
     { key: 'country', label: 'ประเทศ', required: true, placeholder: 'ประเทศไทย' },
@@ -178,9 +185,11 @@ const individualSample: Record<string, string> = {
   district: 'คลองเตย',
   subdistrict: 'คลองเตย',
   postcode: '10110',
+  registrantType: 'individual',
   proxy: 'no',
-  proxyDoc: 'หนังสือมอบอำนาจ.pdf',
-  identityDoc: 'สำเนาหนังสือเดินทาง.pdf',
+  proxyDoc: '',
+  proxySign: '',
+  identityDoc: '',
   selfVerify: 'yes',
   username: '1101700123456',
   password: 'Dft@2569',
@@ -221,6 +230,11 @@ const proxyDirectory: Record<string, string> = {
   AB1234567: 'นางสาวมาลี ศรีสุข',
 };
 
+const proxyFormDownloads = [
+  { name: 'เอกสารยินยอมใช้ข้อมูล', href: 'assets/register/consent.pdf', file: 'เอกสารยินยอมใช้ข้อมูล.pdf' },
+  { name: 'เอกสารยินยอมใช้ข้อมูล (กรณีเป็นผู้รับมอบอำนาจ)', href: 'assets/register/consent-proxy.pdf', file: 'เอกสารยินยอมใช้ข้อมูล (กรณีเป็นผู้รับมอบอำนาจ).pdf' },
+] as const;
+
 @Component({
   selector: 'app-register-step',
   imports: [TopHeader, Steps, Tabs, InputField, DftButton, DataTable, DftModal, RouterLink, AddressSelect, EmailField, PhoneField, IdNumberField, ThaiDateField, FileField, PrefixField, StatusTag],
@@ -230,6 +244,7 @@ const proxyDirectory: Record<string, string> = {
 export class RegisterStepPage implements OnInit, OnDestroy {
   protected readonly englishPrefixes = englishPrefixOptions;
   protected readonly agreement = agreementText;
+  protected readonly proxyFormDownloads = proxyFormDownloads;
   protected kind: Kind = 'corporate';
   protected step = 1;
   protected readonly tried = signal(false);
@@ -245,6 +260,8 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   protected readonly importNote = signal('');
   private directorTried = false;
   protected readonly otp = signal('256901');
+  protected readonly otpAlert = signal(false);
+  protected readonly otpEntry = signal(false);
   protected readonly otpTried = signal(false);
   protected readonly otpDone = signal(false);
   protected readonly otpLeft = signal(15 * 60);
@@ -285,7 +302,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       const kind = params.get('kind');
       const step = Number(params.get('step'));
       if (kind !== 'corporate' && kind !== 'individual' && kind !== 'association') {
-        void this.router.navigateByUrl('/register');
+        void this.router.navigate(['/register', 'individual', 1]);
         return;
       }
       if (step < 1 || step > 4) {
@@ -336,13 +353,13 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       if ((kind === 'corporate' || kind === 'association') && !this.draft.values['country']) {
         this.draft.values['country'] = 'ประเทศไทย';
       }
-      if ((kind === 'individual' || kind === 'association') && !this.draft.values['proxy']) this.draft.values['proxy'] = 'no';
+      if (kind === 'association' && !this.draft.values['proxy']) this.draft.values['proxy'] = 'no';
       if ((kind === 'corporate' || kind === 'association') && !this.draft.values['certSame']) {
         this.draft.values['certSame'] = 'yes';
         this.copyCertAddress();
       }
       if (step >= 3) this.assignUsername();
-      if (step === 4 && !this.mailboxVerified && !this.otpDone()) this.ensureOtpClock();
+      if (step === 4 && !this.mailboxVerified && !this.otpDone() && !this.otpAlert()) this.ensureOtpClock();
     });
   }
 
@@ -421,6 +438,24 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     return this.value('identity') === 'หนังสือเดินทาง' ? '2. ที่อยู่ตามหนังสือเดินทาง' : '2. ที่อยู่ตามบัตรประจำตัวประชาชน';
   }
 
+  protected get registrantType(): string {
+    return this.value('registrantType');
+  }
+
+  protected get hasProxy(): boolean {
+    return this.value('proxy') === 'yes';
+  }
+
+  protected get certLabel(): string {
+    return this.registrantType === 'association' ? 'หนังสือรับรองสมาคมการค้า' : 'หนังสือรับรองนิติบุคคล';
+  }
+
+  protected get identityCopyLabel(): string {
+    return this.value('identity') === 'หนังสือเดินทาง'
+      ? 'สำเนาหนังสือเดินทาง'
+      : 'สำเนาบัตรประชาชนหรือหนังสือเดินทาง';
+  }
+
   protected get isCorporateForm(): boolean {
     return this.step === 2 && this.kind === 'corporate';
   }
@@ -493,11 +528,22 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       this.clearRegnoLookup();
     }
     const previousIdentity = this.draft.values['identity'];
+    const previousType = this.draft.values['registrantType'];
     this.draft.values[key] = value;
     if (key === 'identity' && previousIdentity !== value) this.onIdentityChange(value);
+    if (key === 'registrantType' && previousType !== value) this.onRegistrantTypeChange();
+    if (key === 'proxy' && value !== 'yes') this.clearProxyFields();
     if (key === 'regno' && this.step >= 3) this.assignUsername();
     const certKey = certFromThai[key];
     if (certKey && this.kind === 'association' && this.value('certSame') !== 'no') this.draft.values[certKey] = value;
+  }
+
+  private onRegistrantTypeChange(): void {
+    for (const key of ['cert', 'consent', 'identityDoc', 'signature']) this.draft.values[key] = '';
+  }
+
+  private clearProxyFields(): void {
+    for (const key of ['proxyDoc', 'proxySign']) this.draft.values[key] = '';
   }
 
   private onIdentityChange(value: string): void {
@@ -602,6 +648,15 @@ export class RegisterStepPage implements OnInit, OnDestroy {
 
   protected setProxy(value: 'yes' | 'no'): void {
     this.setValue('proxy', value);
+    this.touch('proxy');
+  }
+
+  protected downloadProxyForm(doc: (typeof proxyFormDownloads)[number]): void {
+    const link = document.createElement('a');
+    link.href = doc.href;
+    link.download = doc.file;
+    link.rel = 'noopener';
+    link.click();
   }
 
   protected grantorName(): string {
@@ -851,6 +906,30 @@ export class RegisterStepPage implements OnInit, OnDestroy {
 
   private fieldOk(key: string): boolean {
     const value = this.value(key).trim();
+    if (this.kind === 'individual' && this.step === 2) {
+      const type = this.registrantType;
+      if (key === 'registrantType') return type === 'corporate' || type === 'individual' || type === 'association';
+      if (key === 'proxy') return value === 'yes' || value === 'no';
+      if (key === 'cert') {
+        if (type !== 'corporate' && type !== 'association') return true;
+        return fileOk(value, true);
+      }
+      if (key === 'consent') {
+        if (!type) return true;
+        return fileOk(value, false);
+      }
+      if (key === 'identityDoc') {
+        if (type !== 'individual') return true;
+        return fileOk(value, false);
+      }
+      if (key === 'signature') {
+        if (type !== 'association') return true;
+        return fileOk(value, false);
+      }
+      if (key === 'proxyDoc' || key === 'proxySign') {
+        if (!this.hasProxy) return true;
+      }
+    }
     if (key === 'signature') return !value || fileOk(value, false);
     const field = this.fields.find((item) => item.key === key);
     if (field && !field.required && !value) return true;
@@ -955,8 +1034,10 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   protected back(): void {
+    if (this.otpAlert()) this.otpAlert.set(false);
+    if (this.otpEntry()) this.otpEntry.set(false);
     if (this.step === 1) {
-      void this.router.navigateByUrl('/register');
+      void this.router.navigateByUrl('/login');
       return;
     }
     void this.router.navigate(['/register', this.kind, this.step - 1]);
@@ -965,6 +1046,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   protected next(): void {
     this.tried.set(true);
     this.failed = false;
+    if (this.otpAlert() || this.otpEntry()) return;
     if (this.proceedState === 'disabled') return;
     if (this.fields.some((field) => this.stateOf(field) === 'error')) {
       if (this.step === 3) this.failed = true;
@@ -977,6 +1059,10 @@ export class RegisterStepPage implements OnInit, OnDestroy {
         country: this.value('country'),
         idType: this.value('identity'),
       });
+      if (this.kind === 'individual') {
+        this.otpAlert.set(true);
+        return;
+      }
     }
     void this.router.navigate(['/register', this.kind, this.step + 1]);
   }
@@ -987,6 +1073,14 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     this.failed = false;
   }
 
+  protected acceptOtpAlert(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.modal__button')) return;
+    this.otpAlert.set(false);
+    this.otpEntry.set(true);
+    this.ensureOtpClock();
+  }
+
   protected confirmOtp(event: Event): void {
     const target = event.target as HTMLElement;
     if (!target.closest('.modal__button')) return;
@@ -994,7 +1088,9 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     if (this.otpLeft() === 0) return;
     if (this.otp().trim() === this.sampleOtp) {
       clearInterval(this.otpClock);
+      this.otpEntry.set(false);
       this.otpDone.set(true);
+      void this.router.navigate(['/register', this.kind, 4]);
     }
   }
 

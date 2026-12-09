@@ -88,6 +88,31 @@
   overflow-wrap: anywhere;
 }
 
+.file__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.file__action {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.file__action:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
 .note {
   color: var(--color-text-muted);
   font-size: 14px;

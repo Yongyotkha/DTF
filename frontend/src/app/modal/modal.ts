@@ -124,7 +124,7 @@ const copy: Record<ModalKind, ModalCopy> = {
     form: false,
   },
   otp: {
-    title: 'ส่งรหัส OTP เรียบร้อยแล้ว',
+    title: 'ยืนยันอีเมลด้วย OTP',
     message: '',
     closable: false,
     align: 'center',

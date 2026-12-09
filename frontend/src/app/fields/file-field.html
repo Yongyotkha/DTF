@@ -6,12 +6,18 @@
   <label>
     <input #picker type="file" [accept]="accept" (change)="picked($event)" (blur)="blurred.emit()" />
     <svg viewBox="0 0 12 13" width="12" height="13" aria-hidden="true"><path d="M6 1V9M6 1L3 4M6 1L9 4M1 12H11" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-    เลือกไฟล์
+    {{ pickLabel }}
   </label>
   @if (value) {
     <p class="file">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 12.5l6-6a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a4.4 4.4 0 0 1-6.2-6.2L12.2 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="file__name">{{ value }}</span>
+      <span class="file__actions">
+        @if (previewUrl) {
+          <button type="button" class="file__action" (click)="viewFile($event)">ดูไฟล์</button>
+        }
+        <button type="button" class="file__action" (click)="clearFile($event)">ลบไฟล์</button>
+      </span>
     </p>
   }
   @if (note) { <span class="note">{{ note }}</span> }

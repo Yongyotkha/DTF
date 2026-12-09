@@ -32,11 +32,18 @@
   </header>
 
   @if (kind === 'email') {
-    <p class="modal__message">ระบบได้ส่งลิงก์สำหรับเปิดใช้งานบัญชี
-ไปยังอีเมล <span class="modal__email">{{ emailAddress }}</span> เรียบร้อยแล้ว</p>
+    <p class="modal__message">
+      @if (detail === 'otp') {
+        ระบบได้ส่งรหัส OTP ไปยังอีเมล <span class="modal__email">{{ emailAddress }}</span> เพื่อยืนยันกล่องรับข้อความในระบบ
+      } @else {
+        ระบบได้ส่งลิงก์สำหรับเปิดใช้งานบัญชี
+ไปยังอีเมล <span class="modal__email">{{ emailAddress }}</span> เรียบร้อยแล้ว
+      }
+    </p>
   } @else if (kind === 'otp') {
-    <p class="modal__message">ระบบได้ส่งรหัส OTP ไปยังอีเมล <span class="modal__email">{{ emailAddress }}</span> เพื่อยืนยันกล่องรับข้อความในระบบ</p>
-    <app-otp-field [state]="otpState" [helper]="otpHelper" [value]="otp" (valueChange)="otpChange.emit($event)" />
+    <p class="modal__message">กรุณากรอกรหัส OTP 6 หลัก ที่ส่งไปยังอีเมล</p>
+    <p class="modal__email-line">{{ emailAddress }}</p>
+    <app-otp-field [required]="false" [state]="otpState" [helper]="otpHelper" [value]="otp" (valueChange)="otpChange.emit($event)" />
     <p class="modal__timer" [class.modal__timer--expired]="otpLeft === 0">
       @if (otpLeft > 0) {
         รหัสหมดอายุใน <b>{{ otpClock }}</b>
@@ -47,7 +54,10 @@
     @if (otpResent) {
       <p class="modal__sent">ส่งรหัสใหม่แล้ว</p>
     }
-    <button type="button" class="modal__resend" (click)="otpResend.emit()">ไม่ได้รับรหัส? ส่งใหม่</button>
+    <p class="modal__resend-row">
+      <span class="modal__resend-hint">ไม่ได้รับรหัส OTP ?</span>
+      <button type="button" class="modal__resend" (click)="otpResend.emit()">ส่งรหัสใหม่</button>
+    </p>
   } @else if (content.message) {
     <p class="modal__message">{{ content.message }}</p>
   }
