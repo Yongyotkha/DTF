@@ -1,23 +1,23 @@
 <div class="screen">
   <app-top-header class="fluid" [account]="false" />
   <div class="title">
-    <a class="title__back" routerLink="/login" aria-label="กลับหน้าเข้าสู่ระบบ">
+    <a class="title__back" routerLink="/login" [attr.aria-label]="t('backLogin')">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
         <path d="M21 12H3M9 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-linecap="round" />
       </svg>
     </a>
-    <h1>ลงทะเบียนสมาชิก</h1>
+    <h1>{{ t('memberRegister') }}</h1>
   </div>
   <section class="sheet">
-    <p>กรุณาเลือกประเภทบุคคลที่ต้องการใช้งาน</p>
+    <p>{{ t('pickType') }}</p>
     <div class="grid">
       @for (card of cards; track card.kind) {
         <article>
           <span class="mark"><img [src]="card.icon" width="48" height="48" alt="" /></span>
-          <h2>{{ card.title }}</h2>
-          <p class="body">{{ card.body }}</p>
+          <h2>{{ t(card.titleKey) }}</h2>
+          <p class="body">{{ t(card.bodyKey) }}</p>
           <a [routerLink]="['/register', card.kind, 1]">
-            {{ card.action }}
+            {{ t(card.actionKey) }}
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10 18L16 12L10 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
           </a>
         </article>

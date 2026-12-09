@@ -114,3 +114,38 @@ export const agreementText = `ข้อตกลงและเงื่อน�
 ๘. กฎหมายที่ใช้บังคับ การตีความและการบังคับตามข้อตกลงและเงื่อนไขใด ๆ ที่ปรากฏในระบบนี้ อยู่ภายใต้ กฎหมายแห่งราชอาณาจักรไทย และภายใต้อํานาจในการตัดสินคดีของศาลไทย
 
 ๙. การยอมรับข้อตกลงและเงื่อนไขการใช้งาน`;
+
+/** English body for register step 1 (UI language EN). */
+export const agreementTextEn = `These terms and conditions are between the Department of Foreign Trade, Ministry of Commerce (the "Service Provider") and the applicant for a username and password to use the electronic trade remedy system (the "User"). The User agrees to be bound by and comply with the following terms and conditions.
+
+1. Registration for a username and password
+
+1.1 The User must provide true and complete information and consents to verification and disclosure for official purposes. If false information is found, the Service Provider may refuse registration, suspend use, or cancel the username and password without prior notice, and the User is liable for resulting damage.
+
+1.2 The User must keep the username and password confidential. If another person uses them and causes damage, the User agrees to be bound by that content and liable for the damage.
+
+1.3 The username and password constitute an electronic signature for transactions with the system. The User agrees to be bound by all content and data submitted under them.
+
+2. Services under the system include receiving and sending documents for trade remedy applications, investigations and reviews; registering interested parties; requesting meetings with officials; requesting information; and other services provided through the system.
+
+3. Use of the service
+
+3.1 When juristic-person information changes, the User must notify the Service Provider in writing or as required, with supporting documents, before requesting further services.
+
+3.2 Providing false information or impersonating another person is an offence under applicable law.
+
+4. The User agrees that information and documents submitted may be used for official trade remedy processes as required by law.
+
+5. Fees may be paid in cash or cheque at a bank counter with a pay-in slip from the Finance Division, or by electronic payment via Krungthai Next.
+
+6. Limitation of liability
+
+6.1 The system is provided for convenience. The User will not claim damages from the Service Provider for any error, delay, defect, or loss of any kind.
+
+6.2 The User must strictly follow these terms. The Service Provider is not liable for loss of personal data due to force majeure or causes beyond its control.
+
+7. The Service Provider may amend or cancel these terms without prior notice. The User should review the terms in the system regularly.
+
+8. These terms are governed by the laws of Thailand and subject to the jurisdiction of Thai courts.
+
+9. Acceptance of the terms of use`;

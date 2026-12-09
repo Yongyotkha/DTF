@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DftButton } from '../../button/button';
@@ -8,6 +8,7 @@ import { DftModal } from '../../modal/modal';
 import { Steps } from '../../steps/steps';
 import { Tabs } from '../../tabs/tabs';
 import { TopHeader } from '../../top-header/top-header';
+import { CountryField, countryOptions } from '../../fields/country-field';
 import { EmailField } from '../../fields/email-field';
 import { FileField } from '../../fields/file-field';
 import { emailOk, englishPrefixes as englishPrefixOptions, fieldMessage, fileOk, latinNameOk, passwordOk, personNameOk, phoneOk, prefixOk, textOk, thaiDateOk, thaiIdOk, usernameOk } from '../../fields/field-rules';
@@ -18,8 +19,10 @@ import { ThaiDateField } from '../../fields/thai-date-field';
 import { StatusTag } from '../../status-tag/status-tag';
 import { Accounts } from '../../accounts';
 import { AddressSelect } from './address-select';
-import { agreementText } from './agreement';
+import { Locale } from '../../locale/locale';
+import { agreementText, agreementTextEn } from './agreement';
 import { DraftSso, DraftSsoProvider, RegisterDraft } from './register-draft';
+import { registerCopy, registerStepLabels } from './register-i18n';
 import { ThaiAddress } from './thai-address';
 
 type Kind = 'corporate' | 'individual' | 'association';
@@ -67,13 +70,17 @@ const details: Record<Kind, Field[]> = {
   ],
   individual: [
     { key: 'identity', label: 'ยืนยันตัวตน', required: true, placeholder: 'บัตรประจำตัวประชาชน' },
-    { key: 'prefix', label: 'คำนำหน้า', kind: 'dropdown', required: true, placeholder: 'เลือก' },
+    { key: 'prefix', label: 'คำนำหน้า (ไทย)', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'name', label: 'ชื่อ (ไทย)', required: true, placeholder: 'ระบุ' },
+    { key: 'middle', label: 'ชื่อกลาง (ไทย)', placeholder: 'ระบุ' },
     { key: 'surname', label: 'นามสกุล (ไทย)', required: true, placeholder: 'ระบุ' },
-    { key: 'prefixEn', label: 'คำนำหน้า', kind: 'dropdown', required: true, placeholder: 'เลือก' },
+    { key: 'prefixEn', label: 'คำนำหน้า (ภาษาอังกฤษ)', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'givenEn', label: 'ชื่อ (ภาษาอังกฤษ)', required: true, placeholder: 'ระบุ' },
+    { key: 'middleEn', label: 'ชื่อกลาง (ภาษาอังกฤษ)', placeholder: 'ระบุ' },
     { key: 'surnameEn', label: 'นามสกุล (ภาษาอังกฤษ)', required: true, placeholder: 'ระบุ' },
-    { key: 'cardNo', label: 'หมายเลขบัตร', required: true, placeholder: '1103700123456' },
+    { key: 'cardNo', label: 'เลขประจำตัวประชาชน', required: true, placeholder: '1103700123456' },
+    { key: 'laserCode', label: 'รหัสหลังบัตรประจำตัวประชาชน', required: true, placeholder: 'JC0-1234567-89' },
+    { key: 'country', label: 'ประเทศ', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'nationality', label: 'สัญชาติ', required: true, placeholder: 'ไทย' },
     { key: 'birth', label: 'วันเดือนปีเกิด', kind: 'date', required: true, placeholder: '22/09/2569' },
     { key: 'cardIssued', label: 'วันที่ออกบัตร', kind: 'date', required: true, placeholder: '22/09/2569' },
@@ -166,11 +173,14 @@ const individualSample: Record<string, string> = {
   identity: 'บัตรประจำตัวประชาชน',
   prefix: 'นาย',
   name: 'สมชาย',
+  middle: '',
   surname: 'ใจดี',
   prefixEn: 'Mr.',
   givenEn: 'Somchai',
+  middleEn: '',
   surnameEn: 'Jaidee',
   cardNo: '1101700123456',
+  laserCode: 'JC0-1234567-89',
   nationality: 'ไทย',
   birth: '15/03/2535',
   cardIssued: '10/06/2565',
@@ -237,13 +247,13 @@ const proxyFormDownloads = [
 
 @Component({
   selector: 'app-register-step',
-  imports: [TopHeader, Steps, Tabs, InputField, DftButton, DataTable, DftModal, RouterLink, AddressSelect, EmailField, PhoneField, IdNumberField, ThaiDateField, FileField, PrefixField, StatusTag],
+  imports: [TopHeader, Steps, Tabs, InputField, DftButton, DataTable, DftModal, RouterLink, AddressSelect, CountryField, EmailField, PhoneField, IdNumberField, ThaiDateField, FileField, PrefixField, StatusTag],
   templateUrl: './register-step-page.html',
   styleUrl: './register-step-page.css',
 })
 export class RegisterStepPage implements OnInit, OnDestroy {
+  private readonly locale = inject(Locale);
   protected readonly englishPrefixes = englishPrefixOptions;
-  protected readonly agreement = agreementText;
   protected readonly proxyFormDownloads = proxyFormDownloads;
   protected kind: Kind = 'corporate';
   protected step = 1;
@@ -400,19 +410,40 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   protected get fields(): Field[] {
     if (this.step === 2) {
       const hideCert = this.kind === 'association' && this.value('certSame') !== 'no';
-      const base = hideCert
+      let base = hideCert
         ? details[this.kind].filter((field) => !Object.values(certFromThai).includes(field.key))
         : details[this.kind];
+      if (this.kind === 'individual') {
+        const idOnly = ['laserCode', 'nationality', 'birth', 'issueProvince', 'issueDistrict', 'phone'];
+        const passportOnly = ['country'];
+        if (this.value('identity') === 'หนังสือเดินทาง') {
+          base = base.filter((field) => !idOnly.includes(field.key));
+        } else {
+          base = base.filter((field) => !passportOnly.includes(field.key));
+        }
+      }
       return base;
     }
     if (this.step === 3) return access;
     return [];
   }
 
+  protected t(key: Parameters<typeof registerCopy>[1]): string {
+    return registerCopy(this.locale.lang(), key);
+  }
+
+  protected get stepLabels(): string[] {
+    return registerStepLabels(this.locale.lang());
+  }
+
+  protected get agreement(): string {
+    return this.locale.lang() === 'en' ? agreementTextEn : agreementText;
+  }
+
   protected get nextLabel(): string {
-    if (this.step === 2) return 'บันทึก';
-    if (this.step === 3) return 'ยืนยันการลงทะเบียน';
-    return 'ถัดไป';
+    if (this.step === 2) return this.t('save');
+    if (this.step === 3) return this.t('confirmRegister');
+    return this.t('next');
   }
 
   protected get proceedState(): 'default' | 'disabled' {
@@ -547,12 +578,19 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   private onIdentityChange(value: string): void {
+    this.draft.values['cardNo'] = '';
+    this.draft.values['cardIssued'] = '';
+    this.draft.values['cardExpiry'] = '';
     if (value === 'หนังสือเดินทาง') {
       this.draft.sso = this.draft.sso.filter((row) => row.provider !== 'thaiid');
+      for (const key of ['laserCode', 'nationality', 'birth', 'issueProvince', 'issueDistrict', 'phone']) {
+        this.draft.values[key] = '';
+      }
       if (!this.draft.values['identityDoc']) this.draft.values['identityDoc'] = '';
       if (!this.draft.values['selfVerify']) this.draft.values['selfVerify'] = '';
       return;
     }
+    this.draft.values['country'] = '';
     this.draft.values['identityDoc'] = '';
     this.draft.values['selfVerify'] = '';
   }
@@ -616,10 +654,18 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       this.draft.values['username'] = regno;
       return;
     }
-    const cardNo = (this.draft.values['cardNo'] ?? '').replace(/\D/g, '').slice(0, 13);
-    if (cardNo.length === 13) {
-      this.draft.values['username'] = cardNo;
-      return;
+    if (this.value('identity') === 'หนังสือเดินทาง') {
+      const passport = (this.draft.values['cardNo'] ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+      if (passport.length >= 5) {
+        this.draft.values['username'] = passport;
+        return;
+      }
+    } else {
+      const cardNo = (this.draft.values['cardNo'] ?? '').replace(/\D/g, '').slice(0, 13);
+      if (cardNo.length === 13) {
+        this.draft.values['username'] = cardNo;
+        return;
+      }
     }
     if (usernameOk(this.draft.values['username'] ?? '')) return;
     const digits = new Uint32Array(2);
@@ -660,7 +706,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   protected grantorName(): string {
-    return [this.value('prefix'), this.value('name'), this.value('surname')].filter((part) => part && part !== 'เลือก').join(' ');
+    return [this.value('prefix'), this.value('name'), this.value('middle'), this.value('surname')].filter((part) => part && part !== 'เลือก').join(' ');
   }
 
   protected setProxyQuery(value: string): void {
@@ -943,6 +989,11 @@ export class RegisterStepPage implements OnInit, OnDestroy {
         return /^0[689]\d{8}$/.test(value.replace(/\D/g, ''));
       case 'cardNo':
         return this.value('identity') === 'หนังสือเดินทาง' ? /^[A-Za-z0-9]{5,20}$/.test(value) : thaiIdOk(value);
+      case 'laserCode':
+        return /^[A-Za-z]{2}\d-?\d{7}-?\d{2}$/.test(value);
+      case 'country':
+        if (this.kind === 'individual') return (countryOptions as readonly string[]).includes(value);
+        return value.length > 0;
       case 'cardIssued':
         return thaiDateOk(value, 'untilToday');
       case 'cardExpiry':
@@ -950,6 +1001,10 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       case 'givenEn':
       case 'surnameEn':
         return latinNameOk(value);
+      case 'middle':
+        return !value || personNameOk(value);
+      case 'middleEn':
+        return !value || latinNameOk(value);
       case 'nationality':
         return textOk(value, 2);
       case 'issueProvince':

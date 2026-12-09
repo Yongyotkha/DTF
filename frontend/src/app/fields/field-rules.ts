@@ -94,6 +94,7 @@ export function fieldMessage(key: string, value: string, password = ''): string 
     if (key === 'proxyKind') return 'โปรดเลือกประเภทการมอบอำนาจ';
     if (key === 'proxySeal') return 'โปรดเลือกประเภทการแสดงตราประทับและลายเซ็น';
     if (key === 'prefix' || key === 'prefixEn') return 'โปรดเลือกคำนำหน้า';
+    if (key === 'country') return 'โปรดเลือกประเทศ';
     if (key === 'province' || key === 'provinceCert' || key === 'provinceEn' || key === 'issueProvince') return 'โปรดเลือกจังหวัด';
     if (key === 'district' || key === 'districtCert' || key === 'districtEn' || key === 'issueDistrict') return 'โปรดเลือกอำเภอ/เขต';
     if (key === 'cardIssued' || key === 'cardExpiry') return 'โปรดเลือกวันที่';
@@ -118,7 +119,11 @@ export function fieldMessage(key: string, value: string, password = ''): string 
     case 'cardExpiry':
       return 'วันที่ไม่ถูกต้อง';
     case 'cardNo':
-      return 'หมายเลขบัตรไม่ถูกต้อง';
+      return 'เลขเอกสารไม่ถูกต้อง';
+    case 'country':
+      return 'โปรดเลือกประเทศ';
+    case 'laserCode':
+      return 'รหัสหลังบัตรไม่ถูกต้อง';
     case 'givenEn':
       return 'โปรดกรอกชื่อภาษาอังกฤษให้ถูกต้อง';
     case 'surnameEn':
@@ -157,6 +162,7 @@ export function fieldMessage(key: string, value: string, password = ''): string 
     case 'surname':
       return 'โปรดกรอกนามสกุลให้ถูกต้อง';
     case 'middle':
+    case 'middleEn':
       return 'โปรดกรอกชื่อกลางให้ถูกต้อง';
     case 'address':
     case 'place':

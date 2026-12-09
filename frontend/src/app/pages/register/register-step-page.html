@@ -1,10 +1,10 @@
 <div class="screen">
   <app-top-header class="fluid" [account]="false" />
   <p class="crumb">
-    <a routerLink="/login">ลงทะเบียนสมาชิก</a>
+    <a routerLink="/login">{{ t('memberRegister') }}</a>
   </p>
   <div class="stepper-scroll">
-    <app-steps [current]="registered() ? 4 : step" />
+    <app-steps [labels]="stepLabels" [current]="registered() ? 4 : step" />
   </div>
   <section class="sheet" [class.sheet--form]="showFormChrome" [class.sheet--done]="registered()">
     @if (registered()) {
@@ -13,26 +13,25 @@
           <circle cx="27" cy="27" r="27" fill="currentColor"/>
           <path class="done__check" d="M16 28l7 7 15-16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <h2>ลงทะเบียนสำเร็จ</h2>
-        <p>บัญชีผู้ใช้งานของท่านได้รับการลงทะเบียนเรียบร้อยแล้ว</p>
-        <app-button label="ไปยังหน้าเข้าสู่ระบบ" (click)="goLogin()" />
+        <h2>{{ t('doneTitle') }}</h2>
+        <p>{{ t('doneBody') }}</p>
+        <app-button [label]="t('goLogin')" (click)="goLogin()" />
       </div>
     } @else if (step === 1) {
-      <h3 class="agreement">ข้อตกลงและเงื่อนไขการสมัครขอรับชื่อผู้ใช้งาน (username) และรหัสผ่าน (password) และการใช้
-บริการระบบอิเล็กทรอนิกส์มาตรการเยียวยาทางการค้า ของกรมการค้าต่างประเทศ กระทรวงพาณิชย์</h3>
+      <h3 class="agreement">{{ t('agreementTitle') }}</h3>
       <div class="terms" #terms (scroll)="onTermsScroll(terms)">{{ agreement }}</div>
-      <p class="pledge">ข้าพเจ้าได้อ่านข้อตกลงและเงื่อนไขนี้เข้าใจโดยละเอียดแล้ว และข้าพเจ้าตกลงยินยอมผูกพัน และปฏิบัติตามข้อตกลงและเงื่อนไขทุกประการ</p>
+      <p class="pledge">{{ t('pledge') }}</p>
       <label class="agree" [class.agree--locked]="!canAccept">
         <input type="checkbox" [disabled]="!canAccept" [checked]="accepted" (change)="accept($any($event.target).checked)" />
-        <span>ยอมรับข้อตกลงในการบริการ</span>
+        <span>{{ t('accept') }}</span>
       </label>
       @if (tried() && !accepted) {
-        <p class="hint">โปรดกรอกข้อมูลให้ครบถ้วน</p>
+        <p class="hint">{{ t('fillComplete') }}</p>
       }
     } @else if (showFormChrome) {
       <header class="form-head">
-        <h2>{{ isAccessForm ? 'กำหนดข้อมูลผู้ใช้งาน สำหรับการเข้าใช้งานระบบ' : 'ลงทะเบียนผู้ประกอบการใหม่' }}</h2>
-        <p>โปรดกรอกข้อมูลให้ครบถ้วน</p>
+        <h2>{{ isAccessForm ? t('accessTitle') : t('formTitle') }}</h2>
+        <p>{{ t('formLead') }}</p>
       </header>
     }
     @if (isCorporateForm) {
@@ -122,41 +121,51 @@
             <label><input type="radio" name="identity" value="หนังสือเดินทาง" [checked]="value('identity') === 'หนังสือเดินทาง'" (change)="setValue('identity', 'หนังสือเดินทาง')" />หนังสือเดินทาง (passport)</label>
           </span>
         </fieldset>
-        <div class="joined">
-          <span class="joined__label">ชื่อ (ไทย) <span>*</span></span>
-          <app-prefix-field [bare]="true" [error]="invalid('prefix')" [message]="message('prefix')" [value]="value('prefix')" (valueChange)="setValue('prefix', $event)" (blurred)="touch('prefix')" />
-          <app-input-field class="block" label="ชื่อ (ไทย)" [labelled]="false" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('name'))" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
+        <div class="name-row">
+          <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ไทย)" [error]="invalid('prefix')" [message]="message('prefix')" [value]="value('prefix')" (valueChange)="setValue('prefix', $event)" (blurred)="touch('prefix')" />
+          <app-input-field class="block" label="ชื่อ (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('name'))" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
+          <app-input-field class="block" label="ชื่อกลาง (ไทย)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middle'))" [helper]="message('middle')" [value]="value('middle')" (valueChange)="setValue('middle', $event)" (blurred)="touch('middle')" />
+          <app-input-field class="block" label="นามสกุล (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surname'))" [helper]="message('surname')" [value]="value('surname')" (valueChange)="setValue('surname', $event)" (blurred)="touch('surname')" />
         </div>
-        <app-input-field class="block" label="นามสกุล (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surname'))" [helper]="message('surname')" [value]="value('surname')" (valueChange)="setValue('surname', $event)" (blurred)="touch('surname')" />
-        <div class="joined">
-          <span class="joined__label">ชื่อ (ภาษาอังกฤษ) <span>*</span></span>
-          <app-prefix-field [bare]="true" [options]="englishPrefixes" [error]="invalid('prefixEn')" [message]="message('prefixEn')" [value]="value('prefixEn')" (valueChange)="setValue('prefixEn', $event)" (blurred)="touch('prefixEn')" />
-          <app-input-field class="block" label="ชื่อ (ภาษาอังกฤษ)" [labelled]="false" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('givenEn'))" [helper]="message('givenEn')" [value]="value('givenEn')" (valueChange)="setValue('givenEn', $event)" (blurred)="touch('givenEn')" />
+        <div class="name-row">
+          <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ภาษาอังกฤษ)" [options]="englishPrefixes" [error]="invalid('prefixEn')" [message]="message('prefixEn')" [value]="value('prefixEn')" (valueChange)="setValue('prefixEn', $event)" (blurred)="touch('prefixEn')" />
+          <app-input-field class="block" label="ชื่อ (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('givenEn'))" [helper]="message('givenEn')" [value]="value('givenEn')" (valueChange)="setValue('givenEn', $event)" (blurred)="touch('givenEn')" />
+          <app-input-field class="block" label="ชื่อกลาง (ภาษาอังกฤษ)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middleEn'))" [helper]="message('middleEn')" [value]="value('middleEn')" (valueChange)="setValue('middleEn', $event)" (blurred)="touch('middleEn')" />
+          <app-input-field class="block" label="นามสกุล (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surnameEn'))" [helper]="message('surnameEn')" [value]="value('surnameEn')" (valueChange)="setValue('surnameEn', $event)" (blurred)="touch('surnameEn')" />
         </div>
-        <app-input-field class="block" label="นามสกุล (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surnameEn'))" [helper]="message('surnameEn')" [value]="value('surnameEn')" (valueChange)="setValue('surnameEn', $event)" (blurred)="touch('surnameEn')" />
-        <app-id-number-field label="หมายเลขบัตร" [placeholder]="value('identity') === 'หนังสือเดินทาง' ? 'AB1234567' : '1103700123456'" [digitsOnly]="value('identity') !== 'หนังสือเดินทาง'" [maxLength]="value('identity') === 'หนังสือเดินทาง' ? 20 : 13" [state]="stateOf(fieldBy('cardNo'))" [helper]="message('cardNo')" [value]="value('cardNo')" (valueChange)="setValue('cardNo', $event)" (blurred)="touch('cardNo')" />
-        <app-input-field class="block" label="สัญชาติ" [required]="true" [editable]="true" placeholder="ไทย" [state]="stateOf(fieldBy('nationality'))" [helper]="message('nationality')" [value]="value('nationality')" (valueChange)="setValue('nationality', $event)" (blurred)="touch('nationality')" />
-        <app-thai-date-field label="วันเดือนปีเกิด" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('birth'))" [helper]="message('birth')" [value]="value('birth')" (valueChange)="setValue('birth', $event)" (blurred)="touch('birth')" />
-        <app-thai-date-field label="วันที่ออกบัตร" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('cardIssued'))" [helper]="message('cardIssued')" [value]="value('cardIssued')" (valueChange)="setValue('cardIssued', $event)" (blurred)="touch('cardIssued')" />
-        <app-thai-date-field label="วันที่หมดอายุ" placeholder="22/09/2574" limit="any" [state]="stateOf(fieldBy('cardExpiry'))" [helper]="message('cardExpiry')" [value]="value('cardExpiry')" (valueChange)="setValue('cardExpiry', $event)" (blurred)="touch('cardExpiry')" />
-        <app-address-select
-          provinceLabel="จังหวัด ที่ออกบัตร"
-          districtLabel="อำเภอ/เขต ที่ออกบัตร"
-          [subdistrictHidden]="true"
-          [postcodeHidden]="true"
-          [province]="value('issueProvince')"
-          [district]="value('issueDistrict')"
-          [provinceError]="stateOf(fieldBy('issueProvince')) === 'error'"
-          [districtError]="stateOf(fieldBy('issueDistrict')) === 'error'"
-          [provinceMessage]="message('issueProvince')"
-          [districtMessage]="message('issueDistrict')"
-          (provinceChange)="setValue('issueProvince', $event)"
-          (districtChange)="setValue('issueDistrict', $event)"
-          (fieldBlur)="touch($event === 'province' ? 'issueProvince' : 'issueDistrict')"
-        />
-        <app-phone-field label="โทรศัพท์" [required]="false" placeholder="ระบุ" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
-        <app-phone-field label="โทรศัพท์มือถือ" placeholder="ระบุ" [state]="stateOf(fieldBy('mobile'))" [helper]="message('mobile')" [value]="value('mobile')" (valueChange)="setValue('mobile', $event)" (blurred)="touch('mobile')" />
-        <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
+        @if (value('identity') === 'บัตรประจำตัวประชาชน') {
+          <app-id-number-field label="เลขประจำตัวประชาชน" placeholder="1103700123456" [digitsOnly]="true" [maxLength]="13" [state]="stateOf(fieldBy('cardNo'))" [helper]="message('cardNo')" [value]="value('cardNo')" (valueChange)="setValue('cardNo', $event)" (blurred)="touch('cardNo')" />
+          <app-input-field class="block" label="รหัสหลังบัตรประจำตัวประชาชน" [required]="true" [editable]="true" placeholder="JC0-1234567-89" [maxLength]="14" [state]="stateOf(fieldBy('laserCode'))" [helper]="message('laserCode')" [value]="value('laserCode')" (valueChange)="setValue('laserCode', $event)" (blurred)="touch('laserCode')" />
+          <app-input-field class="block" label="สัญชาติ" [required]="true" [editable]="true" placeholder="ไทย" [state]="stateOf(fieldBy('nationality'))" [helper]="message('nationality')" [value]="value('nationality')" (valueChange)="setValue('nationality', $event)" (blurred)="touch('nationality')" />
+          <app-thai-date-field label="วันเดือนปีเกิด" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('birth'))" [helper]="message('birth')" [value]="value('birth')" (valueChange)="setValue('birth', $event)" (blurred)="touch('birth')" />
+          <app-thai-date-field label="วันที่ออกบัตร" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('cardIssued'))" [helper]="message('cardIssued')" [value]="value('cardIssued')" (valueChange)="setValue('cardIssued', $event)" (blurred)="touch('cardIssued')" />
+          <app-thai-date-field label="วันที่หมดอายุ" placeholder="22/09/2574" limit="any" [state]="stateOf(fieldBy('cardExpiry'))" [helper]="message('cardExpiry')" [value]="value('cardExpiry')" (valueChange)="setValue('cardExpiry', $event)" (blurred)="touch('cardExpiry')" />
+          <app-address-select
+            provinceLabel="จังหวัด ที่ออกบัตร"
+            districtLabel="อำเภอ/เขต ที่ออกบัตร"
+            [subdistrictHidden]="true"
+            [postcodeHidden]="true"
+            [province]="value('issueProvince')"
+            [district]="value('issueDistrict')"
+            [provinceError]="stateOf(fieldBy('issueProvince')) === 'error'"
+            [districtError]="stateOf(fieldBy('issueDistrict')) === 'error'"
+            [provinceMessage]="message('issueProvince')"
+            [districtMessage]="message('issueDistrict')"
+            (provinceChange)="setValue('issueProvince', $event)"
+            (districtChange)="setValue('issueDistrict', $event)"
+            (fieldBlur)="touch($event === 'province' ? 'issueProvince' : 'issueDistrict')"
+          />
+          <app-phone-field label="โทรศัพท์" [required]="false" placeholder="ระบุ" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
+          <app-phone-field label="โทรศัพท์มือถือ" placeholder="ระบุ" [state]="stateOf(fieldBy('mobile'))" [helper]="message('mobile')" [value]="value('mobile')" (valueChange)="setValue('mobile', $event)" (blurred)="touch('mobile')" />
+          <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
+        } @else {
+          <app-id-number-field label="เลขหนังสือเดินทาง" placeholder="AB1234567" [digitsOnly]="false" [maxLength]="20" [state]="stateOf(fieldBy('cardNo'))" [helper]="message('cardNo')" [value]="value('cardNo')" (valueChange)="setValue('cardNo', $event)" (blurred)="touch('cardNo')" />
+          <app-country-field [error]="invalid('country')" [message]="message('country')" [value]="value('country')" (valueChange)="setValue('country', $event)" (blurred)="touch('country')" />
+          <app-thai-date-field label="ออกให้เมื่อวันที่" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('cardIssued'))" [helper]="message('cardIssued')" [value]="value('cardIssued')" (valueChange)="setValue('cardIssued', $event)" (blurred)="touch('cardIssued')" />
+          <app-thai-date-field label="วันหมดอายุ" placeholder="22/09/2574" limit="any" [state]="stateOf(fieldBy('cardExpiry'))" [helper]="message('cardExpiry')" [value]="value('cardExpiry')" (valueChange)="setValue('cardExpiry', $event)" (blurred)="touch('cardExpiry')" />
+          <app-phone-field label="โทรศัพท์มือถือ" placeholder="ระบุ" [state]="stateOf(fieldBy('mobile'))" [helper]="message('mobile')" [value]="value('mobile')" (valueChange)="setValue('mobile', $event)" (blurred)="touch('mobile')" />
+          <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
+        }
         <h3 class="part span-2">{{ addressPartTitle }}</h3>
         <app-input-field class="block span-2" label="ที่อยู่" [required]="true" [editable]="true" placeholder="เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน" [state]="stateOf(fieldBy('address'))" [helper]="message('address')" [value]="value('address')" (valueChange)="setValue('address', $event)" (blurred)="touch('address')" />
         <app-address-select
@@ -385,16 +394,16 @@
         }
       </div>
       @if (tried() && fields.some(field => stateOf(field) === 'error')) {
-        <p class="hint">โปรดกรอกข้อมูลให้ครบถ้วน</p>
+        <p class="hint">{{ t('fillComplete') }}</p>
       }
     }
     @if (step === 2 && tried() && fields.some(field => stateOf(field) === 'error')) {
-      <p class="hint">โปรดกรอกข้อมูลให้ครบถ้วน</p>
+      <p class="hint">{{ t('fillComplete') }}</p>
     }
     @if (!registered()) {
     <hr class="rule" />
     <div class="actions">
-      <app-button class="icon-before" type="outline" label="ย้อนกลับ" (click)="back()">
+      <app-button class="icon-before" type="outline" [label]="t('back')" (click)="back()">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12H3" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M9 6L3 12L9 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
       </app-button>
       @if (step < 4) {

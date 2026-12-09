@@ -67,5 +67,11 @@
       }
     </div>
   </div>
+  } @else {
+  <div class="top-header__lang" role="group" [attr.aria-label]="locale.lang() === 'en' ? 'Language' : 'ภาษา'">
+    <button type="button" class="top-header__lang-btn" [class.on]="locale.lang() === 'th'" (click)="locale.setLang('th')">TH</button>
+    <span class="top-header__lang-bar" aria-hidden="true">|</span>
+    <button type="button" class="top-header__lang-btn" [class.on]="locale.lang() === 'en'" (click)="locale.setLang('en')">EN</button>
+  </div>
   }
 </header>

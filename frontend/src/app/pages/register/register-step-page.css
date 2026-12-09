@@ -110,6 +110,18 @@ app-steps {
   gap: 16px;
 }
 
+.name-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(120px, 0.7fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.name-row__prefix {
+  min-width: 0;
+}
+
 .joined {
   display: grid;
   grid-template-columns: 128px minmax(0, 1fr);
@@ -551,6 +563,7 @@ h2 {
   }
 
   .form-grid,
+  .name-row,
   .place,
   .fields,
   .access {

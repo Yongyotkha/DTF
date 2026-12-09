@@ -1,0 +1,29 @@
+<label [class.error]="error">
+  <span>{{ label }} @if (required) { <span>*</span> }</span>
+  <span class="combo" (focusout)="leave($event)">
+    <input
+      [class.placeholder]="!query()"
+      [value]="query()"
+      [placeholder]="placeholder"
+      role="combobox"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="open()"
+      (pointerdown)="show()"
+      (focus)="show()"
+      (input)="type($any($event.target).value)"
+      (keydown)="key($event)"
+    />
+    @if (open()) {
+      <ul class="menu" role="listbox">
+        @for (name of names(); track name; let index = $index) {
+          <li>
+            <button type="button" role="option" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick(name)">{{ name }}</button>
+          </li>
+        } @empty {
+          <li class="empty">ไม่พบข้อมูล</li>
+        }
+      </ul>
+    }
+  </span>
+  @if (error) { <span class="meta">{{ message }}</span> }
+</label>

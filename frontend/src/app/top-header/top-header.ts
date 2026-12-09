@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Accounts, roleHome } from '../accounts';
 import { DftButton } from '../button/button';
 import { Dropdown } from '../dropdown/dropdown';
+import { Locale } from '../locale/locale';
 import { StatusTag, StatusTone } from '../status-tag/status-tag';
 import { SidebarState } from '../menu-bar/side-nav';
 import { WorkspaceState } from '../workspace/workspace-state';
@@ -74,6 +75,7 @@ export class TopHeader implements OnInit {
     private readonly host: ElementRef<HTMLElement>,
     private readonly router: Router,
     private readonly accounts: Accounts,
+    protected readonly locale: Locale,
     protected readonly sidebar: SidebarState,
     protected readonly workspace: WorkspaceState,
   ) {
