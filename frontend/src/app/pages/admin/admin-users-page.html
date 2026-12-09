@@ -1,0 +1,207 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าระบบ" active="ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน" />
+    <main>
+      <header class="admin__head">
+        <div>
+          <h1>ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน</h1>
+          <p>จัดการบัญชีผู้ใช้งานและสิทธิ์เข้าใช้งานระบบ</p>
+        </div>
+        <app-button class="icon-before" type="primary" label="เพิ่มกลุ่มผู้ใช้งาน" (click)="openGroup()">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </app-button>
+      </header>
+      @if (groups().length) {
+        <div class="admin__tabs-row">
+          <button
+            type="button"
+            class="admin__tabs-nav"
+            aria-label="เลื่อนแท็บไปทางซ้าย"
+            [disabled]="!tabsScrollLeft()"
+            (click)="scrollGroups(-1)"
+          >
+            <img src="assets/icons/chevron-left.svg" width="24" height="24" alt="" />
+          </button>
+          <div class="admin__tabs-scroll" #groupTabsScroll (scroll)="syncGroupScroll()">
+            <app-tabs class="admin__tabs" line [labels]="groups()" [selected]="activeGroup()" (activeChange)="setActiveGroup($event)" />
+          </div>
+          <button
+            type="button"
+            class="admin__tabs-nav"
+            aria-label="เลื่อนแท็บไปทางขวา"
+            [disabled]="!tabsScrollRight()"
+            (click)="scrollGroups(1)"
+          >
+            <img src="assets/icons/chevron-right.svg" width="24" height="24" alt="" />
+          </button>
+        </div>
+      }
+      <section class="admin__card">
+        <div class="admin__panel-tabs" role="tablist" aria-label="ส่วนการตั้งค่ากลุ่ม">
+          @for (label of panelLabels; track $index) {
+            <button
+              type="button"
+              class="admin__panel-tab"
+              role="tab"
+              [class.admin__panel-tab--active]="panelTab() === $index"
+              [attr.aria-selected]="panelTab() === $index"
+              (click)="setPanelTab($index)"
+            >{{ label }}</button>
+          }
+        </div>
+        @if (panelTab() === 0) {
+          <div class="admin__toolbar">
+            <app-input-field
+              class="admin__search block"
+              kind="search"
+              label="ค้นหา"
+              [labelled]="false"
+              placeholder="ค้นหา"
+              [editable]="true"
+              [value]="query()"
+              (valueChange)="setQuery($event)"
+            />
+            <app-button class="icon-before" type="primary" label="เพิ่มผู้ใช้งาน" (click)="openAddUser()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </app-button>
+          </div>
+          <div class="admin__table-wrap">
+            <table class="admin__table">
+              <thead>
+                <tr>
+                  <th scope="col">ลำดับ</th>
+                  <th scope="col">รหัสผู้ใช้งาน</th>
+                  <th scope="col">ชื่อผู้ใช้งาน</th>
+                  <th scope="col">ตำแหน่ง</th>
+                  <th scope="col">หน่วยงาน</th>
+                  <th scope="col">เข้าใช้งานล่าสุด</th>
+                  <th scope="col"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of groupUsers(); track row.code; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td>{{ row.code }}</td>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.title }}</td>
+                    <td>{{ row.unit }}</td>
+                    <td>{{ row.lastSeen }}</td>
+                    <td>
+                      <div class="admin__acts">
+                        <button
+                          type="button"
+                          class="admin__switch"
+                          [class.admin__switch--on]="row.active"
+                          [attr.aria-pressed]="row.active"
+                          [attr.aria-label]="row.active ? 'ปิดการใช้งาน' : 'เปิดการใช้งาน'"
+                          (click)="toggleUser(row.code)"
+                        >
+                          <span class="admin__switch-knob"></span>
+                        </button>
+                        <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="editUser(row.code)">
+                          <img src="assets/icons/edit.svg" width="20" height="20" alt="" />
+                        </button>
+                        <button type="button" class="admin__icon admin__icon--danger" aria-label="ลบ" (click)="askDeleteUser(row.code)">
+                          <img src="assets/icons/delete.svg" width="20" height="20" alt="" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="admin__empty" colspan="7">ยังไม่มีผู้ใช้งานในกลุ่มนี้</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <nav class="admin__pages" aria-label="หน้า">
+            <button type="button" class="admin__page-arrow" aria-label="ก่อนหน้า" [disabled]="page() <= 1" (click)="setPage(page() - 1)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+            </button>
+            @for (item of pages(); track item) {
+              <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
+            }
+            <button type="button" class="admin__page-arrow" aria-label="ถัดไป" [disabled]="page() >= pages().length" (click)="setPage(page() + 1)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+            </button>
+          </nav>
+        } @else {
+          <div class="admin__settings">
+            <div class="admin__rights">
+              <h2>สิทธิ์การเข้าใช้งาน</h2>
+              @for (block of permissionMenus; track block.title; let blockIndex = $index) {
+                <section class="admin__menu-block">
+                  <h3>{{ block.title }}</h3>
+                  <div class="admin__menu-grid">
+                    @for (item of block.items; track item) {
+                      <button
+                        type="button"
+                        class="admin__menu-item"
+                        role="checkbox"
+                        [attr.aria-checked]="menuOn(blockIndex, item)"
+                        (click)="toggleMenu(blockIndex, item)"
+                      >
+                        <span class="admin__menu-check" [class.admin__menu-check--on]="menuOn(blockIndex, item)" aria-hidden="true"></span>
+                        <span>{{ item }}</span>
+                      </button>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+            <div class="admin__settings-foot">
+              <app-button type="primary" label="บันทึก" (click)="saveGroupSettings()" />
+            </div>
+          </div>
+        }
+      </section>
+    </main>
+  </div>
+</div>
+
+@if (groupOpen()) {
+  <div class="notice" (click)="onGroupModal('ปิด')">
+    <app-modal kind="form" heading="กลุ่มผู้ใช้งาน" primaryLabel="บันทึก" [fields]="false" (click)="$event.stopPropagation()" (choose)="onGroupModal($event)">
+      <app-input-field
+        class="modal-field block"
+        kind="text"
+        label="ชื่อกลุ่ม"
+        placeholder="ระบุ"
+        [editable]="true"
+        [value]="groupName"
+        (valueChange)="groupName = $event"
+      />
+    </app-modal>
+  </div>
+}
+
+@if (saveSuccess()) {
+  <div class="notice" (click)="saveSuccess.set(false)">
+    <app-modal
+      kind="success"
+      heading="บันทึกข้อมูลสำเร็จ"
+      detail="ระบบได้ทำการบันทึกข้อมูลเรียบร้อยแล้ว"
+      (click)="$event.stopPropagation()"
+      (choose)="saveSuccess.set(false)"
+    />
+  </div>
+}
+
+@if (deleteOpen()) {
+  <div class="notice" (click)="onDeleteModal('ยกเลิก')">
+    <app-modal
+      kind="delete"
+      heading="ยืนยันการลบข้อมูล"
+      detail="คุณต้องการลบผู้ใช้งานนี้ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้"
+      (click)="$event.stopPropagation()"
+      (choose)="onDeleteModal($event)"
+    />
+  </div>
+}

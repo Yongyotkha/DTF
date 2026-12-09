@@ -90,6 +90,19 @@ export class TopHeader implements OnInit {
     return role ? roleHome[role] : this.account ? '/home' : '/login';
   }
 
+  protected get adminHeader(): boolean {
+    return this.accounts.role === 'admin';
+  }
+
+  protected accountPerson(): string {
+    return this.name || this.accounts.displayName;
+  }
+
+  protected accountRoleLine(): string {
+    const title = this.accounts.roleName;
+    return title === 'แอดมิน' ? 'ผู้ดูแลระบบ (แอดมิน)' : `${title} (แอดมิน)`;
+  }
+
   protected accountName(): string {
     const name = this.name || this.accounts.displayName;
     const role = this.accounts.roleName;

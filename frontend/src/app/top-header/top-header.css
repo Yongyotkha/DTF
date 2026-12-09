@@ -241,6 +241,19 @@
   border-radius: 8px;
 }
 
+.top-header__who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  padding: 6px 10px;
+  min-width: 0;
+}
+
+.top-header__who .top-header__name {
+  padding: 0;
+}
+
 .top-header__name {
   padding: 10px;
   color: var(--color-primary);
@@ -248,6 +261,15 @@
   font-size: 16px;
   font-weight: 400;
   line-height: 22px;
+  white-space: nowrap;
+}
+
+.top-header__role {
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
   white-space: nowrap;
 }
 

@@ -146,6 +146,8 @@ export class DftModal {
   @Input() heading = '';
   @Input() detail: string | null = null;
   @Input() actions = true;
+  /** แทนข้อความปุ่มหลักตัวสุดท้าย เช่น บันทึก แทน ยืนยัน */
+  @Input() primaryLabel = '';
   /** ฟอร์มตัวอย่างในแบบ Modal เมื่อเป็นเท็จ ใช้เนื้อหาที่ส่งเข้ามาแทน */
   @Input() fields = true;
   @Input() otp = '';
@@ -160,11 +162,20 @@ export class DftModal {
 
   protected get content(): ModalCopy {
     const base = copy[this.kind];
+    const actions = !this.actions
+      ? []
+      : this.primaryLabel
+        ? base.actions.map((action, index, all) =>
+            index === all.length - 1 && action.tone === 'primary'
+              ? { ...action, label: this.primaryLabel }
+              : action,
+          )
+        : base.actions;
     return {
       ...base,
       title: this.heading || base.title,
       message: this.detail === null ? base.message : this.detail,
-      actions: this.actions ? base.actions : [],
+      actions,
     };
   }
 

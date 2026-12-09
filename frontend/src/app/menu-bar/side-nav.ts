@@ -109,6 +109,10 @@ const externalMenus: NavMenu[] = [
   { title: 'งาน', items: ['หนังสือที่ได้รับ', 'Case ID'] },
 ];
 
+const adminMenus: NavMenu[] = [
+  { title: 'ตั้งค่าระบบ', items: ['ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน'] },
+];
+
 function agentMenus(powers: ProxyPower[]): NavMenu[] {
   const talk = powers.includes('contact') || powers.includes('edit') || powers.includes('full');
   const menus: NavMenu[] = [
@@ -143,6 +147,7 @@ export class SideNav implements OnInit, OnDestroy {
 
   protected menuList(): NavMenu[] {
     const role = this.accounts.role;
+    if (role === 'admin') return adminMenus;
     if (this.accounts.username === '1000000000126') return otherCommitteeMenus;
     if (role === 'interest') return interestMenus;
     if (isActingAgent(this.accounts.username)) return agentMenus(powersOf(this.accounts.username));
@@ -154,6 +159,10 @@ export class SideNav implements OnInit, OnDestroy {
     if (role === 'external') return externalMenus;
     if (role === 'staff') return officerMenus;
     return applicantMenus;
+  }
+
+  protected get adminOnly(): boolean {
+    return this.accounts.role === 'admin';
   }
   private readonly opened = signal<ReadonlySet<string>>(new Set());
   private readonly submenu = signal<string | null>(null);
@@ -303,6 +312,8 @@ export class SideNav implements OnInit, OnDestroy {
     } else if (label === 'ยื่นคำร้องขอข้อมูลข่าวสาร' || label === 'คำร้องขอข้อมูลข่าวสาร' || label === 'ขอข้อมูลข่าวสาร' || label === 'รายการยื่นคำร้องขอข้อมูลข่าวสาร') {
       if (internal) void this.router.navigateByUrl(filing);
       else void this.router.navigateByUrl('/requests/info');
+    } else if (label === 'ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน') {
+      void this.router.navigateByUrl('/admin/users');
     }
     this.chosen.emit(label);
     this.submenu.set(null);

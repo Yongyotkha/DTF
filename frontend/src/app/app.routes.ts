@@ -35,6 +35,8 @@ import { CaseRegistryPage } from './pages/staff/case-registry-page';
 import { OtherCommitteePage } from './pages/staff/other-committee-page';
 import { StaffHomePage } from './pages/staff/staff-home-page';
 import { StaffTaskPage } from './pages/staff/staff-task-page';
+import { AdminUsersPage } from './pages/admin/admin-users-page';
+import { AdminUserFormPage } from './pages/admin/admin-user-form-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -106,5 +108,7 @@ export const routes: Routes = [
   { path: 'requests/:code/supplement', component: CasePage, data: { view: 'supplement' } },
   { path: 'requests/:code', component: CasePage },
   { path: 'profile', component: ProfilePage },
+  { path: 'admin/users', component: AdminUsersPage },
+  { path: 'admin/users/new', component: AdminUserFormPage },
   { path: 'design-system', component: DesignSystemPage },
 ];

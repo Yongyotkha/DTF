@@ -17,6 +17,7 @@ const roleNames: Record<AccountRole, string> = {
   committee: 'คณะกรรมการ ทตอ.',
   interest: 'ผู้มีส่วนได้เสีย',
   external: 'หน่วยงานภายนอก',
+  admin: 'แอดมิน',
 };
 
 @Component({

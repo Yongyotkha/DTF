@@ -1,0 +1,65 @@
+<div class="admin-form">
+  <app-top-header class="fluid" />
+  <div class="admin-form__body">
+    <app-side-nav open="ตั้งค่าระบบ" active="ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน" />
+    <main>
+      <header class="admin-form__head">
+        <h1>{{ pageTitle }}</h1>
+        <p>สร้างบัญชีเจ้าหน้าที่และกำหนดสิทธิ์การเข้าใช้งานระบบ</p>
+      </header>
+      <section class="admin-form__card">
+        <div class="admin-form__section">
+          <h2>ข้อมูลส่วนบุคคล</h2>
+          <div class="admin-form__grid">
+            <label class="admin-form__pick">
+              <span>คำนำหน้าชื่อ <span class="req">*</span></span>
+              <app-prefix-field [bare]="true" [options]="prefixOptions" [value]="prefix" (valueChange)="prefix = $event" />
+            </label>
+            <app-input-field class="block" kind="text" label="ชื่อ-นามสกุล" [required]="true" [editable]="true" [value]="fullName" (valueChange)="fullName = $event" />
+            <app-input-field class="block" kind="text" label="เบอร์โทรศัพท์" [required]="true" [editable]="true" [value]="phone" (valueChange)="phone = $event" />
+            <app-input-field class="block" kind="text" label="อีเมล" [required]="true" [editable]="true" [value]="email" (valueChange)="email = $event; username = $event" />
+            <label class="admin-form__pick">
+              <span>หน่วยงาน</span>
+              <app-prefix-field [bare]="true" [options]="unitOptions" [value]="unit" (valueChange)="unit = $event" />
+            </label>
+            <label class="admin-form__pick">
+              <span>ตำแหน่ง</span>
+              <app-prefix-field [bare]="true" [options]="titleOptions" [value]="title" (valueChange)="title = $event" />
+            </label>
+          </div>
+        </div>
+
+        <div class="admin-form__section">
+          <h2>ข้อมูลบัญชี</h2>
+          <div class="admin-form__grid">
+            <label class="admin-form__pick">
+              <span>ประเภทผู้ใช้งาน</span>
+              <app-prefix-field [bare]="true" [options]="userTypeOptions" [value]="userType" (valueChange)="userType = $event" />
+            </label>
+            <app-input-field class="block" kind="text" label="รหัสเจ้าหน้าที่" [editable]="true" placeholder="รหัสเจ้าหน้าที่" [value]="staffCode" (valueChange)="staffCode = $event" />
+            <app-input-field class="block" kind="text" label="ชื่อผู้ใช้งาน" [required]="true" [editable]="false" state="disabled" [value]="username" />
+            <app-input-field class="block" kind="text" label="รหัสผ่าน" inputType="password" [reveal]="true" mark="lock" [required]="true" [editable]="true" [value]="password" (valueChange)="password = $event" />
+            <app-input-field class="block" kind="text" label="ยืนยันรหัสผ่าน" inputType="password" [reveal]="true" mark="lock" [required]="true" [editable]="true" [value]="confirm" (valueChange)="confirm = $event" />
+          </div>
+        </div>
+
+        <div class="admin-form__actions">
+          <app-button type="outline" label="ยกเลิก" (click)="cancel()" />
+          <app-button type="primary" label="บันทึก" (click)="save()" />
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+@if (saveSuccess()) {
+  <div class="notice" (click)="finishSave()">
+    <app-modal
+      kind="success"
+      heading="บันทึกข้อมูลสำเร็จ"
+      detail="ระบบได้ทำการบันทึกข้อมูลเรียบร้อยแล้ว"
+      (click)="$event.stopPropagation()"
+      (choose)="finishSave()"
+    />
+  </div>
+}

@@ -6,7 +6,7 @@ const lastKey = 'dft-last-account';
 const trustKey = 'dft-trusted-device';
 const trustSpan = 30 * 24 * 60 * 60 * 1000;
 
-export type AccountRole = 'corporate' | 'individual' | 'association' | 'staff' | 'director' | 'head' | 'officer' | 'bureau' | 'committee' | 'interest' | 'external';
+export type AccountRole = 'corporate' | 'individual' | 'association' | 'staff' | 'director' | 'head' | 'officer' | 'bureau' | 'committee' | 'interest' | 'external' | 'admin';
 
 /** สถานะยืนยันตัวตน — สมัครใช้แค่ OTP อีเมล ยืนยันตัวตนตอนยื่น/ทำกระบวนการ */
 export type IdentityVerifyStatus = 'none' | 'pending' | 'verified' | 'rejected';
@@ -37,7 +37,7 @@ type Account = {
 
 export type SavedLogin = { username: string; password: string; email: string };
 
-const roles: AccountRole[] = ['corporate', 'individual', 'association', 'staff', 'director', 'head', 'officer', 'bureau', 'committee', 'interest', 'external'];
+const roles: AccountRole[] = ['corporate', 'individual', 'association', 'staff', 'director', 'head', 'officer', 'bureau', 'committee', 'interest', 'external', 'admin'];
 
 export const roleHome: Record<AccountRole, string> = {
   corporate: '/requests',
@@ -51,6 +51,7 @@ export const roleHome: Record<AccountRole, string> = {
   committee: '/committee',
   interest: '/requests/cases',
   external: '/external',
+  admin: '/admin/users',
 };
 
 export type DemoLogin = { username: string; label: string; password: string; email: string; group: string };
@@ -79,6 +80,7 @@ const demoMenu: { username: string; group: string }[] = [
   { username: '1000000000122', group: 'คณะกรรมการ' },
   { username: '1000000000126', group: 'คณะกรรมการอื่นๆ' },
   { username: '1000000000124', group: 'หน่วยงานที่เกี่ยวข้อง' },
+  { username: '1000000000130', group: 'แอดมิน' },
 ];
 
 export const roleLabel: Record<AccountRole, string> = {
@@ -93,6 +95,7 @@ export const roleLabel: Record<AccountRole, string> = {
   committee: 'คณะกรรมการ ทตอ.',
   interest: 'ผู้มีส่วนได้เสีย',
   external: 'หน่วยงานภายนอก',
+  admin: 'แอดมิน',
 };
 
 @Injectable({ providedIn: 'root' })
@@ -130,6 +133,7 @@ export class Accounts {
     ['1000000000127', { password: 'Interest@2569', role: 'interest', person: 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)', personTitle: 'ผู้มีส่วนได้เสีย' }],
     ['1000000000124', { password: 'External@2569', role: 'external', person: 'กรมโรงงานอุตสาหกรรม', personTitle: 'หน่วยงานที่เกี่ยวข้อง' }],
     ['1000000000125', { password: 'Agent@2569', role: 'corporate', email: 'apisith.s@weerawongcp.com', person: 'นายอภิสิทธิ์ สุธัมม์', personTitle: 'บริษัท วีระวงค์, ชินวัฒน์ และพาร์ทเนอร์ส จำกัด' }],
+    ['1000000000130', { password: 'Admin@2569', role: 'admin', email: 'admin@dft.go.th', person: 'นางสาวอรุณี สุขสวัสดี', personTitle: 'ผู้ดูแลระบบ' }],
   ]);
   private signedIn: AccountRole | '' = '';
   private person = '';
