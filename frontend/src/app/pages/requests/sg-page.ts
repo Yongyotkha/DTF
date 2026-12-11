@@ -1,5 +1,5 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DftButton } from '../../button/button';
 import { ThaiDateField } from '../../fields/thai-date-field';
 import { SideNav } from '../../menu-bar/side-nav';
@@ -9,8 +9,21 @@ import { FilingTabs } from './filing-tabs';
 import { FilledUpload } from './filled-upload';
 import { fillApplicant, fillKnown, valueIsWrong, wrongHint } from './form-extract';
 import { filingMeasureTitle } from './filing-intent';
+import {
+  defaultConsultSlots,
+  filingRefId,
+  maxConsultSlots,
+  minConsultSlots,
+  nextConsultSlot,
+  writeCaseStatus,
+  writeOfficialOn,
+  type ConsultRequest,
+  type ConsultSlot,
+  type ConsultWay,
+} from './case-status';
 import { findListedCase } from './request-cases';
 import { scrollFormToTop } from './form-scroll';
+import { sgSampleOf } from './sg-sample-data';
 
 type TocItem = { id: string; label: string };
 type TocGroup = { label: string; items: TocItem[] };
@@ -21,14 +34,65 @@ type Contact = { name: string; address: string; phone: string; fax: string; note
 type Related = { producer: string; importer: string; exporter: string; link: string; volume: string };
 type ProducerStat = { name: string; cells: Record<string, string> };
 
+/** สถานะการตรวจสอบคำขอ SG — ลำดับเดียวกับ AD/ปร.2 (ตรวจ 3 รอบไม่ผ่าน แล้วรอบที่ 4 ผ่าน) */
+type FlowCheck = { label: string; pass: boolean; note: string; detail: string; place: string; step: string };
+type FlowState = {
+  state: 'checking' | 'fix' | 'receive';
+  round: number;
+  passed: boolean;
+  items: FlowCheck[];
+  until: number;
+  official?: { on: string; eoffice: string };
+  consult?: ConsultRequest;
+};
+
+const checkLevels = ['ความครบถ้วน', 'ความสอดคล้อง', 'ความถูกต้องตามเงื่อนไข'] as const;
+const roundFindings: { place: string; step: string; title: string; detail: string }[][] = [
+  [
+    { place: 'ส่วนที่ 1.1 ผู้ยื่นคำขอ', step: '1.1', title: 'ยังไม่ได้แนบงบการเงิน/หนังสือรับรองให้ครบ', detail: 'ตรวจเอกสารประกอบผู้ยื่นในหัวข้อ 1.1 ให้ครบตามประเภทการยื่น' },
+    { place: 'ส่วนที่ 2 รายละเอียดของสินค้า', step: '2', title: 'พิกัดศุลกากรหรือลักษณะสินค้ายังไม่ครบ', detail: 'ตรวจพิกัด ลักษณะทางกายภาพ และจุดเหมือน/ต่างของสินค้าชนิดเดียวกัน' },
+    { place: 'ส่วนที่ 4.1 ปริมาณการนำเข้า', step: '4.1', title: 'ตารางปริมาณการนำเข้ายังไม่ครบทุกปี', detail: 'กรอกปริมาณนำเข้าและหน่วยให้ครบช่วงปีที่ยื่น' },
+  ],
+  [
+    { place: 'ส่วนที่ 3 ผู้ผลิต ผู้ส่งออก และผู้นำเข้า', step: '3.1', title: 'รายชื่อผู้ส่งออก/ผู้นำเข้ายังไม่ครบ', detail: 'กรอกรายชื่อผู้ผลิตหรือผู้ส่งออกจากต่างประเทศและผู้นำเข้าในประเทศ' },
+    { place: 'ส่วนที่ 5.1 ตารางผลประกอบการ', step: '5.1', title: 'ตัวชี้วัดผลประกอบการยังไม่ครบทุกปี', detail: 'กรอกตารางผลประกอบการอุตสาหกรรมภายในให้ครบทุกตัวชี้วัด' },
+    { place: 'ส่วนที่ 9 คำรับรองและลงนาม', step: '9', title: 'คำรับรองหรือวันที่ลงนามยังไม่ครบ', detail: 'ตรวจข้อความคำรับรอง ผู้ลงนาม ตำแหน่ง และวันที่ให้ครบ' },
+  ],
+  [
+    { place: 'ส่วนที่ 4.3 แนวโน้มการเพิ่มขึ้น', step: '4.3', title: 'คำอธิบายแนวโน้มการนำเข้ายังไม่ชัด', detail: 'อธิบายแนวโน้มการเพิ่มขึ้นของสินค้านำเข้าให้เชื่อมกับตัวเลขในตาราง' },
+    { place: 'ส่วนที่ 5.2 ผลกระทบต่ออุตสาหกรรม', step: '5.2', title: 'คำอธิบายความเสียหายยังไม่ครบ', detail: 'อธิบายผลกระทบต่ออุตสาหกรรมภายในให้สอดคล้องกับผลประกอบการ' },
+    { place: 'ส่วนที่ 6.2 แผนปรับปรุง', step: '6.2', title: 'แผนปรับตัวยังไม่แนบหรือยังไม่ระบุ', detail: 'ระบุแผนปรับปรุงและแนบเอกสารแผนปรับตัวถ้ามี' },
+  ],
+];
+
+function flowKeyOf(caseCode: string): string {
+  return `dft-sg-flow:${caseCode || 'draft'}`;
+}
+
+function readFlow(caseCode: string): FlowState | null {
+  try {
+    const raw = sessionStorage.getItem(flowKeyOf(caseCode));
+    return raw ? (JSON.parse(raw) as FlowState) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeFlow(caseCode: string, value: FlowState): void {
+  sessionStorage.setItem(flowKeyOf(caseCode), JSON.stringify(value));
+}
+
 @Component({
   selector: 'app-sg-page',
   imports: [TopHeader, SideNav, RouterLink, DftButton, StatusTag, ThaiDateField, FilledUpload, FilingTabs],
   templateUrl: './sg-page.html',
-  styleUrl: './por1-page.css',
+  styleUrls: ['./por1-page.css', './sg-page.css'],
 })
-export class SgPage {
+export class SgPage implements OnDestroy {
   protected readonly notice: boolean;
+  protected readonly liveRefId = filingRefId;
+  /** ฝังในโต๊ะเจ้าหน้าที่ (Por1) — ไม่แสดงโครงหน้า/สถานะผู้ยื่น */
+  protected embedded = false;
   protected viewing = false;
   protected returnCase = '';
   protected caseRef = '';
@@ -74,7 +138,20 @@ export class SgPage {
   protected pledgeSignedName = '';
   protected reviewOpen = false;
   protected uploadOpen = false;
+  protected consultOpen = false;
+  protected consultTopic = 'ขอปรึกษาการแก้ไขคำขอ';
+  protected consultDetail =
+    'รายการที่ยังไม่ผ่านมีคำอธิบายแนวโน้มการนำเข้า ผลกระทบต่ออุตสาหกรรม และแผนปรับปรุง ต้องการให้นัดหมายเพื่อชี้แจงก่อนส่งแบบคำร้องทางการ';
+  protected consultChannel: ConsultWay | '' = 'phone';
+  protected consultContactName = '';
+  protected consultContactPhone = '';
+  protected consultSlots: ConsultSlot[] = defaultConsultSlots();
   protected readOn = false;
+  protected viewingForm = false;
+  protected revising = false;
+  protected fixesOpen = true;
+  protected flow: FlowState | null = null;
+  private checkTimer = 0;
   protected docKey = 'statements';
   protected section = '1.1';
   protected files: Record<string, string[]> = {};
@@ -93,7 +170,7 @@ export class SgPage {
     'annex-b2': [this.blankContact()],
   };
   protected producers: ProducerStat[] = [{ name: '', cells: {} }];
-  protected readonly years = [
+  protected years = [
     { key: 'now', label: 'ปีปัจจุบัน' },
     { key: 'y1', label: 'ปีย้อนหลังที่ 1' },
     { key: 'y2', label: 'ปีย้อนหลังที่ 2' },
@@ -132,20 +209,323 @@ export class SgPage {
 
   constructor(
     route: ActivatedRoute,
+    private readonly router: Router,
     private readonly view: ChangeDetectorRef,
   ) {
     this.notice = route.snapshot.data['form'] === 'notice';
+    this.embedded = !!route.snapshot.data['review'];
     const code = route.snapshot.queryParamMap.get('case') ?? '';
     this.returnCase = /^[A-Za-z0-9]+$/.test(code) ? code : '';
-    this.viewing = route.snapshot.queryParamMap.get('view') === '1' && !!this.returnCase && !this.notice;
-    if (!this.viewing) return;
-    const item = findListedCase(this.returnCase);
-    if (!item) return;
-    this.caseRef = item.ref;
-    this.company = item.applicant || '';
-    this.nationality = item.applicant?.includes('ในประเทศ') ? 'ไทย' : '';
-    this.tradeName = item.goods;
-    this.origin = item.origins?.[0] ?? '';
+    const wantView = (route.snapshot.queryParamMap.get('view') === '1' || this.embedded) && !!this.returnCase && !this.notice;
+    if (this.returnCase) {
+      const item = findListedCase(this.returnCase);
+      if (item) {
+        this.caseRef = item.ref;
+        const sample = sgSampleOf(this.returnCase) ?? sgSampleOf(item.code) ?? sgSampleOf(item.id);
+        if (sample) {
+          this.applySample(sample);
+          this.viewing = wantView;
+        } else {
+          this.viewing = wantView;
+          if (this.viewing) {
+            this.company = item.applicant || '';
+            this.nationality = item.applicant?.includes('ในประเทศ') ? 'ไทย' : '';
+            this.tradeName = item.goods;
+            this.origin = item.origins?.[0] ?? '';
+          }
+        }
+      }
+    }
+    this.flow = this.embedded ? null : readFlow(this.returnCase);
+    if (!this.embedded) this.armCheck();
+  }
+
+  ngOnDestroy(): void {
+    window.clearTimeout(this.checkTimer);
+  }
+
+  protected startEdit(): void {
+    this.viewing = false;
+    this.view.detectChanges();
+  }
+
+  protected startView(): void {
+    this.viewing = true;
+    this.view.detectChanges();
+  }
+
+  protected openReview(): void {
+    if (this.reviewDisabled || this.viewing) return;
+    this.reviewOpen = true;
+  }
+
+  protected get showStatus(): boolean {
+    return !!this.flow && !this.viewing && !this.viewingForm && !this.revising;
+  }
+
+  protected get statusLabel(): string {
+    if (this.checking) return 'ตรวจสอบคำขอ';
+    if (this.consultPending) return 'ขอปรึกษา';
+    if (this.checkFailed) return 'ให้แก้ไข';
+    return this.officialDone ? 'ยื่นแบบทางการแล้ว' : 'ผ่านการตรวจสอบ';
+  }
+
+  protected get statusTone(): 'info' | 'warning' | 'success' {
+    if (this.consultPending) return 'info';
+    if (this.checkFailed) return 'warning';
+    if (this.checking) return 'info';
+    return 'success';
+  }
+
+  protected get offerConsult(): boolean {
+    return this.checkFailed && this.checkRound >= roundFindings.length;
+  }
+
+  protected get consultPending(): boolean {
+    return !!this.flow?.consult && this.checkFailed && !this.officialDone;
+  }
+
+  protected get canAddConsultSlot(): boolean {
+    return this.consultSlots.length < maxConsultSlots;
+  }
+
+  protected get consultReady(): boolean {
+    const phone = this.consultContactPhone.replace(/\D/g, '');
+    const phoneOk = phone.length >= 9 && phone.length <= 10;
+    const slotsOk =
+      this.consultSlots.length >= minConsultSlots &&
+      this.consultSlots.every((slot) => {
+        const timeOk = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim()) && value.trim() >= '08:30' && value.trim() <= '16:00';
+        return !!slot.date.trim() && timeOk(slot.time) && timeOk(slot.endTime);
+      });
+    return !!this.consultTopic.trim() && !!this.consultDetail.trim() && !!this.consultChannel && !!this.consultContactName.trim() && phoneOk && slotsOk;
+  }
+
+  protected closeFormView(): void {
+    this.viewingForm = false;
+    this.view.detectChanges();
+  }
+
+  protected goBackList(): void {
+    void this.router.navigate(this.returnCase ? ['/requests', this.returnCase] : ['/requests']);
+  }
+
+  protected get checking(): boolean {
+    return this.flow?.state === 'checking';
+  }
+
+  protected get checkFailed(): boolean {
+    return this.flow?.state === 'fix';
+  }
+
+  protected get checkPassed(): boolean {
+    return this.flow?.state === 'receive';
+  }
+
+  protected get checkRound(): number {
+    return this.flow?.round ?? 0;
+  }
+
+  protected get failedChecks(): FlowCheck[] {
+    return (this.flow?.items ?? []).filter((item) => !item.pass);
+  }
+
+  protected get officialDone(): boolean {
+    return !!this.flow?.official;
+  }
+
+  protected get reviewDisabled(): boolean {
+    return this.flow?.state === 'checking' || this.flow?.state === 'receive';
+  }
+
+  protected confirmReview(): void {
+    if (this.reviewDisabled) return;
+    this.reviewOpen = false;
+    this.revising = false;
+    this.viewingForm = false;
+    this.viewing = false;
+    this.flow = {
+      state: 'checking',
+      round: this.checkRound + 1,
+      passed: false,
+      items: [],
+      until: Date.now() + 5000,
+      consult: this.flow?.consult,
+    };
+    writeFlow(this.returnCase, this.flow);
+    this.armCheck();
+    this.view.detectChanges();
+  }
+
+  protected confirmOfficial(): void {
+    if (!this.flow || this.flow.state === 'checking' || this.flow.official) return;
+    const on = this.signedDate || this.thaiToday();
+    this.flow = {
+      ...this.flow,
+      state: 'receive',
+      official: { on, eoffice: `EO-${this.caseRef || this.liveRefId || 'SG'}-001` },
+    };
+    writeFlow(this.returnCase, this.flow);
+    writeOfficialOn(on);
+    writeCaseStatus('official');
+    this.view.detectChanges();
+  }
+
+  protected fixFirst(): void {
+    this.revising = true;
+    const first = this.failedChecks[0];
+    if (first) this.open({ id: first.step, label: first.place });
+    this.view.detectChanges();
+  }
+
+  protected openConsult(): void {
+    if (this.consultPending) return;
+    const notes = this.failedChecks.map((item, index) => `${index + 1}. ${item.note}`).join('\n');
+    this.consultTopic = 'ขอปรึกษาการแก้ไขคำขอ SG';
+    this.consultDetail = notes
+      ? `ตรวจไม่ผ่านครบ 3 รอบ รายการที่ยังต้องแก้:\n${notes}\nต้องการปรึกษาเจ้าหน้าที่ก่อนยื่นแบบทางการ`
+      : 'ตรวจไม่ผ่านครบ 3 รอบ ต้องการปรึกษาเจ้าหน้าที่ก่อนยื่นแบบทางการ';
+    this.consultChannel = this.consultChannel || 'phone';
+    this.consultContactName = this.consultContactName || this.signer || this.principal || this.company;
+    const phoneMatch = (this.consultContactPhone || this.principalPhone || this.phone).match(/0\d[\d-]{7,12}/);
+    this.consultContactPhone = phoneMatch ? phoneMatch[0].replace(/-+/g, '-').replace(/-$/, '') : '02-636-2000';
+    if (!this.consultSlots.length) this.consultSlots = defaultConsultSlots();
+    this.consultOpen = true;
+    this.view.detectChanges();
+  }
+
+  protected addConsultSlot(): void {
+    if (!this.canAddConsultSlot) return;
+    this.consultSlots = [...this.consultSlots, nextConsultSlot(this.consultSlots)];
+  }
+
+  protected removeConsultSlot(index: number): void {
+    if (this.consultSlots.length <= minConsultSlots) return;
+    this.consultSlots = this.consultSlots.filter((_, i) => i !== index);
+  }
+
+  protected canRemoveConsultSlot(index: number): boolean {
+    return this.consultSlots.length > minConsultSlots && index >= 0;
+  }
+
+  protected setConsultSlotDate(index: number, value: string): void {
+    this.consultSlots = this.consultSlots.map((slot, i) => (i === index ? { ...slot, date: value } : slot));
+  }
+
+  protected setConsultSlotTime(index: number, value: string): void {
+    this.consultSlots = this.consultSlots.map((slot, i) => (i === index ? { ...slot, time: value } : slot));
+  }
+
+  protected setConsultSlotEndTime(index: number, value: string): void {
+    this.consultSlots = this.consultSlots.map((slot, i) => (i === index ? { ...slot, endTime: value } : slot));
+  }
+
+  protected sendConsult(): void {
+    if (!this.consultReady || !this.flow || this.consultPending) return;
+    const slots = this.consultSlots.map((slot) => ({
+      date: slot.date.trim(),
+      time: slot.time.trim(),
+      endTime: slot.endTime.trim(),
+    }));
+    const consult: ConsultRequest = {
+      topic: this.consultTopic.trim(),
+      detail: this.consultDetail.trim(),
+      when: slots.map((slot) => `${slot.date} ${slot.time}–${slot.endTime}`).join(' · '),
+      slots,
+      channel: this.consultChannel || 'phone',
+      contactName: this.consultContactName.trim(),
+      contactPhone: this.consultContactPhone.trim(),
+      by: this.company || this.signer || 'ผู้ยื่นคำขอ',
+      at: this.thaiToday(),
+    };
+    this.flow = { ...this.flow, consult };
+    writeFlow(this.returnCase, this.flow);
+    this.consultOpen = false;
+    this.revising = false;
+    this.viewingForm = false;
+    this.view.detectChanges();
+  }
+
+  private thaiToday(): string {
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear() + 543}`;
+  }
+
+  private armCheck(): void {
+    window.clearTimeout(this.checkTimer);
+    if (this.flow?.state !== 'checking') return;
+    const wait = Math.max(0, this.flow.until - Date.now());
+    this.checkTimer = window.setTimeout(() => this.finishCheck(), wait);
+  }
+
+  private finishCheck(): void {
+    const round = this.flow?.round ?? 1;
+    const simulateFail = round <= roundFindings.length;
+    const findings = roundFindings[round - 1] ?? [];
+    const items: FlowCheck[] = checkLevels.map((label, index) => {
+      const found = simulateFail ? findings[index] : undefined;
+      return found
+        ? { label, pass: false, note: found.title, detail: found.detail, place: found.place, step: found.step }
+        : { label, pass: true, note: '', detail: 'ผ่านในระดับนี้', place: '', step: '' };
+    });
+    const passed = items.every((item) => item.pass);
+    this.flow = { state: passed ? 'receive' : 'fix', round, passed, items, until: 0 };
+    writeFlow(this.returnCase, this.flow);
+    this.view.detectChanges();
+  }
+
+  private applySample(sample: NonNullable<ReturnType<typeof sgSampleOf>>): void {
+    this.filing = sample.filing;
+    this.years = sample.years.map((year) => ({ ...year }));
+    this.company = sample.company;
+    this.nationality = sample.nationality;
+    this.address = sample.address;
+    this.phone = sample.phone;
+    this.fax = sample.fax;
+    this.principal = sample.principal;
+    this.principalAddress = sample.principalAddress;
+    this.principalPhone = sample.principalPhone;
+    this.principalFax = sample.principalFax;
+    this.priorAid = sample.priorAid;
+    this.tradeName = sample.tradeName;
+    this.scienceName = sample.scienceName;
+    this.hsCode = sample.hsCode;
+    this.duty = sample.duty;
+    this.physical = sample.physical;
+    this.standard = sample.standard;
+    this.process = sample.process;
+    this.channel = sample.channel;
+    this.endUser = sample.endUser;
+    this.nonTariff = sample.nonTariff;
+    this.origin = sample.origin;
+    this.exporterCountry = sample.exporterCountry;
+    this.samePoint = sample.samePoint;
+    this.differentPoint = sample.differentPoint;
+    this.unitImport = sample.unitImport;
+    this.unitDemand = sample.unitDemand;
+    this.unitPerformance = sample.unitPerformance;
+    this.trend = sample.trend;
+    this.injury = sample.injury;
+    this.provisional = sample.provisional;
+    this.advantage = sample.advantage;
+    this.plan = sample.plan;
+    this.signer = sample.signer;
+    this.roleTitle = sample.roleTitle;
+    this.signedDate = sample.signedDate;
+    this.ack = true;
+    this.importQty = { ...sample.importQty };
+    this.importChange = { ...sample.importChange };
+    this.demandQty = { ...sample.demandQty };
+    this.demandChange = { ...sample.demandChange };
+    this.industry = { ...sample.industry };
+    this.related = sample.related.map((row) => ({ ...row }));
+    this.contacts = Object.fromEntries(
+      Object.entries(sample.contacts).map(([key, rows]) => [key, rows.map((row) => ({ ...row }))]),
+    );
+    this.producers = sample.producers.map((row) => ({ name: row.name, cells: { ...row.cells } }));
+    this.files = Object.fromEntries(Object.entries(sample.files).map(([key, names]) => [key, [...names]]));
+    this.draftPledge();
   }
 
   protected get formCode(): string {
@@ -386,9 +766,99 @@ export class SgPage {
     return this.section === item.id;
   }
 
+  /** จุดเขียว = หัวข้อนั้นกรอกครบแล้ว (ใช้พรีเซนต์เคสตัวอย่างได้ทันที) */
   protected filled(item: TocItem): boolean {
-    const ids = this.toc.flatMap((group) => group.items.map((row) => row.id));
-    return ids.indexOf(item.id) <= ids.indexOf(this.section);
+    return this.sectionComplete(item.id);
+  }
+
+  private hasText(value: string): boolean {
+    return !!value.trim();
+  }
+
+  private yearsFilled(map: Record<string, string>): boolean {
+    return this.years.every((year) => this.hasText(map[year.key] ?? ''));
+  }
+
+  private contactsFilled(key: string): boolean {
+    const rows = this.contacts[key] ?? [];
+    return rows.some((row) => this.hasText(row.name));
+  }
+
+  private industryFilled(): boolean {
+    return this.performanceRows.every((metric) =>
+      this.years.every((year) => this.hasText(this.industry[`${metric.key}|${year.key}`] ?? '')),
+    );
+  }
+
+  private sectionComplete(id: string): boolean {
+    switch (id) {
+      case '1.1':
+        return (
+          this.hasText(this.company) &&
+          this.hasText(this.nationality) &&
+          this.hasText(this.address) &&
+          this.hasText(this.phone) &&
+          !!this.filing &&
+          (this.filing === 'self' || this.hasText(this.principal))
+        );
+      case '1.2':
+        return this.related.some(
+          (row) =>
+            this.hasText(row.producer) ||
+            this.hasText(row.importer) ||
+            this.hasText(row.exporter) ||
+            this.hasText(row.link),
+        );
+      case '1.3':
+        return this.hasText(this.priorAid);
+      case '2':
+        return (
+          this.hasText(this.tradeName) &&
+          this.hasText(this.hsCode) &&
+          this.hasText(this.physical) &&
+          this.hasText(this.origin) &&
+          this.hasText(this.samePoint)
+        );
+      case '3.1':
+      case '3.2':
+      case '3.3':
+      case 'annex-a':
+      case 'annex-b1':
+      case 'annex-b2':
+        return this.contactsFilled(id);
+      case '4.1':
+        return this.hasText(this.unitImport) && this.yearsFilled(this.importQty);
+      case '4.2':
+        return this.hasText(this.unitDemand) && this.yearsFilled(this.demandQty);
+      case '4.3':
+        return this.hasText(this.trend);
+      case '5.1':
+        return (
+          this.hasText(this.unitPerformance) &&
+          this.industryFilled() &&
+          this.producers.some((row) => this.hasText(row.name))
+        );
+      case '5.2':
+        return this.hasText(this.injury);
+      case '5.3':
+        return this.hasText(this.provisional);
+      case '6.1':
+        return this.hasText(this.advantage);
+      case '6.2':
+        return this.hasText(this.plan);
+      case '9':
+        return (
+          this.ack &&
+          this.hasText(this.pledgeText) &&
+          this.hasText(this.signer) &&
+          this.hasText(this.roleTitle) &&
+          this.hasText(this.signedDate)
+        );
+      case 'other':
+        return (this.files['other']?.length ?? 0) > 0;
+      default:
+        return false;
+    }
   }
 
   protected showDoc(item: DocItem): boolean {

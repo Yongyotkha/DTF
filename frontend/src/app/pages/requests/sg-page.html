@@ -1,32 +1,219 @@
-<div class="por1">
+<div class="por1" [class.por1--embed]="embedded">
+  @if (!embedded) {
   <app-top-header class="fluid" />
+  }
   <div class="por1__body">
+    @if (!embedded) {
     <app-side-nav open="คำขอ" active="รายการยื่นคำขอ" />
+    }
     <main>
+      @if (!embedded) {
       <div class="review-pin">
-        <header class="head">
+        <header class="head" [class.head--status]="showStatus">
           <div>
             <div class="head__title">
               <a class="head__back" [routerLink]="returnCase ? ['/requests', returnCase] : '/requests'" aria-label="กลับหน้ารายการ">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
               </a>
-              <h1>{{ viewing ? 'แบบคำขอมาตรการปกป้อง' : heading }}</h1>
-              <app-status-tag [tone]="viewing ? 'info' : 'neutral'" [label]="viewing ? 'ดูแบบฟอร์ม' : 'ร่าง'" />
+              <h1>{{ returnCase ? 'แบบคำขอมาตรการปกป้อง' : heading }}</h1>
+              @if (viewing) {
+                <app-status-tag tone="info" label="ดูแบบฟอร์ม" />
+              } @else if (!flow) {
+                <app-status-tag tone="neutral" [label]="returnCase ? 'แก้ไข' : 'ร่าง'" />
+              } @else if (!showStatus) {
+                <app-status-tag [tone]="statusTone" [label]="statusLabel" />
+              }
             </div>
-            <p>{{ viewing ? 'เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase : lead }}</p>
+            @if (viewing || !flow) {
+              <p>{{ returnCase ? ('เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase) : lead }}</p>
+            } @else if (!showStatus) {
+              <p>เลขที่อ้างอิง {{ caseRef || liveRefId }} · ครั้งที่ {{ checkRound }}</p>
+            }
           </div>
           <div class="head__actions">
             <button type="button" class="head__history" aria-label="ประวัติคำขอ">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
             </button>
             <span class="head__split" aria-hidden="true"></span>
-            @if (!viewing) {
-            <app-button type="outline" label="บันทึกร่าง" />
-            <app-button type="primary" label="ยื่นตรวจสอบ" (click)="reviewOpen = true" />
+            @if (showStatus) {
+              <app-button class="icon-before" type="outline" label="กลับหน้ารายการ" (click)="goBackList()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+              </app-button>
+            } @else if (flow && viewingForm && !revising) {
+              <app-button type="outline" label="กลับ" (click)="closeFormView()" />
+            } @else if (viewing) {
+              <app-button type="outline" label="แก้ไข" (click)="startEdit()" />
+            } @else {
+              @if (returnCase && !flow) {
+                <app-button type="outline" label="ดูแบบฟอร์ม" (click)="startView()" />
+              }
+              <app-button type="outline" label="บันทึกร่าง" />
+              <app-button type="primary" label="ยื่นตรวจสอบ" [state]="reviewDisabled ? 'disabled' : 'default'" (click)="openReview()" />
             }
           </div>
+          @if (showStatus) {
+            <div class="case-line">
+              <strong>{{ caseRef || liveRefId }}</strong>
+              <app-status-tag tone="warning" label="มาตรการ SG" />
+              <app-status-tag [tone]="statusTone" [label]="statusLabel" />
+              <span class="case-line__goods"><span>สินค้าที่ร้อง</span> {{ tradeName || '—' }}</span>
+              <span class="case-line__who">ผู้ยื่นคำขอ: <strong>{{ company || '—' }}</strong></span>
+            </div>
+          }
         </header>
       </div>
+      }
+      @if (showStatus) {
+        @if (checking) {
+          <section class="sheet review" aria-label="สถานะการตรวจสอบคำขอ">
+            <div class="review__lead">
+              <span class="review__badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5 9.2 17 19 7" /></svg>
+              </span>
+              <div>
+                <h2>อยู่ระหว่างตรวจสอบ</h2>
+                <p>คำขอเลขที่อ้างอิง {{ caseRef || liveRefId }} ครั้งที่ {{ checkRound }} อยู่ระหว่างตรวจสอบ</p>
+              </div>
+            </div>
+            <ol class="review__steps">
+              <li class="review__now">
+                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg></span>
+                ตรวจสอบคำขอ
+              </li>
+            </ol>
+            <div class="review__actions">
+              <app-button class="icon-before" type="primary" label="ดูรายละเอียดคำขอ" (click)="viewingForm = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              </app-button>
+            </div>
+          </section>
+        } @else if (checkFailed) {
+          <section class="sheet fix-banner" aria-label="ผลการตรวจสอบคำขอ">
+            <span class="fix-banner__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 6.5v8" /><circle cx="12" cy="17.5" r="1.2" fill="currentColor" stroke="none" /></svg>
+            </span>
+            <div class="fix-banner__copy">
+              <h2>ผลการตรวจสอบ : <span>ไม่ผ่าน</span></h2>
+              <p>ตรวจคำขอครั้งที่ {{ checkRound }} แล้ว ยังไม่ผ่าน เพราะมี {{ failedChecks.length }} รายการที่ต้องแก้</p>
+              @if (consultPending) {
+                <p>ส่งคำร้องขอปรึกษาแล้ว รอเจ้าหน้าที่นัดหมาย · ยืนยันยื่นแบบทางการได้เลย หรือกลับไปแก้ในแบบแล้วส่งตรวจอีกครั้ง</p>
+              } @else if (offerConsult) {
+                <p>แก้ครบ 3 รอบแล้วยังไม่ผ่าน ยืนยันยื่นแบบทางการได้เลย หรือขอปรึกษาเจ้าหน้าที่ หรือกลับไปแก้ในแบบแล้วส่งตรวจอีกครั้ง</p>
+              } @else {
+                <p>ยืนยันยื่นแบบทางการได้เลยโดยไม่ต้องแก้ หรือเปิดแบบคำขอแล้วแก้ตามรายการด้านล่างก่อนส่งตรวจอีกครั้ง</p>
+              }
+            </div>
+            <div class="fix-banner__act">
+              <app-button class="icon-before wide" type="primary" label="ยืนยันยื่นแบบทางการ" (click)="confirmOfficial()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7 9 18l-5-5" /></svg>
+              </app-button>
+              @if (offerConsult && !consultPending) {
+                <app-button class="icon-before wide" type="outline" label="ขอปรึกษาเจ้าหน้าที่" (click)="openConsult()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H8l-3 3z" /></svg>
+                </app-button>
+              }
+              <app-button class="icon-before wide" type="outline" label="ไปแก้ในแบบคำขอ" (click)="fixFirst()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z" /><path d="M12 6l4 4" /></svg>
+              </app-button>
+              <app-button class="icon-before wide" type="outline" label="ดูรายละเอียดคำขอ" (click)="viewingForm = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              </app-button>
+            </div>
+          </section>
+          <section class="sheet fix-board" aria-label="รายการที่ต้องแก้">
+            <header>
+              <h2>รายการที่ต้องแก้ <span>{{ failedChecks.length }} รายการ</span></h2>
+            </header>
+            <ol>
+              @for (item of failedChecks; track item.note; let i = $index) {
+                <li>
+                  <span class="fix-no">{{ i + 1 }}</span>
+                  <div>
+                    <strong>{{ item.note }}</strong>
+                    <small>{{ item.place }}</small>
+                    <p>{{ item.detail }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+        } @else {
+          <section class="sheet review" aria-label="ผลการตรวจสอบคำขอ">
+            <div class="review__lead">
+              <span class="review__badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5 9.2 17 19 7" /></svg>
+              </span>
+              <div>
+                <h2>{{ officialDone ? 'ยื่นแบบทางการแล้ว' : 'ผ่านการตรวจสอบ' }}</h2>
+                <p>คำขอเลขที่อ้างอิง {{ caseRef || liveRefId }} ครั้งที่ {{ checkRound }} {{ flow?.passed ? 'ผ่านการตรวจ AI ทั้ง 3 ระดับ' : 'ยื่นแบบทางการโดยยังมีรายการที่ไม่ผ่านการตรวจ' }}</p>
+                @if (officialDone) {
+                  <p class="amend-note">วันที่ยื่นแบบคำขอทางการ {{ flow?.official?.on }} · อ้างอิง e-Office {{ flow?.official?.eoffice }}</p>
+                } @else {
+                  <p>ยืนยันยื่นแบบทางการเพื่อส่งเข้าระบบ e-Office ของกรมการค้าต่างประเทศ</p>
+                }
+              </div>
+            </div>
+            @if (officialDone) {
+              <ol class="review__steps">
+                <li class="review__done">
+                  <span aria-hidden="true"></span>
+                  ยื่นแบบคำขอทางการแล้ว
+                </li>
+                <li class="review__now">
+                  <span aria-hidden="true"></span>
+                  อยู่ระหว่างตรวจสอบข้อมูลและเอกสาร
+                </li>
+                <li>
+                  <span aria-hidden="true"></span>
+                  รอแจ้งผลการตรวจสอบจากกรม
+                </li>
+              </ol>
+              <p class="amend-note">เมื่อกรมรับคำขอและเปิดไต่สวนแล้ว สถานะคดีจะอัปเดตในหน้ารายละเอียดคำขอ (ไทม์ไลน์สาธารณะ)</p>
+            }
+            <div class="review__actions">
+              @if (!officialDone) {
+                <app-button class="icon-before" type="primary" label="ยืนยันยื่นแบบทางการ" (click)="confirmOfficial()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7 9 18l-5-5" /></svg>
+                </app-button>
+              }
+              @if (officialDone && returnCase) {
+                <app-button class="icon-before" type="outline" label="ดูสถานะคดี" (click)="goBackList()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14" /></svg>
+                </app-button>
+              }
+              <app-button class="icon-before" [type]="officialDone ? 'primary' : 'outline'" label="ดูรายละเอียดคำขอ" (click)="viewingForm = true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              </app-button>
+            </div>
+          </section>
+        }
+      }
+      @if (!showStatus && revising && checkFailed) {
+        <section class="sheet fix-board fix-board--alert" aria-label="รายการที่ต้องแก้">
+          <header>
+            <h2>รายการที่ต้องแก้ <span>{{ failedChecks.length }} รายการ</span></h2>
+            <button type="button" [attr.aria-expanded]="fixesOpen" [attr.aria-label]="fixesOpen ? 'ซ่อนรายการที่ต้องแก้' : 'แสดงรายการที่ต้องแก้'" (click)="fixesOpen = !fixesOpen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          </header>
+          @if (fixesOpen) {
+            <p>แก้รายการเหล่านี้ในแบบด้านล่าง แล้วกดยื่นตรวจสอบที่มุมขวาบน</p>
+            <ol>
+              @for (item of failedChecks; track item.note; let i = $index) {
+                <li>
+                  <span class="fix-no">{{ i + 1 }}</span>
+                  <div>
+                    <strong>{{ item.note }}</strong>
+                    <small>{{ item.place }}</small>
+                    <p>{{ item.detail }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+      @if (!showStatus) {
       <section class="sheet">
         <app-filing-tabs />
         <div class="sheet__bar">
@@ -55,10 +242,12 @@
               }
             }
           </nav>
-          <fieldset class="form" [disabled]="viewing">
+          <fieldset class="form sg-form" [disabled]="viewing">
             @if (section === '1.1') {
-              <h3>1.1 ผู้ยื่นคำขอ</h3>
-              <p>ผู้ยื่นคำขอจะต้องเป็นผู้ผลิตภายในประเทศที่ผลิตสินค้าชนิดเดียวกันกับสินค้านำเข้าที่เพิ่มขึ้น</p>
+              <header class="sg-section-head">
+                <h3>1.1 ผู้ยื่นคำขอ</h3>
+                <p class="lead">ผู้ยื่นคำขอจะต้องเป็นผู้ผลิตภายในประเทศที่ผลิตสินค้าชนิดเดียวกันกับสินค้านำเข้าที่เพิ่มขึ้น</p>
+              </header>
               <div class="grid">
                 <label class="field">
                   ชื่อ<span class="req">*</span>
@@ -115,48 +304,63 @@
                   กระทำการแทนผู้ผลิตบางส่วนในอุตสาหกรรมภายใน
                 </label>
               </fieldset>
-              <p>ผู้ผลิตรายเดียวให้แนบหนังสือรับรอง งบการเงิน และรายการสินค้า ถ้ายื่นแทนผู้ผลิตให้กรอกรายชื่อในเอกสารผนวก และแนบหนังสือรับรอง งบการเงิน ปริมาณสินค้า และหนังสือมอบอำนาจ</p>
+              <p class="lead">ผู้ผลิตรายเดียวให้แนบหนังสือรับรอง งบการเงิน และรายการสินค้า ถ้ายื่นแทนผู้ผลิตให้กรอกรายชื่อในเอกสารผนวก และแนบหนังสือรับรอง งบการเงิน ปริมาณสินค้า และหนังสือมอบอำนาจ</p>
             } @else if (section === '1.2') {
-              <h3>1.2 ความเกี่ยวข้องกับผู้นำเข้าหรือผู้ส่งออก</h3>
-              <p>ถ้าผู้ผลิตสินค้าชนิดเดียวกันเป็นผู้นำเข้าสินค้าที่ถูกพิจารณา หรือเกี่ยวข้องกับผู้นำเข้าหรือผู้ส่งออกจากต่างประเทศ ให้แจ้งชื่อ ที่อยู่ โทรศัพท์ โทรสาร ความเกี่ยวข้อง และปริมาณการนำเข้า</p>
-              @for (row of related; track $index) {
-                <div class="grid">
-                  <label class="field">
-                    ผู้ผลิต
-                    <input type="text" placeholder="ระบุ" [value]="row.producer" (input)="setRelated($index, 'producer', $event)" />
-                  </label>
-                  <label class="field">
-                    ผู้นำเข้า
-                    <input type="text" placeholder="ระบุ" [value]="row.importer" (input)="setRelated($index, 'importer', $event)" />
-                  </label>
-                  <label class="field">
-                    ผู้ส่งออก
-                    <input type="text" placeholder="ระบุ" [value]="row.exporter" (input)="setRelated($index, 'exporter', $event)" />
-                  </label>
-                  <label class="field">
-                    ปริมาณการนำเข้า
-                    <input type="text" placeholder="ระบุ" [value]="row.volume" (input)="setRelated($index, 'volume', $event)" />
-                  </label>
-                  <label class="field field--wide">
-                    ความเกี่ยวข้อง
-                    <textarea rows="2" placeholder="ระบุ" [value]="row.link" (input)="setRelated($index, 'link', $event)"></textarea>
-                  </label>
-                </div>
-                @if (related.length > 1) {
-                  <app-button type="outline" label="ลบรายการนี้" (click)="removeRelated($index)" />
+              <header class="sg-section-head">
+                <h3>1.2 ความเกี่ยวข้องกับผู้นำเข้าหรือผู้ส่งออก</h3>
+                <p class="lead">ถ้าผู้ผลิตสินค้าชนิดเดียวกันเป็นผู้นำเข้าสินค้าที่ถูกพิจารณา หรือเกี่ยวข้องกับผู้นำเข้าหรือผู้ส่งออกจากต่างประเทศ ให้แจ้งชื่อ ที่อยู่ โทรศัพท์ โทรสาร ความเกี่ยวข้อง และปริมาณการนำเข้า</p>
+              </header>
+              <div class="sg-stack">
+                @for (row of related; track $index) {
+                  <article class="sg-entry">
+                    <header class="sg-entry__head">
+                      <h4>รายการที่ {{ $index + 1 }}</h4>
+                      @if (related.length > 1) {
+                        <app-button type="danger-outline" size="sm" label="ลบรายการนี้" (click)="removeRelated($index)" />
+                      }
+                    </header>
+                    <div class="grid sg-entry__fields">
+                      <label class="field">
+                        ผู้ผลิต
+                        <input type="text" placeholder="ระบุ" [value]="row.producer" (input)="setRelated($index, 'producer', $event)" />
+                      </label>
+                      <label class="field">
+                        ผู้นำเข้า
+                        <input type="text" placeholder="ระบุ" [value]="row.importer" (input)="setRelated($index, 'importer', $event)" />
+                      </label>
+                      <label class="field">
+                        ผู้ส่งออก
+                        <input type="text" placeholder="ระบุ" [value]="row.exporter" (input)="setRelated($index, 'exporter', $event)" />
+                      </label>
+                      <label class="field">
+                        ปริมาณการนำเข้า
+                        <input type="text" placeholder="ระบุ" [value]="row.volume" (input)="setRelated($index, 'volume', $event)" />
+                      </label>
+                      <label class="field field--wide">
+                        ความเกี่ยวข้อง
+                        <textarea rows="2" placeholder="ระบุ" [value]="row.link" (input)="setRelated($index, 'link', $event)"></textarea>
+                      </label>
+                    </div>
+                  </article>
                 }
-              }
-              <app-button type="outline" label="เพิ่มรายการ" (click)="addRelated()" />
+              </div>
+              <div class="sg-actions">
+                <app-button type="outline" label="เพิ่มรายการ" (click)="addRelated()" />
+              </div>
             } @else if (section === '1.3') {
-              <h3>1.3 คำขอมาตรการช่วยเหลือ</h3>
-              <p>ในช่วง 1 ปีก่อนหน้านี้ ได้ยื่นคำขอให้รัฐบาลกำหนดมาตรการช่วยเหลือหรือไม่ เช่น มาตรการทางภาษี การจำกัดปริมาณการนำเข้า หรือค่าธรรมเนียมพิเศษ ถ้ามีให้แจ้งว่ามีคำขอเมื่อใด ถึงหน่วยงานใด รัฐบาลช่วยเหลือหรือไม่ และเมื่อใด</p>
+              <header class="sg-section-head">
+                <h3>1.3 คำขอมาตรการช่วยเหลือ</h3>
+                <p class="lead">ในช่วง 1 ปีก่อนหน้านี้ ได้ยื่นคำขอให้รัฐบาลกำหนดมาตรการช่วยเหลือหรือไม่ เช่น มาตรการทางภาษี การจำกัดปริมาณการนำเข้า หรือค่าธรรมเนียมพิเศษ ถ้ามีให้แจ้งว่ามีคำขอเมื่อใด ถึงหน่วยงานใด รัฐบาลช่วยเหลือหรือไม่ และเมื่อใด</p>
+              </header>
               <label class="field field--wide">
                 รายละเอียด<span class="req">*</span>
                 <textarea rows="5" placeholder="ระบุ" [value]="priorAid" (input)="priorAid = $any($event.target).value"></textarea>
               </label>
             } @else if (section === '2') {
-              <h3>รายละเอียดของสินค้า</h3>
-              <p>เปรียบเทียบสินค้าที่ถูกพิจารณากับสินค้าชนิดเดียวกันที่ผู้ยื่นคำขอผลิตได้ในประเทศ</p>
+              <header class="sg-section-head">
+                <h3>รายละเอียดของสินค้า</h3>
+                <p class="lead">เปรียบเทียบสินค้าที่ถูกพิจารณากับสินค้าชนิดเดียวกันที่ผู้ยื่นคำขอผลิตได้ในประเทศ</p>
+              </header>
               <div class="grid">
                 <label class="field" [class.field--bad]="bad('tradeName')">
                   2.1 ชื่อทางการค้า<span class="req">*</span>
@@ -216,159 +420,222 @@
                 </label>
               </div>
             } @else if (section === '3.1' || section === '3.2' || section === '3.3' || section === 'annex-a' || section === 'annex-b1' || section === 'annex-b2') {
-              <h3>
-                @if (section === '3.1') { 3.1 ผู้ผลิตหรือผู้ส่งออกจากต่างประเทศ }
-                @if (section === '3.2') { 3.2 ผู้นำเข้าสินค้าที่ถูกพิจารณาในประเทศ }
-                @if (section === '3.3') { 3.3 สมาคมหรือกลุ่มอุตสาหกรรมผู้ใช้สินค้าชนิดเดียวกัน }
-                @if (section === 'annex-a') { เอกสารผนวก ก. ผู้ผลิตทั้งหมดที่กระทำแทน }
-                @if (section === 'annex-b1') { เอกสารผนวก ข. ส่วนที่ 1 ผู้ผลิตที่ถูกแทน }
-                @if (section === 'annex-b2') { เอกสารผนวก ข. ส่วนที่ 2 ผู้ผลิตที่ไม่ได้ขอให้แทน }
-              </h3>
-              @if (section === '3.1' || section === '3.2' || section === '3.3') {
-                <p>ใช้ข้อมูลล่าสุด</p>
-              }
-              @for (row of contactRows; track $index) {
-                <div class="grid">
-                  <label class="field">
-                    รายชื่อ<span class="req">*</span>
-                    <input type="text" placeholder="ระบุ" [value]="row.name" (input)="setContact($index, 'name', $event)" />
-                  </label>
-                  <label class="field">
-                    ที่อยู่<span class="req">*</span>
-                    <input type="text" placeholder="ระบุ" [value]="row.address" (input)="setContact($index, 'address', $event)" />
-                  </label>
-                  <label class="field">
-                    โทรศัพท์
-                    <input type="text" placeholder="ระบุ" [value]="row.phone" (input)="setContact($index, 'phone', $event)" />
-                  </label>
-                  <label class="field">
-                    โทรสาร
-                    <input type="text" placeholder="ระบุ" [value]="row.fax" (input)="setContact($index, 'fax', $event)" />
-                  </label>
-                  @if (section === 'annex-a' || section === 'annex-b1') {
-                    <label class="field field--wide">
-                      หมายเหตุ
-                      <input type="text" placeholder="ระบุ" [value]="row.note" (input)="setContact($index, 'note', $event)" />
-                    </label>
-                  }
-                </div>
-                @if (contactRows.length > 1) {
-                  <app-button type="outline" label="ลบรายชื่อนี้" (click)="removeContact($index)" />
+              <header class="sg-section-head">
+                <h3>
+                  @if (section === '3.1') { 3.1 ผู้ผลิตหรือผู้ส่งออกจากต่างประเทศ }
+                  @if (section === '3.2') { 3.2 ผู้นำเข้าสินค้าที่ถูกพิจารณาในประเทศ }
+                  @if (section === '3.3') { 3.3 สมาคมหรือกลุ่มอุตสาหกรรมผู้ใช้สินค้าชนิดเดียวกัน }
+                  @if (section === 'annex-a') { เอกสารผนวก ก. ผู้ผลิตทั้งหมดที่กระทำแทน }
+                  @if (section === 'annex-b1') { เอกสารผนวก ข. ส่วนที่ 1 ผู้ผลิตที่ถูกแทน }
+                  @if (section === 'annex-b2') { เอกสารผนวก ข. ส่วนที่ 2 ผู้ผลิตที่ไม่ได้ขอให้แทน }
+                </h3>
+                @if (section === '3.1' || section === '3.2' || section === '3.3') {
+                  <p class="lead">ใช้ข้อมูลล่าสุด — กรอกทีละรายชื่อ โดยแยกรายการละชุดข้อมูลให้ชัดเจน</p>
+                } @else {
+                  <p class="lead">กรอกรายชื่อผู้ผลิตตามประเภทเอกสารผนวก พร้อมที่อยู่และช่องทางติดต่อ</p>
                 }
-              }
-              <app-button type="outline" label="เพิ่มรายชื่อ" (click)="addContact()" />
+              </header>
+              <div class="sg-stack">
+                @for (row of contactRows; track $index) {
+                  <article class="sg-entry">
+                    <header class="sg-entry__head">
+                      <h4>รายชื่อที่ {{ $index + 1 }}</h4>
+                      @if (contactRows.length > 1) {
+                        <app-button type="danger-outline" size="sm" label="ลบรายชื่อนี้" (click)="removeContact($index)" />
+                      }
+                    </header>
+                    <div class="grid sg-entry__fields">
+                      <label class="field field--wide">
+                        รายชื่อ<span class="req">*</span>
+                        <input type="text" placeholder="ระบุ" [value]="row.name" (input)="setContact($index, 'name', $event)" />
+                      </label>
+                      <label class="field field--wide">
+                        ที่อยู่<span class="req">*</span>
+                        <textarea rows="2" placeholder="ระบุ" [value]="row.address" (input)="setContact($index, 'address', $event)"></textarea>
+                      </label>
+                      <label class="field">
+                        โทรศัพท์
+                        <input type="text" placeholder="ระบุ" [value]="row.phone" (input)="setContact($index, 'phone', $event)" />
+                      </label>
+                      <label class="field">
+                        โทรสาร
+                        <input type="text" placeholder="ระบุ" [value]="row.fax" (input)="setContact($index, 'fax', $event)" />
+                      </label>
+                      <label class="field field--wide">
+                        หมายเหตุ
+                        <input type="text" placeholder="เว็บไซต์ หรือหมายเหตุเพิ่มเติม" [value]="row.note" (input)="setContact($index, 'note', $event)" />
+                      </label>
+                    </div>
+                  </article>
+                }
+              </div>
+              <div class="sg-actions">
+                <app-button type="outline" label="เพิ่มรายชื่อ" (click)="addContact()" />
+              </div>
             } @else if (section === '4.1') {
-              <h3>4.1 ปริมาณการนำเข้าสินค้าที่ถูกพิจารณา</h3>
-              <p>แสดงปีปัจจุบันและย้อนหลัง 5 ปี</p>
-              <label class="field">
-                หน่วย<span class="req">*</span>
-                <input type="text" placeholder="ระบุหน่วย" [value]="unitImport" (input)="unitImport = $any($event.target).value" />
-              </label>
-              <div class="grid">
-                @for (year of years; track year.key) {
-                  <label class="field">
-                    ปริมาณการนำเข้า {{ year.label }}<span class="req">*</span>
-                    <input type="text" placeholder="ระบุ" [value]="yearValue(importQty, year.key)" (input)="setYear('importQty', year.key, $event)" />
-                  </label>
-                }
-                @for (year of years; track year.key) {
-                  <label class="field">
-                    อัตราการเปลี่ยนแปลง (%) {{ year.label }}
-                    <input type="text" placeholder="ระบุ" [value]="yearValue(importChange, year.key)" (input)="setYear('importChange', year.key, $event)" />
-                  </label>
-                }
+              <header class="sg-section-head">
+                <h3>4.1 ปริมาณการนำเข้าสินค้าที่ถูกพิจารณา</h3>
+                <p class="lead">แสดงปีปัจจุบันและย้อนหลัง 5 ปี</p>
+              </header>
+              <div class="sg-block">
+                <label class="field sg-unit">
+                  หน่วย<span class="req">*</span>
+                  <input type="text" placeholder="ระบุหน่วย" [value]="unitImport" (input)="unitImport = $any($event.target).value" />
+                </label>
+                <div class="sg-metric">
+                  <h4 class="sg-metric__title">ปริมาณการนำเข้า</h4>
+                  <div class="grid">
+                    @for (year of years; track year.key) {
+                      <label class="field">
+                        {{ year.label }}<span class="req">*</span>
+                        <input type="text" placeholder="ระบุ" [value]="yearValue(importQty, year.key)" (input)="setYear('importQty', year.key, $event)" />
+                      </label>
+                    }
+                  </div>
+                </div>
+                <div class="sg-metric">
+                  <h4 class="sg-metric__title">อัตราการเปลี่ยนแปลง (%)</h4>
+                  <div class="grid">
+                    @for (year of years; track year.key) {
+                      <label class="field">
+                        {{ year.label }}
+                        <input type="text" placeholder="ระบุ" [value]="yearValue(importChange, year.key)" (input)="setYear('importChange', year.key, $event)" />
+                      </label>
+                    }
+                  </div>
+                </div>
               </div>
             } @else if (section === '4.2') {
-              <h3>4.2 ปริมาณความต้องการใช้ภายในประเทศ</h3>
-              <p>ความต้องการใช้ภายในประเทศหมายถึงปริมาณการนำเข้าสินค้าที่ถูกพิจารณารวมกับปริมาณการขายภายในประเทศ</p>
-              <label class="field">
-                หน่วย<span class="req">*</span>
-                <input type="text" placeholder="ระบุหน่วย" [value]="unitDemand" (input)="unitDemand = $any($event.target).value" />
-              </label>
-              <div class="grid">
-                @for (year of years; track year.key) {
-                  <label class="field">
-                    ความต้องการใช้ {{ year.label }}<span class="req">*</span>
-                    <input type="text" placeholder="ระบุ" [value]="yearValue(demandQty, year.key)" (input)="setYear('demandQty', year.key, $event)" />
-                  </label>
-                }
-                @for (year of years; track year.key) {
-                  <label class="field">
-                    อัตราการเปลี่ยนแปลง (%) {{ year.label }}
-                    <input type="text" placeholder="ระบุ" [value]="yearValue(demandChange, year.key)" (input)="setYear('demandChange', year.key, $event)" />
-                  </label>
-                }
+              <header class="sg-section-head">
+                <h3>4.2 ปริมาณความต้องการใช้ภายในประเทศ</h3>
+                <p class="lead">ความต้องการใช้ภายในประเทศหมายถึงปริมาณการนำเข้าสินค้าที่ถูกพิจารณารวมกับปริมาณการขายภายในประเทศ</p>
+              </header>
+              <div class="sg-block">
+                <label class="field sg-unit">
+                  หน่วย<span class="req">*</span>
+                  <input type="text" placeholder="ระบุหน่วย" [value]="unitDemand" (input)="unitDemand = $any($event.target).value" />
+                </label>
+                <div class="sg-metric">
+                  <h4 class="sg-metric__title">ความต้องการใช้</h4>
+                  <div class="grid">
+                    @for (year of years; track year.key) {
+                      <label class="field">
+                        {{ year.label }}<span class="req">*</span>
+                        <input type="text" placeholder="ระบุ" [value]="yearValue(demandQty, year.key)" (input)="setYear('demandQty', year.key, $event)" />
+                      </label>
+                    }
+                  </div>
+                </div>
+                <div class="sg-metric">
+                  <h4 class="sg-metric__title">อัตราการเปลี่ยนแปลง (%)</h4>
+                  <div class="grid">
+                    @for (year of years; track year.key) {
+                      <label class="field">
+                        {{ year.label }}
+                        <input type="text" placeholder="ระบุ" [value]="yearValue(demandChange, year.key)" (input)="setYear('demandChange', year.key, $event)" />
+                      </label>
+                    }
+                  </div>
+                </div>
               </div>
             } @else if (section === '4.3') {
-              <h3>4.3 แนวโน้มการเพิ่มขึ้น</h3>
-              <p>อธิบายว่าการนำเข้าเพิ่มขึ้นอย่างรวดเร็วในอัตราที่คาดไม่ถึงหรือไม่ อย่างไร</p>
+              <header class="sg-section-head">
+                <h3>4.3 แนวโน้มการเพิ่มขึ้น</h3>
+                <p class="lead">อธิบายว่าการนำเข้าเพิ่มขึ้นอย่างรวดเร็วในอัตราที่คาดไม่ถึงหรือไม่ อย่างไร</p>
+              </header>
               <label class="field field--wide">
                 คำอธิบาย<span class="req">*</span>
                 <textarea rows="5" placeholder="ระบุ" [value]="trend" (input)="trend = $any($event.target).value"></textarea>
               </label>
             } @else if (section === '5.1') {
-              <h3>5.1 ผลการดำเนินงาน</h3>
-              <p>แสดงข้อมูลของอุตสาหกรรมภายในโดยรวม และข้อมูลของผู้ผลิตที่ร่วมยื่นคำขอแต่ละราย เป็นปีปัจจุบันและย้อนหลัง 5 ปี</p>
-              <label class="field">
-                หน่วย<span class="req">*</span>
-                <input type="text" placeholder="ระบุหน่วย" [value]="unitPerformance" (input)="unitPerformance = $any($event.target).value" />
-              </label>
-              <h3>อุตสาหกรรมภายในโดยรวม</h3>
-              @for (metric of performanceRows; track metric.key) {
-                <div class="grid">
-                  @for (year of years; track year.key) {
-                    <label class="field">
-                      {{ metric.label }} {{ year.label }}
-                      <input type="text" placeholder="ระบุ" [value]="industryValue(metric.key, year.key)" (input)="setIndustry(metric.key, year.key, $event)" />
-                    </label>
-                  }
-                </div>
-              }
-              @for (producer of producers; track $index) {
-                <h3>ผู้ผลิตรายที่ {{ $index + 1 }}</h3>
-                <label class="field">
-                  ชื่อผู้ผลิต<span class="req">*</span>
-                  <input type="text" placeholder="ระบุ" [value]="producer.name" (input)="setProducerName($index, $event)" />
+              <header class="sg-section-head">
+                <h3>5.1 ผลการดำเนินงาน</h3>
+                <p class="lead">แสดงข้อมูลของอุตสาหกรรมภายในโดยรวม และข้อมูลของผู้ผลิตที่ร่วมยื่นคำขอแต่ละราย เป็นปีปัจจุบันและย้อนหลัง 5 ปี</p>
+              </header>
+              <div class="sg-block">
+                <label class="field sg-unit">
+                  หน่วย<span class="req">*</span>
+                  <input type="text" placeholder="ระบุหน่วย" [value]="unitPerformance" (input)="unitPerformance = $any($event.target).value" />
                 </label>
+                <h4 class="sg-block__title">อุตสาหกรรมภายในโดยรวม</h4>
                 @for (metric of performanceRows; track metric.key) {
-                  <div class="grid">
-                    @for (year of years; track year.key) {
-                      <label class="field">
-                        {{ metric.label }} {{ year.label }}
-                        <input type="text" placeholder="ระบุ" [value]="producerValue($index, metric.key, year.key)" (input)="setProducer($index, metric.key, year.key, $event)" />
-                      </label>
-                    }
+                  <div class="sg-metric">
+                    <h4 class="sg-metric__title">{{ metric.label }}</h4>
+                    <div class="grid">
+                      @for (year of years; track year.key) {
+                        <label class="field">
+                          {{ year.label }}
+                          <input type="text" placeholder="ระบุ" [value]="industryValue(metric.key, year.key)" (input)="setIndustry(metric.key, year.key, $event)" />
+                        </label>
+                      }
+                    </div>
                   </div>
                 }
-                @if (producers.length > 1) {
-                  <app-button type="outline" label="ลบผู้ผลิตรายนี้" (click)="removeProducer($index)" />
+              </div>
+              <div class="sg-stack">
+                @for (producer of producers; track $index) {
+                  <article class="sg-entry">
+                    <header class="sg-entry__head">
+                      <h4>ผู้ผลิตรายที่ {{ $index + 1 }}</h4>
+                      @if (producers.length > 1) {
+                        <app-button type="danger-outline" size="sm" label="ลบผู้ผลิตรายนี้" (click)="removeProducer($index)" />
+                      }
+                    </header>
+                    <label class="field">
+                      ชื่อผู้ผลิต<span class="req">*</span>
+                      <input type="text" placeholder="ระบุ" [value]="producer.name" (input)="setProducerName($index, $event)" />
+                    </label>
+                    @for (metric of performanceRows; track metric.key) {
+                      <div class="sg-metric">
+                        <h4 class="sg-metric__title">{{ metric.label }}</h4>
+                        <div class="grid">
+                          @for (year of years; track year.key) {
+                            <label class="field">
+                              {{ year.label }}
+                              <input type="text" placeholder="ระบุ" [value]="producerValue($index, metric.key, year.key)" (input)="setProducer($index, metric.key, year.key, $event)" />
+                            </label>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </article>
                 }
-              }
-              <app-button type="outline" label="เพิ่มผู้ผลิต" (click)="addProducer()" />
+              </div>
+              <div class="sg-actions">
+                <app-button type="outline" label="เพิ่มผู้ผลิต" (click)="addProducer()" />
+              </div>
             } @else if (section === '5.2') {
-              <h3>5.2 ผลกระทบต่ออุตสาหกรรมภายใน</h3>
-              <p>จากข้อมูลผลการดำเนินงาน อุตสาหกรรมภายในได้รับผลกระทบจากการนำเข้าสินค้าที่ถูกพิจารณาในลักษณะที่เป็นความเสียหายหรือไม่ อย่างไร</p>
+              <header class="sg-section-head">
+                <h3>5.2 ผลกระทบต่ออุตสาหกรรมภายใน</h3>
+                <p class="lead">จากข้อมูลผลการดำเนินงาน อุตสาหกรรมภายในได้รับผลกระทบจากการนำเข้าสินค้าที่ถูกพิจารณาในลักษณะที่เป็นความเสียหายหรือไม่ อย่างไร</p>
+              </header>
               <label class="field field--wide">
                 คำอธิบาย<span class="req">*</span>
                 <textarea rows="5" placeholder="ระบุ" [value]="injury" (input)="injury = $any($event.target).value"></textarea>
               </label>
             } @else if (section === '5.3') {
-              <h3>5.3 มาตรการปกป้องชั่วคราว</h3>
-              <p>มีความจำเป็นต้องได้รับการปกป้องโดยมาตรการปกป้องชั่วคราว (Provisional Safeguard Measure) เพื่อป้องกันความเสียหายเฉพาะหน้าโดยเร่งด่วนหรือไม่ อย่างไร</p>
+              <header class="sg-section-head">
+                <h3>5.3 มาตรการปกป้องชั่วคราว</h3>
+                <p class="lead">มีความจำเป็นต้องได้รับการปกป้องโดยมาตรการปกป้องชั่วคราว (Provisional Safeguard Measure) เพื่อป้องกันความเสียหายเฉพาะหน้าโดยเร่งด่วนหรือไม่ อย่างไร</p>
+              </header>
               <label class="field field--wide">
                 คำอธิบาย<span class="req">*</span>
                 <textarea rows="5" placeholder="ระบุ" [value]="provisional" (input)="provisional = $any($event.target).value"></textarea>
               </label>
             } @else if (section === '6.1') {
-              <h3>6.1 ข้อได้เปรียบหรือเสียเปรียบ</h3>
-              <p>เทียบกับผู้ผลิตสินค้าชนิดเดียวกันที่นำเข้าจากต่างประเทศ มีข้อได้เปรียบหรือเสียเปรียบในด้านใด</p>
+              <header class="sg-section-head">
+                <h3>6.1 ข้อได้เปรียบหรือเสียเปรียบ</h3>
+                <p class="lead">เทียบกับผู้ผลิตสินค้าชนิดเดียวกันที่นำเข้าจากต่างประเทศ มีข้อได้เปรียบหรือเสียเปรียบในด้านใด</p>
+              </header>
               <label class="field field--wide">
                 คำอธิบาย<span class="req">*</span>
                 <textarea rows="5" placeholder="ระบุ" [value]="advantage" (input)="advantage = $any($event.target).value"></textarea>
               </label>
             } @else if (section === '6.2') {
-              <h3>6.2 แผนปรับปรุง</h3>
-              <p>ชี้แจงแผนปรับตัว กรอบเวลา และขั้นตอน เช่น การปรับปรุงเครื่องจักร ระบบผลิต การควบรวมกิจการ และการบริหารจัดการ ภายในกี่ปี</p>
+              <header class="sg-section-head">
+                <h3>6.2 แผนปรับปรุง</h3>
+                <p class="lead">ชี้แจงแผนปรับตัว กรอบเวลา และขั้นตอน เช่น การปรับปรุงเครื่องจักร ระบบผลิต การควบรวมกิจการ และการบริหารจัดการ ภายในกี่ปี</p>
+              </header>
               <label class="field field--wide">
                 รายละเอียดแผน<span class="req">*</span>
                 <textarea rows="6" placeholder="ระบุ" [value]="plan" (input)="plan = $any($event.target).value"></textarea>
@@ -410,10 +677,14 @@
                 <app-button class="icon-before" type="outline" label="ดาวน์โหลดแบบราชการ" (click)="downloadPledge()" />
               </div>
             } @else {
-              <h3>ภาคผนวก และเอกสารประกอบอื่น</h3>
-              <p>หากเนื้อที่สำหรับกรอกข้อมูลในส่วนใดไม่เพียงพอ ให้แนบรายละเอียดเพิ่มเติม</p>
+              <header class="sg-section-head">
+                <h3>ภาคผนวก และเอกสารประกอบอื่น</h3>
+                <p class="lead">หากเนื้อที่สำหรับกรอกข้อมูลในส่วนใดไม่เพียงพอ ให้แนบรายละเอียดเพิ่มเติม</p>
+              </header>
             }
             @if (visibleDocs.length) {
+              <div class="sg-docs">
+                <h4 class="sg-docs__title">เอกสารแนบส่วนนี้</h4>
               <div class="doc-browser">
                 <div class="doc-nav" role="tablist">
                   @for (item of visibleDocs; track item.key) {
@@ -463,10 +734,12 @@
                   </div>
                 </div>
               </div>
+              </div>
             }
           </fieldset>
         </div>
       </section>
+      }
     </main>
   </div>
 </div>
@@ -494,10 +767,88 @@
           <dt>สินค้า</dt>
           <dd>{{ tradeName || 'ยังไม่ระบุ' }}</dd>
         </div>
+        <div>
+          <dt>รอบตรวจ</dt>
+          <dd>ครั้งที่ {{ checkRound + 1 }} · ตรวจ AI 3 ระดับเหมือนมาตรการ AD</dd>
+        </div>
       </div>
       <div class="submit__actions">
         <app-button type="outline" label="กลับไปแก้ไข" (click)="reviewOpen = false" />
-        <app-button type="primary" label="ยืนยันยื่นตรวจสอบ" (click)="reviewOpen = false" />
+        <app-button type="primary" label="ยืนยันยื่นตรวจสอบ" [state]="reviewDisabled ? 'disabled' : 'default'" (click)="confirmReview()" />
+      </div>
+    </section>
+  </div>
+}
+@if (consultOpen) {
+  <div class="sample sample--submit sample--check" (click)="consultOpen = false">
+    <section role="dialog" aria-modal="true" aria-labelledby="sg-consult-title" (click)="$event.stopPropagation()">
+      <div class="submit__bar">
+        <h2 id="sg-consult-title">แบบคำขอปรึกษา</h2>
+        <button type="button" class="submit__close submit__close--icon" aria-label="ปิด" (click)="consultOpen = false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <p class="ask-limit-note">ขอปรึกษาได้ทีละ 1 รอบ ตาม flow เดิมหลังตรวจไม่ผ่านครบ 3 รอบ</p>
+      <div class="ask">
+        <label>
+          <span>เรื่อง<span class="req">*</span></span>
+          <input type="text" [value]="consultTopic" (input)="consultTopic = $any($event.target).value" />
+        </label>
+        <label>
+          <span>รายละเอียด<span class="req">*</span></span>
+          <textarea rows="4" [value]="consultDetail" (input)="consultDetail = $any($event.target).value"></textarea>
+        </label>
+        <div class="ask-way">
+          <span>ช่องทางที่ต้องการปรึกษา<span class="req">*</span></span>
+          <div class="slip-choices" role="radiogroup" aria-label="ช่องทางที่ต้องการปรึกษา">
+            <button type="button" role="radio" [attr.aria-checked]="consultChannel === 'phone'" (click)="consultChannel = 'phone'"><img [src]="consultChannel === 'phone' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />โทรศัพท์</button>
+            <button type="button" role="radio" [attr.aria-checked]="consultChannel === 'online'" (click)="consultChannel = 'online'"><img [src]="consultChannel === 'online' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />Online</button>
+            <button type="button" role="radio" [attr.aria-checked]="consultChannel === 'onsite'" (click)="consultChannel = 'onsite'"><img [src]="consultChannel === 'onsite' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />OnSite</button>
+          </div>
+        </div>
+        <div class="ask-contact">
+          <label>
+            <span>ชื่อผู้ติดต่อ<span class="req">*</span></span>
+            <input type="text" placeholder="ระบุชื่อผู้ติดต่อ" [value]="consultContactName" (input)="consultContactName = $any($event.target).value" />
+          </label>
+          <label>
+            <span>เบอร์โทรติดต่อ<span class="req">*</span></span>
+            <input type="text" inputmode="tel" placeholder="0XXXXXXXXX" [value]="consultContactPhone" (input)="consultContactPhone = $any($event.target).value" />
+          </label>
+        </div>
+        <div class="ask-slots">
+          <div class="ask-slots__head">
+            <span>วันและเวลาที่สะดวกให้ติดต่อ (เฉพาะช่วง 08.30–16.00 น.)<span class="req">*</span></span>
+            <button type="button" class="ask-slots__add" aria-label="เพิ่มช่วงเวลา" [disabled]="!canAddConsultSlot" (click)="addConsultSlot()">
+              <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+          @for (slot of consultSlots; track $index; let i = $index) {
+            <div class="ask-slot">
+              <span class="ask-slot__no">{{ i + 1 }}</span>
+              <app-thai-date-field class="ask-slot__date" label="วันที่ช่วงที่ {{ i + 1 }}" [labelled]="false" [required]="true" [value]="slot.date" (valueChange)="setConsultSlotDate(i, $event)" />
+              <div class="ask-slot__time">
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" [attr.aria-label]="'เวลาเริ่มช่วงที่ ' + (i + 1)" [value]="slot.time" (input)="setConsultSlotTime(i, $any($event.target).value)" />
+                <span>–</span>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="10:00" [attr.aria-label]="'เวลาจบช่วงที่ ' + (i + 1)" [value]="slot.endTime" (input)="setConsultSlotEndTime(i, $any($event.target).value)" />
+                <span>น.</span>
+              </div>
+              @if (canRemoveConsultSlot(i)) {
+                <button type="button" class="trash ask-slot__remove" aria-label="ลบช่วงที่ {{ i + 1 }}" (click)="removeConsultSlot(i)">
+                  <img src="assets/icons/por1-trash.svg" width="16" height="17.5" alt="" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <div class="submit__actions">
+        <app-button class="icon-before" type="outline" label="ยกเลิก" (click)="consultOpen = false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </app-button>
+        <app-button class="icon-before" type="primary" label="ส่งคำร้อง" [state]="consultReady ? 'default' : 'disabled'" (click)="sendConsult()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </app-button>
       </div>
     </section>
   </div>

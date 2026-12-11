@@ -1,0 +1,266 @@
+/* SG form layout — tokens from design-system/tokens.css (Color Palette / Input Fields / Buttons). */
+
+/* Modal must sit above TopHeader (z-index 40) and sticky review-pin */
+.sample.sample--submit,
+.sample.sample--check {
+  z-index: 50;
+  align-items: flex-start;
+  padding-top: 48px;
+  overflow: auto;
+}
+
+.sample.sample--submit > section {
+  width: min(720px, 100%);
+  max-height: none;
+  margin: 0 auto 48px;
+  overflow: visible;
+  border-radius: 16px;
+}
+
+.sample.sample--submit > section > .ask-limit-note,
+.sample.sample--submit > section > .ask {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.sample.sample--submit .ask-limit-note {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.por1 .sheet__split > .sg-form {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0 28px;
+}
+
+.sg-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 20px 20px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sg-section-head h3,
+.sg-form > h3 {
+  margin: 0;
+  padding: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.sg-section-head .lead,
+.sg-form > .lead,
+.sg-block > .lead {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.sg-form > .field {
+  margin: 0 20px 16px;
+}
+
+.sg-form > .grid {
+  margin-bottom: 8px;
+}
+
+.sg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0 0 12px;
+  padding: 0 20px;
+  max-width: 920px;
+}
+
+.sg-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  box-shadow: 0 1px 2px var(--color-shadow);
+}
+
+.sg-entry__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sg-entry__head h4 {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.sg-entry__head app-button {
+  flex-shrink: 0;
+}
+
+.sg-entry > .grid,
+.sg-entry__fields {
+  padding: 0;
+  gap: 14px 16px;
+}
+
+.sg-entry > .field {
+  margin: 0;
+}
+
+.sg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 920px;
+  padding: 4px 20px 16px;
+}
+
+.sg-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 920px;
+  margin: 0 20px 20px;
+  padding: 16px 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-page);
+}
+
+.sg-block > .lead {
+  margin: 0;
+}
+
+.sg-block > .field,
+.sg-block > .grid {
+  padding: 0;
+}
+
+.sg-block__title {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.sg-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.sg-metric + .sg-metric {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.sg-metric__title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.sg-metric > .grid {
+  padding: 0;
+}
+
+.sg-unit {
+  max-width: 280px;
+}
+
+.sg-docs {
+  max-width: 960px;
+  margin: 8px 20px 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.sg-docs__title {
+  margin: 0 0 12px;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.sg-docs .doc-browser {
+  margin: 0;
+}
+
+.sg-form > h3.sg-subhead {
+  margin: 24px 20px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.sg-form > h3.sg-subhead:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* TOC active state — clearer against dense section lists */
+.por1 .toc button.toc__child.toc__on {
+  border-left-width: 3px;
+  border-left-color: var(--color-secondary);
+  background: var(--color-info-bg);
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .sg-section-head,
+  .sg-stack,
+  .sg-actions,
+  .sg-block,
+  .sg-docs,
+  .sg-form > .field {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .sg-stack,
+  .sg-actions {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sg-entry__head {
+    flex-wrap: wrap;
+  }
+
+  .sg-entry__fields {
+    grid-template-columns: 1fr;
+  }
+}
