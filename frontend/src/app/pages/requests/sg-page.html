@@ -15,7 +15,8 @@
               <a class="head__back" [routerLink]="returnCase ? ['/requests', returnCase] : '/requests'" aria-label="กลับหน้ารายการ">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
               </a>
-              <h1>{{ returnCase ? 'แบบคำขอมาตรการปกป้อง' : heading }}</h1>
+              <h1>{{ returnCase || viewing ? formTitle : heading }}</h1>
+              <app-status-tag tone="warning" [label]="formCode" />
               @if (viewing) {
                 <app-status-tag tone="info" label="ดูแบบฟอร์ม" />
               } @else if (!flow) {
@@ -24,15 +25,17 @@
                 <app-status-tag [tone]="statusTone" [label]="statusLabel" />
               }
             </div>
-            @if (viewing || !flow) {
-              <p>{{ returnCase ? ('เลขที่อ้างอิง ' + caseRef + ' · เคส ' + returnCase) : lead }}</p>
+            <p class="head__lead">{{ formExplain }}</p>
+            @if (returnCase) {
+              <p>เลขที่อ้างอิง {{ caseRef || liveRefId }} · เคส {{ returnCase }}@if (flow && !viewing) { · ครั้งที่ {{ checkRound }} }</p>
             } @else if (!showStatus) {
-              <p>เลขที่อ้างอิง {{ caseRef || liveRefId }} · ครั้งที่ {{ checkRound }}</p>
+              <p>{{ lead }}</p>
             }
           </div>
           <div class="head__actions">
-            <button type="button" class="head__history" aria-label="ประวัติคำขอ">
+            <button type="button" class="head__history head__history--text" [class.on]="historyOpen" aria-label="ประวัติการยื่นและการแก้ไข" (click)="toggleHistory()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg>
+              <span>ประวัติ</span>
             </button>
             <span class="head__split" aria-hidden="true"></span>
             @if (showStatus) {
@@ -62,6 +65,32 @@
           }
         </header>
       </div>
+      }
+      @if (historyOpen) {
+        <section class="sheet rounds sg-history" aria-label="ประวัติการยื่นและการแก้ไข">
+          <header>
+            <h2>ประวัติการยื่นและการแก้ไข</h2>
+            <span>{{ filingHistory.length }} รายการ</span>
+            <app-button type="outline" label="ปิด" (click)="closeHistory()" />
+          </header>
+          <p class="sheet__view">{{ formExplain }}@if (returnCase) { · {{ returnCase }} · {{ caseRef || liveRefId }} }</p>
+          @if (!filingHistory.length) {
+            <p class="consult-blank">ยังไม่มีประวัติการยื่นในเคสนี้</p>
+          } @else {
+            <ol class="sg-history__list">
+              @for (row of filingHistory; track row.when + row.title) {
+                <li>
+                  <div>
+                    <strong>{{ row.title }}</strong>
+                    <app-status-tag variant="soft" [tone]="row.tone" [label]="row.label" />
+                    <small>{{ row.when }}</small>
+                    <p>{{ row.detail }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
       }
       @if (showStatus) {
         @if (checking) {
@@ -214,10 +243,26 @@
         </section>
       }
       @if (!showStatus) {
-      <section class="sheet">
+      <section class="sheet" [class.assign-card--workspace]="showBundle">
+        <div class="desk-shelf" role="tablist" aria-label="แบบฟอร์มและรวมเล่ม">
+          @for (tab of modeTabs; track tab.id) {
+            <button type="button" role="tab" [class.on]="viewMode === tab.id" [attr.aria-selected]="viewMode === tab.id" (click)="pickMode(tab.id)">{{ tab.label }}</button>
+          }
+        </div>
+        @if (!showBundle) {
         <app-filing-tabs />
+        <div class="sg-form-banner" aria-label="คำอธิบายแบบฟอร์ม">
+          <strong>{{ formTitle }}</strong>
+          <app-status-tag tone="warning" [label]="formCode" />
+          <app-status-tag variant="soft" tone="neutral" label="แบบฟอร์ม" />
+          <p>{{ lead }}</p>
+          @if (returnCase) {
+            <p>เลขที่อ้างอิง {{ caseRef || liveRefId }} · เคส {{ returnCase }} · สินค้า {{ tradeName || '—' }}</p>
+          }
+          <p>กรอกครั้งเดียว — ระบบสร้างเอกสารรวมเล่มฉบับปกปิดและฉบับเปิดเผยจากแบบฟอร์มนี้ (แก้จุดปกปิดได้ในแท็บฉบับเปิดเผย)</p>
+        </div>
         <div class="sheet__bar">
-          <h2>รายละเอียดเอกสาร</h2>
+          <h2>รายละเอียดเอกสาร · แบบฟอร์ม</h2>
           <div class="sheet__upload">
             @if (!viewing) {
             <app-button class="icon-before" type="pill" label="อัปโหลดไฟล์" (click)="openFilledUpload()">
@@ -332,9 +377,9 @@
                         ผู้ส่งออก
                         <input type="text" placeholder="ระบุ" [value]="row.exporter" (input)="setRelated($index, 'exporter', $event)" />
                       </label>
-                      <label class="field">
+                      <label class="field field--secret">
                         ปริมาณการนำเข้า
-                        <input type="text" placeholder="ระบุ" [value]="row.volume" (input)="setRelated($index, 'volume', $event)" />
+                        <input type="text" placeholder="ระบุ" [value]="relatedValue($index, 'volume')" (input)="setRelated($index, 'volume', $event)" />
                       </label>
                       <label class="field field--wide">
                         ความเกี่ยวข้อง
@@ -486,7 +531,7 @@
                   <h4 class="sg-metric__title">ปริมาณการนำเข้า</h4>
                   <div class="grid">
                     @for (year of years; track year.key) {
-                      <label class="field">
+                      <label class="field field--secret">
                         {{ year.label }}<span class="req">*</span>
                         <input type="text" placeholder="ระบุ" [value]="yearValue(importQty, year.key)" (input)="setYear('importQty', year.key, $event)" />
                       </label>
@@ -497,7 +542,7 @@
                   <h4 class="sg-metric__title">อัตราการเปลี่ยนแปลง (%)</h4>
                   <div class="grid">
                     @for (year of years; track year.key) {
-                      <label class="field">
+                      <label class="field field--secret">
                         {{ year.label }}
                         <input type="text" placeholder="ระบุ" [value]="yearValue(importChange, year.key)" (input)="setYear('importChange', year.key, $event)" />
                       </label>
@@ -519,7 +564,7 @@
                   <h4 class="sg-metric__title">ความต้องการใช้</h4>
                   <div class="grid">
                     @for (year of years; track year.key) {
-                      <label class="field">
+                      <label class="field field--secret">
                         {{ year.label }}<span class="req">*</span>
                         <input type="text" placeholder="ระบุ" [value]="yearValue(demandQty, year.key)" (input)="setYear('demandQty', year.key, $event)" />
                       </label>
@@ -530,7 +575,7 @@
                   <h4 class="sg-metric__title">อัตราการเปลี่ยนแปลง (%)</h4>
                   <div class="grid">
                     @for (year of years; track year.key) {
-                      <label class="field">
+                      <label class="field field--secret">
                         {{ year.label }}
                         <input type="text" placeholder="ระบุ" [value]="yearValue(demandChange, year.key)" (input)="setYear('demandChange', year.key, $event)" />
                       </label>
@@ -543,9 +588,9 @@
                 <h3>4.3 แนวโน้มการเพิ่มขึ้น</h3>
                 <p class="lead">อธิบายว่าการนำเข้าเพิ่มขึ้นอย่างรวดเร็วในอัตราที่คาดไม่ถึงหรือไม่ อย่างไร</p>
               </header>
-              <label class="field field--wide">
+              <label class="field field--wide field--secret">
                 คำอธิบาย<span class="req">*</span>
-                <textarea rows="5" placeholder="ระบุ" [value]="trend" (input)="trend = $any($event.target).value"></textarea>
+                <textarea rows="5" placeholder="ระบุ" [value]="textOf('trend', trend, true)" (input)="setSecretField('trend', $event)"></textarea>
               </label>
             } @else if (section === '5.1') {
               <header class="sg-section-head">
@@ -563,7 +608,7 @@
                     <h4 class="sg-metric__title">{{ metric.label }}</h4>
                     <div class="grid">
                       @for (year of years; track year.key) {
-                        <label class="field">
+                        <label class="field field--secret">
                           {{ year.label }}
                           <input type="text" placeholder="ระบุ" [value]="industryValue(metric.key, year.key)" (input)="setIndustry(metric.key, year.key, $event)" />
                         </label>
@@ -590,7 +635,7 @@
                         <h4 class="sg-metric__title">{{ metric.label }}</h4>
                         <div class="grid">
                           @for (year of years; track year.key) {
-                            <label class="field">
+                            <label class="field field--secret">
                               {{ year.label }}
                               <input type="text" placeholder="ระบุ" [value]="producerValue($index, metric.key, year.key)" (input)="setProducer($index, metric.key, year.key, $event)" />
                             </label>
@@ -609,36 +654,36 @@
                 <h3>5.2 ผลกระทบต่ออุตสาหกรรมภายใน</h3>
                 <p class="lead">จากข้อมูลผลการดำเนินงาน อุตสาหกรรมภายในได้รับผลกระทบจากการนำเข้าสินค้าที่ถูกพิจารณาในลักษณะที่เป็นความเสียหายหรือไม่ อย่างไร</p>
               </header>
-              <label class="field field--wide">
+              <label class="field field--wide field--secret">
                 คำอธิบาย<span class="req">*</span>
-                <textarea rows="5" placeholder="ระบุ" [value]="injury" (input)="injury = $any($event.target).value"></textarea>
+                <textarea rows="5" placeholder="ระบุ" [value]="textOf('injury', injury, true)" (input)="setSecretField('injury', $event)"></textarea>
               </label>
             } @else if (section === '5.3') {
               <header class="sg-section-head">
                 <h3>5.3 มาตรการปกป้องชั่วคราว</h3>
                 <p class="lead">มีความจำเป็นต้องได้รับการปกป้องโดยมาตรการปกป้องชั่วคราว (Provisional Safeguard Measure) เพื่อป้องกันความเสียหายเฉพาะหน้าโดยเร่งด่วนหรือไม่ อย่างไร</p>
               </header>
-              <label class="field field--wide">
+              <label class="field field--wide field--secret">
                 คำอธิบาย<span class="req">*</span>
-                <textarea rows="5" placeholder="ระบุ" [value]="provisional" (input)="provisional = $any($event.target).value"></textarea>
+                <textarea rows="5" placeholder="ระบุ" [value]="textOf('provisional', provisional, true)" (input)="setSecretField('provisional', $event)"></textarea>
               </label>
             } @else if (section === '6.1') {
               <header class="sg-section-head">
                 <h3>6.1 ข้อได้เปรียบหรือเสียเปรียบ</h3>
                 <p class="lead">เทียบกับผู้ผลิตสินค้าชนิดเดียวกันที่นำเข้าจากต่างประเทศ มีข้อได้เปรียบหรือเสียเปรียบในด้านใด</p>
               </header>
-              <label class="field field--wide">
+              <label class="field field--wide field--secret">
                 คำอธิบาย<span class="req">*</span>
-                <textarea rows="5" placeholder="ระบุ" [value]="advantage" (input)="advantage = $any($event.target).value"></textarea>
+                <textarea rows="5" placeholder="ระบุ" [value]="textOf('advantage', advantage, true)" (input)="setSecretField('advantage', $event)"></textarea>
               </label>
             } @else if (section === '6.2') {
               <header class="sg-section-head">
                 <h3>6.2 แผนปรับปรุง</h3>
                 <p class="lead">ชี้แจงแผนปรับตัว กรอบเวลา และขั้นตอน เช่น การปรับปรุงเครื่องจักร ระบบผลิต การควบรวมกิจการ และการบริหารจัดการ ภายในกี่ปี</p>
               </header>
-              <label class="field field--wide">
+              <label class="field field--wide field--secret">
                 รายละเอียดแผน<span class="req">*</span>
-                <textarea rows="6" placeholder="ระบุ" [value]="plan" (input)="plan = $any($event.target).value"></textarea>
+                <textarea rows="6" placeholder="ระบุ" [value]="textOf('plan', plan, true)" (input)="setSecretField('plan', $event)"></textarea>
               </label>
             } @else if (section === '9') {
               <article class="official-sheet">
@@ -671,11 +716,20 @@
                     <input type="text" placeholder="ระบุ" [value]="roleTitle" (input)="roleTitle = $any($event.target).value" />
                   </label>
                   <app-thai-date-field class="sheet-date" label="วันที่" placeholder="วัน/เดือน/พ.ศ." [required]="true" [value]="signedDate" (valueChange)="signedDate = $event" />
+                  <label class="field field--wide">
+                    แนบรูปลายเซ็น<span class="req">*</span>
+                    <span class="pick pick--field">
+                      <img src="assets/icons/por1-upload.svg" width="13.8" height="14.8" alt="" />
+                      เลือกไฟล์
+                      <input type="file" accept=".png,.jpg,.jpeg" (change)="setSignature($event)" />
+                    </span>
+                    <small class="field__hint">png, jpg, jpeg{{ signatureName ? ' · ' + signatureName : '' }}</small>
+                    @if (signatureUrl) {
+                      <img class="sign-preview" [src]="signatureUrl" [alt]="'รูปลายเซ็น ' + (signatureName || signer)" />
+                    }
+                  </label>
                 </div>
               </article>
-              <div class="form-foot">
-                <app-button class="icon-before" type="outline" label="ดาวน์โหลดแบบราชการ" (click)="downloadPledge()" />
-              </div>
             } @else {
               <header class="sg-section-head">
                 <h3>ภาคผนวก และเอกสารประกอบอื่น</h3>
@@ -737,7 +791,374 @@
               </div>
             }
           </fieldset>
+          @if (section === '9') {
+            <div class="form-foot">
+              <app-button class="icon-before" type="outline" label="ดาวน์โหลดแบบราชการ" (click)="downloadPledge()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" /></svg>
+              </app-button>
+            </div>
+          }
         </div>
+        } @else {
+        <div class="receipt__view bundle-form-pane sg-bundle">
+          <header class="desk-docs__bar sg-bundle__head">
+            <div class="sg-bundle__titles">
+              <h2>{{ bundleKindTitle }}</h2>
+              <p class="link-detail desk-edition-hint">{{ bundleHint }}</p>
+              <p class="sg-bundle__doc">{{ bundleDocName }}</p>
+            </div>
+            <div class="desk-docs__tools">
+              <div class="bundle-zoom" role="group" aria-label="ซูมเอกสาร">
+                <button type="button" class="desk-docs__find" aria-label="ซูมออก" title="ซูมออก" [disabled]="!canZoomBundleOut" (click)="zoomBundle(-1)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-3.5-3.5M8 11h6" /></svg>
+                </button>
+                <span class="bundle-zoom__value">{{ bundleZoom }}%</span>
+                <button type="button" class="desk-docs__find" aria-label="ซูมเข้า" title="ซูมเข้า" [disabled]="!canZoomBundleIn" (click)="zoomBundle(1)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-3.5-3.5M8 11h6M11 8v6" /></svg>
+                </button>
+              </div>
+              <app-status-tag variant="soft" tone="success" label="ผู้ยื่นส่งมาพร้อมคำขอ" />
+              <app-button class="icon-before" type="outline" label="ดาวน์โหลด" (click)="downloadBundle('page')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>
+              </app-button>
+              <app-button class="icon-before" type="outline" label="ทั้งหมด" (click)="downloadBundle('all')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>
+              </app-button>
+            </div>
+          </header>
+          <div class="sheet__split filing-bundle__split" [class.sheet__split--docs-collapsed]="bundleTocCollapsed">
+            @if (bundleTocCollapsed) {
+              <button type="button" class="desk-docs__rail" aria-label="ขยายสารบัญเล่ม" title="ขยายสารบัญเล่ม" (click)="toggleBundleToc()">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <rect x="3.5" y="3.5" width="17" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M9 3.5v17" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M13 9.5 16 12l-3 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>สารบัญเล่ม</span>
+              </button>
+            } @else {
+              <nav class="toc desk-docs" aria-label="สารบัญเล่ม">
+                <div class="desk-docs__bar">
+                  <h2>สารบัญเล่ม</h2>
+                  <button type="button" class="desk-docs__find" aria-label="หดสารบัญเล่ม" title="หดสารบัญเล่ม" (click)="toggleBundleToc()">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <rect x="3.5" y="3.5" width="17" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
+                      <path d="M9 3.5v17" fill="none" stroke="currentColor" stroke-width="1.5" />
+                      <path d="M16 9.5 13 12l3 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+                @for (group of bundleToc; track group.label) {
+                  <p class="toc__group">{{ group.label }}</p>
+                  @for (item of group.items; track item.id) {
+                    <button type="button" class="toc__child" [class.toc__on]="bundlePageOn(item.id)" [attr.aria-current]="bundlePageOn(item.id) ? 'true' : null" (click)="openBundlePage(item.id)">
+                      <span><strong>{{ item.label }}</strong></span>
+                    </button>
+                  }
+                }
+              </nav>
+            }
+            <div class="receipt__view bundle-form-pane">
+              <div class="bundle-reader word-print-canvas sg-a4-canvas" [style.zoom]="bundleZoomCss">
+                <div class="word-print-stack">
+                  <article class="official-sheet bundle-doc por-word-sheet bundle-amend-sheet sg-a4-doc" [attr.aria-label]="bundleKindTitle" id="sg-bundle-print">
+                    <div class="por-word">
+                      <section class="sg-a4-block" id="sg-a4-cover" [class.sg-a4-block--on]="bundlePageOn('cover')">
+                        <header class="por-word__cover">
+                          <p class="por-word__code">แบบคำขอ SG</p>
+                          <div class="por-word__title-box">
+                            <p>แบบคำขอให้ดำเนินการพิจารณามาตรการปกป้อง ตามพระราชบัญญัติมาตรการปกป้องจากการนำเข้าสินค้าที่เพิ่มขึ้น พ.ศ. 2550 และประกาศกระทรวงพาณิชย์ว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการยื่นคำขอ</p>
+                          </div>
+                        </header>
+                        <p class="por-word__hint">กรอกข้อความตามที่เป็นจริง และแนบเอกสารประกอบตามแบบ — เล่มนี้ดึงจากแบบฟอร์ม · {{ bundleKindTitle }}</p>
+                        <ol class="por-word__toc">
+                          @for (line of coverTocLines(); track line) {
+                            <li>{{ line }}</li>
+                          }
+                        </ol>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-letter" [class.sg-a4-block--on]="bundlePageOn('letter')">
+                        <h3 class="por-word__section">หนังสือนำส่ง</h3>
+                        <p class="por-word__para">เรียน อธิบดีกรมการค้าต่างประเทศ</p>
+                        <p class="por-word__para">สิ่งที่ส่งมาด้วย แบบคำขอมาตรการปกป้อง (SG) {{ bundleKindTitle }} พร้อมเอกสารประกอบ ตามรายการในสารบัญเล่ม</p>
+                        <p class="por-word__fill"><span class="por-word__label">ผู้ยื่น</span><span class="por-word__value">{{ company || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">อ้างอิง</span><span class="por-word__value">{{ caseRef || liveRefId }} · {{ returnCase || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">สินค้า</span><span class="por-word__value">{{ tradeName || '—' }}</span></p>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-1.1" [class.sg-a4-block--on]="bundlePageOn('1.1')">
+                        <h3 class="por-word__section">ส่วนที่ 1 ข้อมูลผู้ยื่นคำขอ</h3>
+                        <h4 class="por-word__item">1.1 ผู้ยื่นคำขอ</h4>
+                        <p class="por-word__prompt">ผู้ยื่นคำขอจะต้องเป็นผู้ผลิตภายในประเทศที่ผลิตสินค้าชนิดเดียวกันกับสินค้านำเข้าที่เพิ่มขึ้น</p>
+                        <p class="por-word__fill"><span class="por-word__label">ชื่อ</span><span class="por-word__value">{{ company || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">สัญชาติ</span><span class="por-word__value">{{ nationality || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ที่อยู่</span><span class="por-word__value">{{ address || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">โทรศัพท์</span><span class="por-word__value">{{ phone || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">โทรสาร</span><span class="por-word__value">{{ fax || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ผู้รับมอบอำนาจ</span><span class="por-word__value">{{ principal || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ที่อยู่ผู้รับมอบอำนาจ</span><span class="por-word__value">{{ principalAddress || '—' }}</span></p>
+                        <div class="por-word__check on"><p><span class="por-word__box">☑</span> {{ filingLabel }}</p></div>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-1.2" [class.sg-a4-block--on]="bundlePageOn('1.2')">
+                        <h4 class="por-word__item">1.2 ความเกี่ยวข้องกับผู้นำเข้าหรือผู้ส่งออก</h4>
+                        @for (row of related; track $index) {
+                          <p class="por-word__fill"><span class="por-word__label">ผู้ผลิต</span><span class="por-word__value">{{ row.producer || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">ผู้นำเข้า</span><span class="por-word__value">{{ row.importer || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">ผู้ส่งออก</span><span class="por-word__value">{{ row.exporter || '—' }}</span></p>
+                          <p class="por-word__fill">
+                            <span class="por-word__label">ปริมาณการนำเข้า</span>
+                            @if (secretEditable) {
+                              <input class="por-word__edit" type="text" [value]="relatedValue($index, 'volume')" (input)="setRelated($index, 'volume', $event)" />
+                            } @else {
+                              <span class="por-word__value">{{ relatedValue($index, 'volume') || '—' }}</span>
+                            }
+                          </p>
+                          <p class="por-word__fill"><span class="por-word__label">ความเกี่ยวข้อง</span><span class="por-word__value">{{ row.link || '—' }}</span></p>
+                        }
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-1.3" [class.sg-a4-block--on]="bundlePageOn('1.3')">
+                        <h4 class="por-word__item">1.3 คำขอมาตรการช่วยเหลือ</h4>
+                        <p class="por-word__fill"><span class="por-word__label">คำอธิบาย</span><span class="por-word__value">{{ priorAid || '—' }}</span></p>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-2" [class.sg-a4-block--on]="bundlePageOn('2')">
+                        <h3 class="por-word__section">ส่วนที่ 2 รายละเอียดของสินค้า</h3>
+                        <p class="por-word__fill"><span class="por-word__label">ชื่อทางการค้า</span><span class="por-word__value">{{ tradeName || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ชื่อทางวิทยาศาสตร์</span><span class="por-word__value">{{ scienceName || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">พิกัดอัตราศุลกากร</span><span class="por-word__value">{{ hsCode || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">อัตราอากร</span><span class="por-word__value">{{ duty || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ลักษณะทางกายภาพ</span><span class="por-word__value">{{ physical || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">มาตรฐาน</span><span class="por-word__value">{{ standard || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">กระบวนการผลิต</span><span class="por-word__value">{{ process || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ช่องทางจำหน่าย</span><span class="por-word__value">{{ channel || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ผู้ใช้ปลายทาง</span><span class="por-word__value">{{ endUser || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">มาตรการที่ไม่ใช่ภาษี</span><span class="por-word__value">{{ nonTariff || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">แหล่งกำเนิด</span><span class="por-word__value">{{ origin || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">ประเทศผู้ส่งออก</span><span class="por-word__value">{{ exporterCountry || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">จุดเหมือน</span><span class="por-word__value">{{ samePoint || '—' }}</span></p>
+                        <p class="por-word__fill"><span class="por-word__label">จุดต่าง</span><span class="por-word__value">{{ differentPoint || '—' }}</span></p>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-3.1" [class.sg-a4-block--on]="bundlePageOn('3.1')">
+                        <h3 class="por-word__section">ส่วนที่ 3 ผู้ผลิต ผู้ส่งออก และผู้นำเข้า</h3>
+                        <h4 class="por-word__item">3.1 ผู้ผลิตหรือผู้ส่งออกจากต่างประเทศ</h4>
+                        @for (row of contactsOf('3.1'); track $index) {
+                          <p class="por-word__fill"><span class="por-word__label">ชื่อ</span><span class="por-word__value">{{ row.name || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">ที่อยู่</span><span class="por-word__value">{{ row.address || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">โทรศัพท์</span><span class="por-word__value">{{ row.phone || '—' }}</span></p>
+                        } @empty { <p class="por-word__para">—</p> }
+                      </section>
+                      <section class="sg-a4-block" id="sg-a4-3.2" [class.sg-a4-block--on]="bundlePageOn('3.2')">
+                        <h4 class="por-word__item">3.2 ผู้นำเข้าในประเทศ</h4>
+                        @for (row of contactsOf('3.2'); track $index) {
+                          <p class="por-word__fill"><span class="por-word__label">ชื่อ</span><span class="por-word__value">{{ row.name || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">ที่อยู่</span><span class="por-word__value">{{ row.address || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">โทรศัพท์</span><span class="por-word__value">{{ row.phone || '—' }}</span></p>
+                        } @empty { <p class="por-word__para">—</p> }
+                      </section>
+                      <section class="sg-a4-block" id="sg-a4-3.3" [class.sg-a4-block--on]="bundlePageOn('3.3')">
+                        <h4 class="por-word__item">3.3 สมาคมหรือกลุ่มผู้ใช้สินค้า</h4>
+                        @for (row of contactsOf('3.3'); track $index) {
+                          <p class="por-word__fill"><span class="por-word__label">ชื่อ</span><span class="por-word__value">{{ row.name || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">ที่อยู่</span><span class="por-word__value">{{ row.address || '—' }}</span></p>
+                          <p class="por-word__fill"><span class="por-word__label">โทรศัพท์</span><span class="por-word__value">{{ row.phone || '—' }}</span></p>
+                        } @empty { <p class="por-word__para">—</p> }
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-4.1" [class.sg-a4-block--on]="bundlePageOn('4.1')">
+                        <h3 class="por-word__section">ส่วนที่ 4 แนวโน้มการนำเข้าและความต้องการใช้</h3>
+                        <h4 class="por-word__item">4.1 ปริมาณการนำเข้า</h4>
+                        <p class="por-word__fill"><span class="por-word__label">หน่วย</span><span class="por-word__value">{{ unitImport || '—' }}</span></p>
+                        <div class="table-wrap por-word__table">
+                          <table>
+                            <thead><tr><th>ปี</th><th>ปริมาณ</th><th>อัตราเปลี่ยนแปลง (%)</th></tr></thead>
+                            <tbody>
+                              @for (year of years; track year.key) {
+                                <tr>
+                                  <td>{{ year.label }}</td>
+                                  <td>
+                                    @if (secretEditable) {
+                                      <input class="por-word__edit" type="text" [value]="textOf('year:importQty:' + year.key, importQty[year.key] || '', true)" (input)="setOpenOnly('year:importQty:' + year.key, $event)" />
+                                    } @else {
+                                      {{ textOf('year:importQty:' + year.key, importQty[year.key] || '', true) || '—' }}
+                                    }
+                                  </td>
+                                  <td>
+                                    @if (secretEditable) {
+                                      <input class="por-word__edit" type="text" [value]="textOf('year:importChange:' + year.key, importChange[year.key] || '', true)" (input)="setOpenOnly('year:importChange:' + year.key, $event)" />
+                                    } @else {
+                                      {{ textOf('year:importChange:' + year.key, importChange[year.key] || '', true) || '—' }}
+                                    }
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-4.2" [class.sg-a4-block--on]="bundlePageOn('4.2')">
+                        <h4 class="por-word__item">4.2 ความต้องการใช้ภายในประเทศ</h4>
+                        <p class="por-word__fill"><span class="por-word__label">หน่วย</span><span class="por-word__value">{{ unitDemand || '—' }}</span></p>
+                        <div class="table-wrap por-word__table">
+                          <table>
+                            <thead><tr><th>ปี</th><th>ความต้องการใช้</th><th>อัตราเปลี่ยนแปลง (%)</th></tr></thead>
+                            <tbody>
+                              @for (year of years; track year.key) {
+                                <tr>
+                                  <td>{{ year.label }}</td>
+                                  <td>
+                                    @if (secretEditable) {
+                                      <input class="por-word__edit" type="text" [value]="textOf('year:demandQty:' + year.key, demandQty[year.key] || '', true)" (input)="setOpenOnly('year:demandQty:' + year.key, $event)" />
+                                    } @else {
+                                      {{ textOf('year:demandQty:' + year.key, demandQty[year.key] || '', true) || '—' }}
+                                    }
+                                  </td>
+                                  <td>
+                                    @if (secretEditable) {
+                                      <input class="por-word__edit" type="text" [value]="textOf('year:demandChange:' + year.key, demandChange[year.key] || '', true)" (input)="setOpenOnly('year:demandChange:' + year.key, $event)" />
+                                    } @else {
+                                      {{ textOf('year:demandChange:' + year.key, demandChange[year.key] || '', true) || '—' }}
+                                    }
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-4.3" [class.sg-a4-block--on]="bundlePageOn('4.3')">
+                        <h4 class="por-word__item">4.3 แนวโน้มการเพิ่มขึ้น</h4>
+                        @if (secretEditable) {
+                          <textarea class="por-word__edit por-word__edit--area" rows="5" [value]="textOf('trend', trend, true)" (input)="setSecretField('trend', $event)"></textarea>
+                        } @else {
+                          <p class="por-word__para">{{ textOf('trend', trend, true) || '—' }}</p>
+                        }
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-5.1" [class.sg-a4-block--on]="bundlePageOn('5.1')">
+                        <h3 class="por-word__section">ส่วนที่ 5 ผลการดำเนินงานของอุตสาหกรรมภายใน</h3>
+                        <h4 class="por-word__item">5.1 ตารางผลประกอบการ</h4>
+                        <p class="por-word__fill"><span class="por-word__label">หน่วย</span><span class="por-word__value">{{ unitPerformance || '—' }}</span></p>
+                        <p class="por-word__prompt">อุตสาหกรรมภายในโดยรวม</p>
+                        <div class="table-wrap por-word__table">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>ตัวชี้วัด</th>
+                                @for (year of years; track year.key) { <th>{{ year.label }}</th> }
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (metric of performanceRows; track metric.key) {
+                                <tr>
+                                  <td>{{ metric.label }}</td>
+                                  @for (year of years; track year.key) {
+                                    <td>
+                                      @if (secretEditable) {
+                                        <input class="por-word__edit" type="text" [value]="industryValue(metric.key, year.key)" (input)="setIndustry(metric.key, year.key, $event)" />
+                                      } @else {
+                                        {{ industryValue(metric.key, year.key) || '—' }}
+                                      }
+                                    </td>
+                                  }
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                        @for (producer of producers; track $index) {
+                          <h4 class="por-word__item">ผู้ผลิต: {{ producer.name || ('รายที่ ' + ($index + 1)) }}</h4>
+                          <div class="table-wrap por-word__table">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>ตัวชี้วัด</th>
+                                  @for (year of years; track year.key) { <th>{{ year.label }}</th> }
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (metric of performanceRows; track metric.key) {
+                                  <tr>
+                                    <td>{{ metric.label }}</td>
+                                    @for (year of years; track year.key) {
+                                      <td>
+                                        @if (secretEditable) {
+                                          <input class="por-word__edit" type="text" [value]="producerValue($index, metric.key, year.key)" (input)="setProducer($index, metric.key, year.key, $event)" />
+                                        } @else {
+                                          {{ producerValue($index, metric.key, year.key) || '—' }}
+                                        }
+                                      </td>
+                                    }
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        }
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-5.2" [class.sg-a4-block--on]="bundlePageOn('5.2')">
+                        <h4 class="por-word__item">5.2 ผลกระทบต่ออุตสาหกรรมภายใน</h4>
+                        @if (secretEditable) {
+                          <textarea class="por-word__edit por-word__edit--area" rows="5" [value]="textOf('injury', injury, true)" (input)="setSecretField('injury', $event)"></textarea>
+                        } @else {
+                          <p class="por-word__para">{{ textOf('injury', injury, true) || '—' }}</p>
+                        }
+                      </section>
+                      <section class="sg-a4-block" id="sg-a4-5.3" [class.sg-a4-block--on]="bundlePageOn('5.3')">
+                        <h4 class="por-word__item">5.3 มาตรการปกป้องชั่วคราว</h4>
+                        @if (secretEditable) {
+                          <textarea class="por-word__edit por-word__edit--area" rows="4" [value]="textOf('provisional', provisional, true)" (input)="setSecretField('provisional', $event)"></textarea>
+                        } @else {
+                          <p class="por-word__para">{{ textOf('provisional', provisional, true) || '—' }}</p>
+                        }
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-6.1" [class.sg-a4-block--on]="bundlePageOn('6.1')">
+                        <h3 class="por-word__section">ส่วนที่ 6 แผนปรับตัว</h3>
+                        <h4 class="por-word__item">6.1 ข้อได้เปรียบหรือเสียเปรียบ</h4>
+                        @if (secretEditable) {
+                          <textarea class="por-word__edit por-word__edit--area" rows="4" [value]="textOf('advantage', advantage, true)" (input)="setSecretField('advantage', $event)"></textarea>
+                        } @else {
+                          <p class="por-word__para">{{ textOf('advantage', advantage, true) || '—' }}</p>
+                        }
+                      </section>
+                      <section class="sg-a4-block" id="sg-a4-6.2" [class.sg-a4-block--on]="bundlePageOn('6.2')">
+                        <h4 class="por-word__item">6.2 แผนปรับปรุง</h4>
+                        @if (secretEditable) {
+                          <textarea class="por-word__edit por-word__edit--area" rows="5" [value]="textOf('plan', plan, true)" (input)="setSecretField('plan', $event)"></textarea>
+                        } @else {
+                          <p class="por-word__para">{{ textOf('plan', plan, true) || '—' }}</p>
+                        }
+                      </section>
+
+                      <section class="sg-a4-block" id="sg-a4-9" [class.sg-a4-block--on]="bundlePageOn('9')">
+                        <h3 class="por-word__section">คำรับรองและลงนาม</h3>
+                        <p class="por-word__para">{{ pledgeText || '—' }}</p>
+                        <div class="por-word__sign">
+                          @if (signatureUrl) {
+                            <img class="por-word__mark" [src]="signatureUrl" [alt]="'ลายเซ็น ' + (signer || '')" />
+                          } @else {
+                            <p class="por-word__sign-line">.............................................................</p>
+                          }
+                          <p>({{ signer || '—' }})</p>
+                          <p>{{ roleTitle || '—' }}</p>
+                          <p>วันที่ {{ signedDate || '—' }}</p>
+                        </div>
+                      </section>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
       </section>
       }
     </main>

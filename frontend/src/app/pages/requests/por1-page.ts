@@ -42,7 +42,7 @@ import { SgPage } from './sg-page';
 import { caseKey, findListedCase, stepLabel, type ListedCase } from './request-cases';
 import { sgSampleOf } from './sg-sample-data';
 import { sgCaseFlowOf, sgOutcomeStopsDuty } from './sg-case-flow';
-import { sgQnSeedList, sgStaffDocFields, type SgStaffDocCtx } from './sg-staff-docs';
+import { sgMeetingPostSamples, sgQnSeedList, sgStaffDocFields, type SgStaffDocCtx } from './sg-staff-docs';
 import { qnAct, qnAddDays, qnDaysBetween, qnDirection, qnDocKind, qnDocKindLabel, qnExtendLimit, qnExtendNoticeDays, qnFormRoot, qnForCase, qnLedger, qnReset, qnSeed, qnSeedWith, qnSetVia, qnState, qnStateLabel, qnStateTone, qnStepLabel, qnToday, qnViaLabel, qnWho, type QnDocKind, type QnEvent, type QnLedger, type QnThread, type QnVia } from './qn-exchange';
 import { filingsFor, interestKindLabel, interestViaLabel, interestPurposeLabel, invitePath, joinedFor, readInterestFilings, rememberJoined, removeInterestFilings, saveInterestFiling, updateInterestFiling, type InterestFilingStatus, type InterestKind, type InterestPhase, type InterestPurpose } from './interest-invite';
 import QRCode from 'qrcode';
@@ -1263,7 +1263,83 @@ function field(label: string, value: string, long = false): WorkDraft['fields'][
   return { label, value, long };
 }
 
+function defaultSgWorkDrafts(): WorkDraft[] {
+  const goods = CASE.goods.split(' ความหนา')[0];
+  const origins = CASE.origins || 'ทุกแหล่งกำเนิด';
+  return [
+    {
+      title: 'หนังสือขอข้อมูลหน่วยงานที่เกี่ยวข้อง',
+      file: `หนังสือขอข้อมูล-หน่วยงาน-${CASE.ref}.pdf`,
+      fields: [
+        field('ที่', ''),
+        field('วันที่', CASE.filedOn),
+        field('เรื่อง', `ขอความอนุเคราะห์ข้อมูลรายชื่อและปริมาณการผลิตของผู้ผลิตสินค้า${goods} ในประเทศ`),
+        field(
+          'เรียน',
+          '1. อธิบดีกรมโรงงานอุตสาหกรรม\n2. หน่วยงาน/สถาบันที่เกี่ยวข้องกับสินค้า\n3. สภาอุตสาหกรรมแห่งประเทศไทย\n4. สำนักงานเศรษฐกิจอุตสาหกรรม',
+          true,
+        ),
+        field('อ้างถึง', `คำขอเลขที่อ้างอิง ${CASE.ref} ${CASE.applicant} ลงวันที่ ${CASE.filedOn}`),
+        field(
+          'สิ่งที่ส่งมาด้วย',
+          '1. แบบแสดงรายชื่อผู้ผลิต พร้อมสถานที่ตั้งโรงงาน\n2. แบบแสดงกำลังการผลิตและปริมาณการผลิต\n3. แบบแสดงปริมาณความต้องการใช้ภายในประเทศ',
+          true,
+        ),
+        field(
+          'เนื้อความ',
+          `ด้วยกรมการค้าต่างประเทศได้รับคำขอให้พิจารณามาตรการปกป้องสินค้า${goods} ที่มีแหล่งกำเนิดจาก${origins} ตามคำขอเลขที่อ้างอิง ${CASE.ref} จาก${CASE.applicant}\n\nเพื่อประกอบการตรวจสอบสถานะอุตสาหกรรมภายในและความครบถ้วนของคำขอ จึงขอความอนุเคราะห์ข้อมูลผู้ผลิตสินค้าชนิดเดียวกันในประเทศ ได้แก่ รายชื่อ ที่ตั้ง กำลังการผลิต ปริมาณการผลิต และความต้องการใช้ในประเทศ\n\nหากมีข้อสงสัย กรุณาติดต่อกลุ่มงานมาตรการปกป้อง (SG) กองปกป้องและตอบโต้ทางการค้า`,
+          true,
+        ),
+        field('กำหนดส่งข้อมูล', CASE.completeOn || CASE.filedOn),
+        field('โทรศัพท์', '0 2547 4857'),
+        field('โทรสาร', '0 2547 4740'),
+        field('ลงชื่อ', '(นางสาวอรทัย บุญส่ง)'),
+        field('ตำแหน่ง', 'เจ้าหน้าที่กลุ่มงานมาตรการปกป้อง\nกองปกป้องและตอบโต้ทางการค้า'),
+      ],
+    },
+    {
+      title: 'สรุปข้อมูลจากหน่วยงานที่เกี่ยวข้อง',
+      file: `สรุปข้อมูลจากหน่วยงานที่เกี่ยวข้อง-${CASE.ref}.xlsx`,
+      fields: [
+        field('ชื่อรายงาน', `สรุปข้อมูลผู้ผลิตจากหน่วยงานที่เกี่ยวข้อง — คำขอ ${CASE.ref}`),
+        field('วันที่จัดทำ', CASE.completeOn || CASE.filedOn),
+        field('ผู้จัดทำ', 'กลุ่มงานมาตรการปกป้อง (SG)'),
+        field(
+          'วัตถุประสงค์',
+          `รวบรวมรายชื่อผู้ผลิต กำลังการผลิต และปริมาณการผลิต เพื่อตรวจสอบฐานะอุตสาหกรรมภายในและสัดส่วนผู้ยื่น (≥ ร้อยละ 25) ตามคำขอมาตรการปกป้อง ${CASE.ref}`,
+          true,
+        ),
+        field(
+          'หน่วยงานที่ขอข้อมูล',
+          'กรมโรงงานอุตสาหกรรม / สถาบันหรือสมาคมสินค้า / สภาอุตสาหกรรมแห่งประเทศไทย / สำนักงานเศรษฐกิจอุตสาหกรรม',
+          true,
+        ),
+        field('รายชื่อผู้ผลิตหลัก', CASE.applicant, true),
+        field('สถานะอุตสาหกรรมภายใน', CASE.shareNote || 'ผู้ยื่นผลิตสินค้าชนิดเดียวกันไม่น้อยกว่าร้อยละ 25 ของผลิตรวมในประเทศ', true),
+        field('แนวโน้มนำเข้าและความเสียหาย', CASE.margin || 'ตามแฟ้มคำขอ — ปริมาณนำเข้าที่เพิ่มขึ้นและความเสียหายของอุตสาหกรรมภายใน', true),
+        field('แผนปรับตัว', 'ผู้ยื่นแนบแผนปรับตัวตามแบบคำขอมาตรการปกป้อง', true),
+      ],
+    },
+    {
+      title: 'Pre-questionnaire กลุ่มที่เกี่ยวข้อง',
+      file: `แบบสอบถามเบื้องต้น-SG-${CASE.ref}.docx`,
+      fields: [
+        field('ชื่อแบบ', 'แบบสอบถามเบื้องต้น กลุ่มงานมาตรการปกป้อง (SG)'),
+        field('คำขอ', `${CASE.ref} สินค้า${goods} จาก${origins}`),
+        field('วันที่จัดทำ', CASE.completeOn || CASE.filedOn),
+        field('กำหนดส่งคำตอบ', CASE.completeOn || CASE.filedOn),
+        field('กลุ่มผู้รับแบบ', 'ผู้ผลิตในประเทศตามรายชื่อจากสรุปข้อมูลหน่วยงาน / ผู้มีส่วนได้เสียที่เกี่ยวข้อง', true),
+        field('ส่วนที่ 1 ฐานะผู้มีส่วนได้เสีย', 'ระบุว่าเป็นผู้ผลิตในประเทศ ผู้ยื่นคำขอ หรือผู้ที่เกี่ยวข้อง พร้อมหลักฐาน', true),
+        field('ส่วนที่ 2 กำลังการผลิตและปริมาณการผลิต', 'กรอกกำลังการผลิตและปริมาณการผลิตตามช่วงเวลาที่ใช้ไต่สวน', true),
+        field('ส่วนที่ 3 ปริมาณนำเข้าและความต้องการใช้', 'ข้อมูลนำเข้าที่เพิ่มขึ้น (absolute/relative) และความต้องการใช้ในประเทศ', true),
+        field('ส่วนที่ 4 ความเสียหายและแผนปรับตัว', 'ตัวชี้วัดความเสียหาย 8 ปัจจัย และแผนปรับตัวของอุตสาหกรรมภายใน', true),
+      ],
+    },
+  ];
+}
+
 function defaultWorkDrafts(): WorkDraft[] {
+  if (isSgCaseConstants()) return defaultSgWorkDrafts();
   return [
     {
       title: 'หนังสือขอข้อมูลหน่วยงานที่เกี่ยวข้อง',
@@ -1436,37 +1512,63 @@ function noticeBody(action: DocAction, dueOn: string, gaps: DocGap[]): string {
   return `ด้วยกรมการค้าต่างประเทศได้ตรวจสอบคำขอเลขที่อ้างอิง R6201 แล้ว ยังไม่ครบถ้วนดังนี้ จึงขอให้ส่งข้อมูลเพิ่มภายใน ${dueOn}\n${lines}`;
 }
 
+function isSgCaseConstants(): boolean {
+  return CASE.law.includes('มาตรการปกป้อง');
+}
+
 function noticeLetterFields(action: DocAction, noticedOn: string, dueOn: string, signer: string): WorkDraft['fields'] {
+  const sg = isSgCaseConstants();
   const subject = action === 'complete'
     ? 'แจ้งผลการตรวจคำขอครบถ้วนถูกต้อง'
     : action === 'late'
       ? 'แจ้งคำขอไม่ครบถ้วนถูกต้องภายใน 4 เดือน'
-      : 'แจ้งให้แก้ไขปรับปรุงข้อมูลคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาด';
-  const body = noticeBody(action, dueOn, defaultNoticeGaps);
+      : sg
+        ? 'แจ้งให้แก้ไขปรับปรุงข้อมูลคำขอให้ดำเนินการพิจารณามาตรการปกป้อง'
+        : 'แจ้งให้แก้ไขปรับปรุงข้อมูลคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาด';
+  const body = sg
+    ? noticeBody(action, dueOn, defaultNoticeGaps)
+        .replace(/ตอบโต้การทุ่มตลาด/gu, 'มาตรการปกป้อง')
+        .replace(/R6201/gu, CASE.ref)
+        .replace(/บริษัท สหวิริยาสตีลอินดัสตรี จำกัด/gu, CASE.applicant.replace(/ \(มหาชน\)/u, ''))
+    : noticeBody(action, dueOn, defaultNoticeGaps);
   return [
     // เว้นว่าง — ออกจากระบบยังไม่มีเลข ต้องไปลงเลขที่ e-Office
     field('ที่', ''),
     field('วันที่', noticedOn),
     field('เรื่อง', subject),
-    field('เรียน', 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)'),
+    field('เรียน', CASE.applicant || 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)'),
     field('อ้างถึง', caseRefLine(true)),
-    field('สิ่งที่ส่งมาด้วย', 'รายการแก้ไขปรับปรุงข้อมูลคำขอ (แบบปร. 1)'),
+    field('สิ่งที่ส่งมาด้วย', sg ? 'รายการแก้ไขปรับปรุงข้อมูลคำขอ (แบบคำขอ SG)' : 'รายการแก้ไขปรับปรุงข้อมูลคำขอ (แบบปร. 1)'),
     field('เนื้อความ', body, true),
     field('กำหนดส่งข้อมูล', action === 'complete' ? '-' : dueOn),
-    field('ลงชื่อ', signer || 'นางสาวจรีณา กิจส่งเสริมกุล'),
+    field('ลงชื่อ', signer || (sg ? 'นางสาวอรทัย บุญส่ง' : 'นางสาวจรีณา กิจส่งเสริมกุล')),
   ];
 }
 
 function embassyLetterFields(on: string, signer: string): WorkDraft['fields'] {
+  const sg = isSgCaseConstants();
+  const goods = CASE.goods.split(' ความหนา')[0];
+  const origins = CASE.origins || (sg ? 'ทุกแหล่งกำเนิด' : '');
   return [
     field('ที่', 'กพ. / กองปกป้องและตอบโต้ทางการค้า'),
     field('วันที่แจ้งเรื่อง', on),
-    field('เรื่อง', 'แจ้งการรับคำขอให้พิจารณาตอบโต้การทุ่มตลาด'),
-    field('เรียน', 'สถานเอกอัครราชทูตเวียดนามประจำประเทศไทย และสถานเอกอัครราชทูตอาหรับรีพับลิกแห่งอียิปต์ประจำประเทศไทย'),
+    field('เรื่อง', sg ? 'แจ้งการรับคำขอให้พิจารณามาตรการปกป้อง' : 'แจ้งการรับคำขอให้พิจารณาตอบโต้การทุ่มตลาด'),
+    field(
+      'เรียน',
+      sg
+        ? 'สถานเอกอัครราชทูตประเทศที่เกี่ยวข้อง (แจ้งทุกแหล่งกำเนิดตามหลัก MFN / WTO Agreement on Safeguards)'
+        : 'สถานเอกอัครราชทูตเวียดนามประจำประเทศไทย และสถานเอกอัครราชทูตอาหรับรีพับลิกแห่งอียิปต์ประจำประเทศไทย',
+    ),
     field('อ้างถึง', caseRefLine(false)),
     field('สิ่งที่ส่งมาด้วย', '-'),
-    field('เนื้อความ', 'ด้วยคณะกรรมการได้พิจารณารับคำขอเลขที่อ้างอิง R6201 ของบริษัท สหวิริยาสตีลอินดัสตรี จำกัด ให้ไต่สวนการทุ่มตลาดสินค้าเหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์ จึงขอแจ้งรัฐบาลประเทศผู้ส่งออกเพื่อทราบ หนังสือนี้เก็บไว้ในระบบและไม่ส่งให้ผู้ยื่นคำขอ', true),
-    field('ลงชื่อ', signer || 'นางสาวจรีณา กิจส่งเสริมกุล'),
+    field(
+      'เนื้อความ',
+      sg
+        ? `ด้วยคณะกรรมการพิจารณามาตรการปกป้อง (คปป.) ได้พิจารณารับคำขอเลขที่อ้างอิง ${CASE.ref} ของ${CASE.applicant} ให้${CASE.law.includes('ทบทวน') ? 'เปิดทบทวน' : 'เปิดไต่สวน'}มาตรการปกป้องสินค้า${goods} ที่มีแหล่งกำเนิดจาก${origins} ตามความตกลงว่าด้วยมาตรการปกป้องของ WTO จึงขอแจ้งรัฐบาลที่เกี่ยวข้องเพื่อทราบ หนังสือนี้เก็บไว้ในระบบและไม่ส่งให้ผู้ยื่นคำขอ`
+        : 'ด้วยคณะกรรมการได้พิจารณารับคำขอเลขที่อ้างอิง R6201 ของบริษัท สหวิริยาสตีลอินดัสตรี จำกัด ให้ไต่สวนการทุ่มตลาดสินค้าเหล็กแผ่นรีดร้อนจากเวียดนามและอียิปต์ จึงขอแจ้งรัฐบาลประเทศผู้ส่งออกเพื่อทราบ หนังสือนี้เก็บไว้ในระบบและไม่ส่งให้ผู้ยื่นคำขอ',
+      true,
+    ),
+    field('ลงชื่อ', signer || (sg ? 'นางสาวอรทัย บุญส่ง' : 'นางสาวจรีณา กิจส่งเสริมกุล')),
   ];
 }
 
@@ -1761,9 +1863,11 @@ function useCaseConstants(item: ListedCase | null): void {
   const countries = item.countries.length > 1 ? `${item.countries.slice(0, -1).join(' ')}และ${item.countries[item.countries.length - 1]}` : item.countries[0] ?? '';
   const section = /57/.test(`${item.kind} ${item.measure}`) ? '57' : /56/.test(`${item.kind} ${item.measure}`) ? '56' : '';
   const sg = item.measure.startsWith('SG');
+  const flow = sg ? sgCaseFlowOf(item.id) ?? sgCaseFlowOf(item.code) : null;
   const completeFromNote = item.note?.match(/(?:ฉบับสมบูรณ์|ส่งฉบับสมบูรณ์)\s*(\d{1,2}\/\d{1,2}\/\d{4})/u)?.[1];
   const completeStep =
     item.steps.find((row) => /ตรวจสอบ|ฉบับสมบูรณ์/.test(row.name) && row.date)?.date ?? completeFromNote;
+  const openOn = flow?.openOn || flow?.acceptOn || opened;
   Object.assign(CASE, {
     ref: item.ref,
     saraban: '',
@@ -1773,22 +1877,32 @@ function useCaseConstants(item: ListedCase | null): void {
     goods: item.goods,
     hs: '',
     origins: item.origins?.join(' ') || countries || (sg ? 'ทุกแหล่งกำเนิด' : ''),
-    filedOn: item.created,
+    filedOn: flow?.filedOn || item.created,
     amendedOn: amendedFromNote,
-    completeOn: completeStep ?? amendedFromNote[amendedFromNote.length - 1] ?? item.created,
+    completeOn: flow?.completeOn || completeStep || amendedFromNote[amendedFromNote.length - 1] || item.created,
     subNo: '—',
-    subOn: opened,
+    subOn: openOn,
     subAt: '—',
     subPlace: '—',
     tdcNo: '—',
-    tdcOn: opened,
+    tdcOn: openOn,
     tdcAt: '—',
     tdcPlace: sg ? 'ห้องประชุม กรมการค้าต่างประเทศ' : '—',
     tdcItem: '—',
-    shareNote: sg ? (item.note?.includes('ผู้ผลิตบางส่วน') ? 'ยื่นในนามผู้ผลิตบางส่วนของอุตสาหกรรมภายใน' : '') : '',
-    margin: '',
+    shareNote: sg
+      ? item.note?.includes('ผู้ผลิตบางส่วน')
+        ? 'ยื่นในนามผู้ผลิตบางส่วนของอุตสาหกรรมภายใน (ปริมาณผลิต ≥ ร้อยละ 25 ของผลิตรวมในประเทศ)'
+        : 'ผู้ยื่นเป็นผู้ผลิตสินค้าชนิดเดียวกัน/แข่งขันโดยตรง มีปริมาณการผลิตไม่น้อยกว่าร้อยละ 25 ของปริมาณการผลิตรวมในประเทศ'
+      : '',
+    margin: sg
+      ? flow?.review
+        ? 'คำขอทบทวน — ตรวจปริมาณนำเข้าที่เพิ่มขึ้น ความเสียหาย/แนวโน้มเสียหาย และแผนปรับตัวตามแฟ้ม (ไม่ใช่ส่วนเหลื่อมการทุ่มตลาด)'
+        : 'มีหลักฐานปริมาณนำเข้าที่เพิ่มขึ้น (absolute/relative) ความเสียหายอย่างร้ายแรงหรือแนวโน้มจะเกิด และแผนปรับตัวตามแบบ (ไม่ใช่ส่วนเหลื่อมการทุ่มตลาด)'
+      : '',
     law: sg
-      ? 'พ.ร.บ. มาตรการปกป้องจากการนำเข้าสินค้าที่เพิ่มขึ้น พ.ศ. 2550 และประกาศกระทรวงพาณิชย์ว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการยื่นคำขอ'
+      ? flow?.review
+        ? 'พ.ร.บ. มาตรการปกป้องจากการนำเข้าสินค้าที่เพิ่มขึ้น พ.ศ. 2550 — ทบทวนมาตรการปกป้อง ตามประกาศกระทรวงพาณิชย์ว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการยื่นคำขอ'
+        : 'พ.ร.บ. มาตรการปกป้องจากการนำเข้าสินค้าที่เพิ่มขึ้น พ.ศ. 2550 และประกาศกระทรวงพาณิชย์ว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการยื่นคำขอ'
       : section
         ? `เปิดทบทวนตามมาตรา ${section} แห่ง พ.ร.บ. การตอบโต้การทุ่มตลาดและการอุดหนุนซึ่งสินค้าจากต่างประเทศ พ.ศ. 2542`
         : CASE_AD1046.law,
@@ -1803,19 +1917,61 @@ function kindMeetingNo(kind: string): string {
 }
 
 function agendaFieldList(): { label: string; value: string; long?: boolean }[] {
+  const goods = CASE.goods.split(' ความหนา')[0];
+  if (isSgCaseConstants()) {
+    const openVerb = /ทบทวน/.test(`${CASE.goods} ${CASE.shareNote}`) || CASE.law.includes('ทบทวน') ? 'เปิดทบทวน' : 'เปิดไต่สวน';
+    return [
+      field('ครั้งที่ประชุม', CASE.tdcNo),
+      field('เวลา', CASE.tdcAt),
+      field('สถานที่', CASE.tdcPlace),
+      field('ระเบียบวาระที่', CASE.tdcItem),
+      field('เรื่อง', `การพิจารณาคำขอให้ดำเนินการพิจารณามาตรการปกป้องสินค้า${goods} ที่มีแหล่งกำเนิดจาก${CASE.origins || 'ทุกแหล่งกำเนิด'}`, true),
+      field('ผู้ยื่นคำขอ', CASE.applicant),
+      field('สินค้าที่ถูกพิจารณา', `${CASE.goods}${CASE.hs ? ` ${CASE.hs}` : ''}`, true),
+      field('ประเทศแหล่งกำเนิด', CASE.origins || 'ทุกแหล่งกำเนิด'),
+      field('วันที่ยื่นคำขอ', CASE.filedOn),
+      field('วันที่คำขอครบถ้วน', CASE.completeOn),
+      field('การแก้ไขคำขอ', caseAmendText(), true),
+      field(
+        'สาระสำคัญ',
+        `${CASE.applicant} ยื่นคำขอให้พิจารณามาตรการปกป้องสินค้า${goods} แหล่งกำเนิด${CASE.origins || 'ทุกแหล่งกำเนิด'} ตาม พ.ร.บ. มาตรการปกป้องฯ พ.ศ. 2550`,
+        true,
+      ),
+      field(
+        'ผลการตรวจสอบความครบถ้วน',
+        `ผู้ยื่นคำขอ${caseAmendText()} คำขอมีความครบถ้วนถูกต้องตามหลักเกณฑ์ วิธีการ และเงื่อนไขการยื่นคำขอมาตรการปกป้อง`,
+        true,
+      ),
+      field(
+        'สถานะอุตสาหกรรมภายใน',
+        CASE.shareNote ||
+          'ผู้ยื่นเป็นผู้ผลิตสินค้าชนิดเดียวกัน/แข่งขันโดยตรง มีปริมาณการผลิตไม่น้อยกว่าร้อยละ 25 ของปริมาณการผลิตรวมในประเทศ',
+        true,
+      ),
+      field(
+        'หลักฐานปริมาณนำเข้าที่เพิ่มขึ้นและความเสียหาย',
+        CASE.margin ||
+          'มีหลักฐานปริมาณนำเข้าที่เพิ่มขึ้น (absolute/relative) และความเสียหายอย่างร้ายแรงหรือแนวโน้มจะเกิดต่ออุตสาหกรรมภายใน พร้อมแผนปรับตัวตามแบบ',
+        true,
+      ),
+      field('ข้อกฎหมาย', CASE.law, true),
+      field('ข้อเสนอฝ่ายเลขานุการ', `เห็นควรรับคำขอและ${openVerb}ตาม ${CASE.law}`, true),
+      field('มติที่ประชุม', ''),
+    ];
+  }
   return [
     field('ครั้งที่ประชุม', CASE.tdcNo),
     field('เวลา', CASE.tdcAt),
     field('สถานที่', CASE.tdcPlace),
     field('ระเบียบวาระที่', CASE.tdcItem),
-    field('เรื่อง', `การพิจารณาคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาดสินค้า${CASE.goods.split(' ความหนา')[0]} ที่มีแหล่งกำเนิดจาก${CASE.origins}`, true),
+    field('เรื่อง', `การพิจารณาคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาดสินค้า${goods} ที่มีแหล่งกำเนิดจาก${CASE.origins}`, true),
     field('ผู้ยื่นคำขอ', CASE.applicant),
     field('สินค้าที่ถูกพิจารณา', `${CASE.goods} ${CASE.hs}`, true),
     field('ประเทศแหล่งกำเนิด', CASE.origins),
     field('วันที่ยื่นคำขอ', CASE.filedOn),
     field('วันที่คำขอครบถ้วน', CASE.completeOn),
     field('การแก้ไขคำขอ', caseAmendText(), true),
-    field('สาระสำคัญ', `${CASE.applicant} ในฐานะตัวแทนผู้ผลิตภายในประเทศอีก 3 ราย ได้แก่ ${CASE.coApplicants} ยื่นคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาดสินค้า${CASE.goods.split(' ความหนา')[0]} ที่มีแหล่งกำเนิดจาก${CASE.origins}`, true),
+    field('สาระสำคัญ', `${CASE.applicant} ในฐานะตัวแทนผู้ผลิตภายในประเทศอีก 3 ราย ได้แก่ ${CASE.coApplicants} ยื่นคำขอให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาดสินค้า${goods} ที่มีแหล่งกำเนิดจาก${CASE.origins}`, true),
     field('ผลการตรวจสอบความครบถ้วน', `ผู้ยื่นคำขอ${caseAmendText()} คำขอมีความครบถ้วนถูกต้องของรายละเอียดและพยานหลักฐานตามมาตรา 34 วรรคสอง`, true),
     field('สถานะอุตสาหกรรมภายใน', `${CASE.shareNote} ซึ่งไม่น้อยกว่าหนึ่งในสี่ของปริมาณการผลิตทั้งประเทศ ตามมาตรา 33`, true),
     field('หลักฐานการทุ่มตลาดและความเสียหาย', `${CASE.margin} และมีหลักฐานความเสียหายอย่างสำคัญที่อาจเกิดแก่อุตสาหกรรมภายใน คำขอมีมูลตามมาตรา 37`, true),
@@ -1948,7 +2104,7 @@ type SampleKey =
   | 'tdcAgenda' | 'tdcResolution' | 'tdcMinutes' | 'noticeDraft'
   | 'cover' | 'prenotify' | 'fee' | 'treasury' | 'proof' | 'sign' | 'open'
   | 'notify' | 'qn' | 'comment' | 'answers';
-type SampleFile = { title: string; name: string; dir: string; preview: boolean };
+type SampleFile = { title: string; name: string; dir: string; preview: boolean; root?: string };
 type SampleSet = { key: SampleKey; label: string; hint: string; note?: string; step?: InquiryStep; files: SampleFile[] };
 const SAMPLE_ROOT = 'assets/samples/ad1046/';
 /** ไฟล์ .doc/.docx มีตัวอย่าง .html ข้างไฟล์ ยกเว้นไฟล์ที่ฝังรูปจำนวนมาก */
@@ -5907,9 +6063,23 @@ export class Por1Page {
     const prep = this.openPrep;
     if (this.inquiryDecide !== 'take' || prep.prenotify) return;
     const at = this.afterTdcOn();
-    this.keepPrepDoc('หนังสือแจ้งรัฐบาลที่เกี่ยวข้องกับคำขอ (pre-notify)', at, `ถึงสถานเอกอัครราชทูตสาธารณรัฐสังคมนิยมเวียดนามและสาธารณรัฐอาหรับอียิปต์ประจำประเทศไทย ตามข้อ 5.5 แห่งความตกลงว่าด้วยการตอบโต้การทุ่มตลาด (WTO ADA) ก่อนเปิดการไต่สวน กรมการค้าต่างประเทศขอแจ้งว่าได้รับคำขอของ${CASE.applicant} ให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาดสินค้า${CASE.goods.split(' ความหนา')[0]} ที่มีแหล่งกำเนิดจากประเทศของท่าน (คำขอเลขที่อ้างอิง ${this.refId} ยื่นเมื่อ ${CASE.filedOn}) และ ทตอ. ครั้งที่ ${CASE.tdcNo} เมื่อ ${CASE.tdcOn} มีมติรับคำขอและเปิดไต่สวน`);
+    const goods = CASE.goods.split(' ความหนา')[0];
+    const board = this.committeeBodyName;
+    const body = this.staffSgCase
+      ? `ถึงสถานเอกอัครราชทูต / รัฐบาลประเทศที่เกี่ยวข้อง (แหล่งกำเนิด ${CASE.origins || 'ทุกแหล่งกำเนิด'}) ตามความตกลงว่าด้วยมาตรการปกป้องของ WTO (Agreement on Safeguards) — ไม่ใช่ ADA ข้อ 5.5 กรมการค้าต่างประเทศขอแจ้งว่าได้รับคำขอของ${CASE.applicant} ให้ดำเนินการพิจารณามาตรการปกป้องสินค้า${goods} (คำขอเลขที่อ้างอิง ${this.refId} ยื่นเมื่อ ${CASE.filedOn}) และ ${board} เมื่อ ${CASE.tdcOn} มีมติรับคำขอและ${/ทบทวน/.test(CASE.law) ? 'เปิดทบทวน' : 'เปิดไต่สวน'}`
+      : `ถึงสถานเอกอัครราชทูตสาธารณรัฐสังคมนิยมเวียดนามและสาธารณรัฐอาหรับอียิปต์ประจำประเทศไทย ตามข้อ 5.5 แห่งความตกลงว่าด้วยการตอบโต้การทุ่มตลาด (WTO ADA) ก่อนเปิดการไต่สวน กรมการค้าต่างประเทศขอแจ้งว่าได้รับคำขอของ${CASE.applicant} ให้ดำเนินการพิจารณาตอบโต้การทุ่มตลาดสินค้า${goods} ที่มีแหล่งกำเนิดจากประเทศของท่าน (คำขอเลขที่อ้างอิง ${this.refId} ยื่นเมื่อ ${CASE.filedOn}) และ ทตอ. ครั้งที่ ${CASE.tdcNo} เมื่อ ${CASE.tdcOn} มีมติรับคำขอและเปิดไต่สวน`;
+    this.keepPrepDoc('หนังสือแจ้งรัฐบาลที่เกี่ยวข้องกับคำขอ (pre-notify)', at, body);
     this.pushLink('e-Office', 'แจ้งรัฐบาลที่เกี่ยวข้องกับคำขอ ทำ pre-notify', `เลขสารบรรณ ${this.filingSaraban} ของคำขอ ${this.refId}`, this.filingSaraban, `${at} 10:00`);
-    this.savePrep({ ...prep, prenotify: true, office: [...prep.office, `${at} บันทึก pre-notify แจ้งผู้เกี่ยวข้องกับคำขอ`] });
+    this.savePrep({
+      ...prep,
+      prenotify: true,
+      office: [
+        ...prep.office,
+        this.staffSgCase
+          ? `${at} บันทึก pre-notify แจ้งรัฐบาลที่เกี่ยวข้อง (WTO SG · ${CASE.origins || 'ทุกแหล่งกำเนิด'})`
+          : `${at} บันทึก pre-notify แจ้งผู้เกี่ยวข้องกับคำขอ`,
+      ],
+    });
     this.inquiryPart = 'fee';
   }
 
@@ -8392,7 +8562,30 @@ export class Por1Page {
   }
 
   protected sampleFilesOf(key: string): SampleFile[] {
+    if (this.staffSgCase) {
+      const sgFiles = sgMeetingPostSamples(key, {
+        code: this.staffSgCase.code,
+        goods: this.staffSgCase.goods,
+        origins: this.staffSgCase.origins?.join(' ') || CASE.origins || 'ทุกแหล่งกำเนิด',
+        applicant: this.staffSgCase.applicant || CASE.applicant,
+        review: !!(sgCaseFlowOf(this.staffSgCase.id)?.review || sgCaseFlowOf(this.staffSgCase.code)?.review),
+      });
+      if (sgFiles) return sgFiles;
+    }
     return SAMPLE_SETS.find((set) => set.key === key)?.files ?? [];
+  }
+
+  protected sampleHintOf(key: string): string {
+    if (this.staffSgCase && (key === 'prenotify' || key === 'cover' || key === 'fee' || key === 'treasury' || key === 'proof')) {
+      if (key === 'prenotify') {
+        return 'แจ้งรัฐบาลที่เกี่ยวข้องตาม WTO Agreement on Safeguards (ทุกแหล่งกำเนิด · ไม่ใช่ ADA 5.5 / ไม่เจาะ VN–EG ของ AD)';
+      }
+      if (key === 'cover') return 'บันทึกถึงอธิบดีหลังมติ คปป. เพื่อแจ้งรับคำขอมาตรการปกป้อง';
+      if (key === 'fee') return 'หนังสือแจ้งผู้ยื่นชำระค่าธรรมเนียมคำขอ SG (ไม่ใช่ค่าธรรมเนียมทุ่มตลาด)';
+      if (key === 'treasury') return 'บันทึกแจ้งกองคลังเรื่องสินค้า เลขที่คำขอ และผู้ชำระ (มาตรการปกป้อง)';
+      if (key === 'proof') return 'ใบแจ้งชำระ/หลักฐานค่าธรรมเนียมคำขอ SG';
+    }
+    return SAMPLE_SETS.find((set) => set.key === key)?.hint ?? '';
   }
 
   protected sampleDot(key: SampleKey, done = false): string {
@@ -8416,13 +8609,28 @@ export class Por1Page {
     return file.preview || /\.(pdf|jpe?g|png)$/i.test(file.name);
   }
 
+  private sampleRootOf(file: SampleFile & { root?: string }): string {
+    if (file.root !== undefined) return file.root;
+    return SAMPLE_ROOT;
+  }
+
   protected openSampleFile(file: SampleFile): void {
-    const base = `${SAMPLE_ROOT}${file.dir}/${file.name}`;
+    const root = this.sampleRootOf(file);
+    if (!root) {
+      this.notice = 'assist';
+      return;
+    }
+    const base = `${root}${file.dir}/${file.name}`;
     window.open(encodeURI(file.preview ? `${base}.html` : base), '_blank', 'noopener');
   }
 
   protected downloadSampleFile(file: SampleFile): void {
-    void this.downloadAssetFile(encodeURI(`${SAMPLE_ROOT}${file.dir}/${file.name}`), file.name);
+    const root = this.sampleRootOf(file);
+    if (!root) {
+      this.notice = 'assist';
+      return;
+    }
+    void this.downloadAssetFile(encodeURI(`${root}${file.dir}/${file.name}`), file.name);
   }
 
   protected sampleKind(file: SampleFile): string {
@@ -11108,7 +11316,12 @@ export class Por1Page {
 
   protected get meetingCoverText(): string {
     if (this.meetingCoverDraft) return this.meetingCoverDraft;
-    return `บันทึกแจ้งรับคำขอ ตามมติ ทตอ. ครั้งที่ ${CASE.tdcNo} วันที่ ${CASE.tdcOn} ระเบียบวาระที่ ${CASE.tdcItem} คำขอเลขที่อ้างอิง ${this.refId} ของ${CASE.applicant} สินค้า${CASE.goods.split(' ความหนา')[0]} จาก${CASE.origins} คณะอนุกรรมการพิจารณาการไต่สวน ครั้งที่ ${CASE.subNo} (${CASE.subOn}) เห็นชอบและเสนอ ทตอ. แล้ว ทตอ. มีมติ${CASE.law} ให้ดำเนินการแจ้งรัฐบาลที่เกี่ยวข้อง (pre-notify) เสนอขออนุมัติให้ผู้ยื่นคำขอชำระค่าธรรมเนียมคำขอ (ถ้าเรียกเก็บ) และส่งร่างประกาศให้กองกฎหมายตรวจ`;
+    const board = this.committeeBodyName;
+    const goods = CASE.goods.split(' ความหนา')[0];
+    if (this.staffSgCase) {
+      return `บันทึกแจ้งรับคำขอ ตามมติ ${board} วันที่ ${CASE.tdcOn} คำขอเลขที่อ้างอิง ${this.refId} ของ${CASE.applicant} สินค้า${goods} จาก${CASE.origins || 'ทุกแหล่งกำเนิด'} คณะอนุกรรมการไต่สวนมาตรการปกป้องเห็นชอบและเสนอ ${board} แล้ว ${board} มีมติตาม ${CASE.law} ให้ดำเนินการแจ้งรัฐบาลที่เกี่ยวข้อง (pre-notify ตาม WTO Agreement on Safeguards) เสนอขออนุมัติให้ผู้ยื่นคำขอชำระค่าธรรมเนียมคำขอ (ถ้าเรียกเก็บ) และส่งร่างประกาศให้กองกฎหมายตรวจ`;
+    }
+    return `บันทึกแจ้งรับคำขอ ตามมติ ทตอ. ครั้งที่ ${CASE.tdcNo} วันที่ ${CASE.tdcOn} ระเบียบวาระที่ ${CASE.tdcItem} คำขอเลขที่อ้างอิง ${this.refId} ของ${CASE.applicant} สินค้า${goods} จาก${CASE.origins} คณะอนุกรรมการพิจารณาการไต่สวน ครั้งที่ ${CASE.subNo} (${CASE.subOn}) เห็นชอบและเสนอ ทตอ. แล้ว ทตอ. มีมติ${CASE.law} ให้ดำเนินการแจ้งรัฐบาลที่เกี่ยวข้อง (pre-notify) เสนอขออนุมัติให้ผู้ยื่นคำขอชำระค่าธรรมเนียมคำขอ (ถ้าเรียกเก็บ) และส่งร่างประกาศให้กองกฎหมายตรวจ`;
   }
 
   protected saveMeetingCover(): void {
@@ -11129,7 +11342,10 @@ export class Por1Page {
   /** บันทึกเรียน ผอ.กองคลัง — ส่งหลังชุดแรกลงนามแล้ว เพื่อให้กองคลังเตรียมออกใบเสร็จ */
   protected get meetingTreasuryText(): string {
     if (this.meetingTreasuryDraft) return this.meetingTreasuryDraft;
-    return `บันทึกเรียน ผู้อำนวยการกองคลัง เรื่อง แจ้งการชำระค่าธรรมเนียมคำขอ สินค้า${CASE.goods.split(' ความหนา')[0]} คำขอเลขที่อ้างอิง ${this.refId} ผู้ชำระคือ${CASE.applicant} ยอด ${this.inquiryFeeAmount} บาท (ค่าธรรมเนียมคำขอ ไม่ใช่อากรตอบโต้การทุ่มตลาด) กำหนดชำระภายใน ${this.inquiryFeeDue} จึงขอให้กองคลังเตรียมออกใบเสร็จและแจ้งผลการรับชำระกลับมา`;
+    const feeNote = this.staffSgCase
+      ? 'ค่าธรรมเนียมคำขอมาตรการปกป้อง ไม่ใช่อากรปกป้องและไม่ใช่อากรตอบโต้การทุ่มตลาด'
+      : 'ค่าธรรมเนียมคำขอ ไม่ใช่อากรตอบโต้การทุ่มตลาด';
+    return `บันทึกเรียน ผู้อำนวยการกองคลัง เรื่อง แจ้งการชำระค่าธรรมเนียมคำขอ สินค้า${CASE.goods.split(' ความหนา')[0]} คำขอเลขที่อ้างอิง ${this.refId} ผู้ชำระคือ${CASE.applicant} ยอด ${this.inquiryFeeAmount} บาท (${feeNote}) กำหนดชำระภายใน ${this.inquiryFeeDue} จึงขอให้กองคลังเตรียมออกใบเสร็จและแจ้งผลการรับชำระกลับมา`;
   }
 
   protected saveMeetingTreasury(): void {
@@ -11146,10 +11362,14 @@ export class Por1Page {
   protected sendMeetingFeeApproval(): void {
     if (this.meetingAccept !== 'accept' || this.meetingFeeApproved) return;
     const at = this.afterTdcOn();
+    const board = this.committeeBodyName;
+    const feeNote = this.staffSgCase
+      ? 'ค่าธรรมเนียมคำขอมาตรการปกป้อง ไม่ใช่อากรปกป้องและไม่ใช่อากรตอบโต้การทุ่มตลาด'
+      : 'ค่าธรรมเนียมคำขอ ไม่ใช่อากรตอบโต้การทุ่มตลาด';
     this.keepPrepDoc(
       'บันทึกขออนุมัติชำระค่าธรรมเนียมคำขอ',
       at,
-      `ขออนุมัติให้${CASE.applicant} ผู้ยื่นคำขอเลขที่อ้างอิง ${this.refId} ชำระค่าธรรมเนียมคำขอ ตามมติ ทตอ. ครั้งที่ ${CASE.tdcNo} เมื่อ ${CASE.tdcOn} ยอด ${this.inquiryFeeAmount} บาท (ค่าธรรมเนียมคำขอ ไม่ใช่อากรตอบโต้การทุ่มตลาด) ส่งเข้า e-Office เลขสารบรรณ ${this.filingSaraban}`,
+      `ขออนุมัติให้${CASE.applicant} ผู้ยื่นคำขอเลขที่อ้างอิง ${this.refId} ชำระค่าธรรมเนียมคำขอ ตามมติ ${board} เมื่อ ${CASE.tdcOn} ยอด ${this.inquiryFeeAmount} บาท (${feeNote}) ส่งเข้า e-Office เลขสารบรรณ ${this.filingSaraban}`,
     );
     this.pushLink('e-Office', 'เดิน process ขออนุมัติชำระค่าธรรมเนียมคำขอให้ผู้ประกอบการ', `เลขสารบรรณ ${this.filingSaraban} ของคำขอ ${this.refId}`, this.filingSaraban, `${at} 10:00`);
     this.keepNote('meeting-fee-approval', `${at} ส่งขออนุมัติทาง e-Office`);
@@ -17513,20 +17733,22 @@ window.onload=function(){
     const sample = this.staffSgSample;
     const flow = sgCaseFlowOf(item.id) ?? sgCaseFlowOf(item.code);
     const acceptFromNote = item.note?.match(/คปป\.\s*(?:พิจารณารับคำขอ|เปิดทบทวน)\s*(\d{1,2}\/\d{1,2}\/\d{4})/u)?.[1];
+    const sgLaw =
+      'พ.ร.บ. มาตรการปกป้องจากการนำเข้าสินค้าที่เพิ่มขึ้น พ.ศ. 2550 และประกาศกระทรวงพาณิชย์ว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการยื่นคำขอ';
     return {
       ref: item.ref,
       code: item.code,
-      applicant: CASE.applicant || item.applicant || '',
-      goods: CASE.goods || item.goods,
-      origins: CASE.origins || item.origins?.join(' ') || 'ทุกแหล่งกำเนิด',
-      filedOn: flow?.filedOn || CASE.filedOn || item.created,
-      completeOn: flow?.completeOn || CASE.completeOn || item.created,
+      applicant: item.applicant || sample?.company || '',
+      goods: item.goods,
+      origins: item.origins?.join(' ') || sample?.origin || 'ทุกแหล่งกำเนิด',
+      filedOn: flow?.filedOn || item.created,
+      completeOn: flow?.completeOn || item.created,
       status: item.status,
-      law: CASE.law,
+      law: sgLaw,
       board: this.committeeBodyName,
-      signer: this.signedPerson || 'นางสาวอรทัย บุญส่ง',
-      acceptOn: flow?.acceptOn || acceptFromNote || this.committeeAt || CASE.subOn || CASE.tdcOn,
-      openOn: flow?.openOn || this.inquiryNoticeOn || CASE.tdcOn,
+      signer: this.signedPerson || sample?.signer || 'นางสาวอรทัย บุญส่ง',
+      acceptOn: flow?.acceptOn || acceptFromNote || this.committeeAt || '',
+      openOn: flow?.openOn || this.inquiryNoticeOn || '',
       prelimOn: this.prelimOn || this.laterPhase.notes['prelim-on'] || flow?.prelimOn || '',
       draftOn: this.draftOn || this.laterPhase.notes['draft-on'] || flow?.draftOn || '',
       finalOn: this.finalOn || this.laterPhase.notes['final-on'] || flow?.finalOn || '',
@@ -18092,7 +18314,7 @@ window.onload=function(){
     if (kind.includes('กองคลัง')) return 'ผู้อำนวยการกองคลัง';
     if (kind.includes('แถลงการณ์') || kind.includes('ผู้เข้าร่วม')) return 'ผู้มีส่วนได้เสียที่ขอแถลงการณ์';
     if (kind.includes('Disclosures')) return 'ผู้มีส่วนได้เสีย';
-    return this.staffSgCase ? (CASE.applicant || this.staffSgCase.applicant || 'ผู้ยื่นคำขอ') : 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด';
+    return this.staffSgCase ? (this.staffSgCase.applicant || this.staffSgSample?.company || 'ผู้ยื่นคำขอ') : 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด';
   }
 
   protected get inquiryFacts(): { label: string; value: string; wide?: boolean }[] {
@@ -19507,16 +19729,95 @@ window.onload=function(){
     return this.extrasOf('ผลขั้นต้น');
   }
 
-  protected readonly prelimAnnounced = PRELIM_ANNOUNCED;
-  protected readonly prelimDue = addThaiDays(PRELIM_ANNOUNCED, 30);
-  protected readonly prelimComments = PRELIM_COMMENTS;
-  protected readonly prelimRates: { who: string; country: string; rate: string }[] = [
-    { who: 'Formosa Ha Tinh Steel Corporation', country: 'เวียดนาม', rate: 'ร้อยละ 24.38 ของราคา CIF' },
-    { who: 'ผู้ส่งออกเวียดนามรายอื่น', country: 'เวียดนาม', rate: 'ร้อยละ 42.34 ของราคา CIF' },
-    { who: 'Al Ezz Dekheila Steel Company – Alexandria', country: 'อียิปต์', rate: 'ร้อยละ 4.74 ของราคา CIF' },
-    { who: 'Al Ezz Flat Steel / Al Ezz Steel Rebars', country: 'อียิปต์', rate: 'ร้อยละ 4.74 ของราคา CIF' },
-    { who: 'ผู้ส่งออกอียิปต์รายอื่น', country: 'อียิปต์', rate: 'ร้อยละ 6.20 ของราคา CIF' },
-  ];
+  protected get prelimAnnounced(): string {
+    if (this.staffSgCase) return this.prelimOn || sgCaseFlowOf(this.staffSgCase.id)?.prelimOn || sgCaseFlowOf(this.staffSgCase.code)?.prelimOn || '';
+    return PRELIM_ANNOUNCED;
+  }
+
+  protected get prelimDue(): string {
+    const base = this.prelimAnnounced;
+    return base ? addThaiDays(base, 30) : '';
+  }
+
+  /** ความเห็นหลังประกาศผลขั้นต้น — SG ใช้รายการแยกตามเคส ไม่ปน AD1046 */
+  protected get prelimComments(): { at: string; from: string; title: string; via: string; ok: boolean; hearing: boolean }[] {
+    const item = this.staffSgCase;
+    if (!item) return PRELIM_COMMENTS;
+    const on = this.prelimAnnounced || item.created;
+    if (item.code === 'SG1006') {
+      return [
+        {
+          at: on,
+          from: 'บริษัท วโรปกรณ์ จำกัด (มหาชน) / นิคเคสยามอลูมิเนียม',
+          title: 'ความเห็นอุตสาหกรรมภายในตามคำขอ SG1006 (แฟ้มคำขอฉบับเปิดเผย)',
+          via: 'อีเมล',
+          ok: true,
+          hearing: true,
+        },
+        {
+          at: on,
+          from: 'บริษัท ไทย ดิงลี นิว แมททีเรียล จำกัด',
+          title: 'ความเห็นผู้นำเข้า — ตอบแบบสอบถาม/ตรวจข้อเท็จจริงในแฟ้ม',
+          via: 'ไปรษณีย์',
+          ok: true,
+          hearing: false,
+        },
+        {
+          at: on,
+          from: 'Sam-A Aluminium Co., Ltd.',
+          title: 'ความเห็นผู้ส่งออกเกาหลีตามรายชื่อในแบบคำขอ',
+          via: 'อีเมล',
+          ok: true,
+          hearing: true,
+        },
+      ];
+    }
+    if (item.code === 'SG1003') {
+      return [
+        { at: on, from: 'Nippon Steel Corporation', title: 'ความเห็นต่อผลระหว่างทบทวน SG1003 (แฟ้ม Final Disclosure_exporter)', via: 'อีเมล', ok: true, hearing: true },
+        {
+          at: on,
+          from: 'SSI / G Steel / G J Steel / SPM',
+          title: 'ความเห็นอุตสาหกรรมภายในตามแผนปรับตัวในแฟ้ม 1. รับคำขอ (ขอขยายเวลา)',
+          via: 'ไปรษณีย์',
+          ok: true,
+          hearing: false,
+        },
+      ];
+    }
+    if (item.code === 'SG1004') {
+      return [
+        {
+          at: on,
+          from: 'SSI / G Steel / G J Steel / SPM',
+          title: 'ความเห็นอุตสาหกรรมภายในตามแผนปรับตัวในแฟ้ม SG1004 (ขอขยายเวลา)',
+          via: 'ไปรษณีย์',
+          ok: true,
+          hearing: true,
+        },
+        {
+          at: on,
+          from: 'Trade Representation of the Russian Federation / ผู้ส่งออกตาม Address Book',
+          title: 'ความเห็นรัฐบาล/ผู้ส่งออกจาก Oral Hearing 12 ก.พ. 2563',
+          via: 'อีเมล',
+          ok: true,
+          hearing: true,
+        },
+      ];
+    }
+    return [];
+  }
+
+  protected get prelimRates(): { who: string; country: string; rate: string }[] {
+    if (this.staffSgCase) return [];
+    return [
+      { who: 'Formosa Ha Tinh Steel Corporation', country: 'เวียดนาม', rate: 'ร้อยละ 24.38 ของราคา CIF' },
+      { who: 'ผู้ส่งออกเวียดนามรายอื่น', country: 'เวียดนาม', rate: 'ร้อยละ 42.34 ของราคา CIF' },
+      { who: 'Al Ezz Dekheila Steel Company – Alexandria', country: 'อียิปต์', rate: 'ร้อยละ 4.74 ของราคา CIF' },
+      { who: 'Al Ezz Flat Steel / Al Ezz Steel Rebars', country: 'อียิปต์', rate: 'ร้อยละ 4.74 ของราคา CIF' },
+      { who: 'ผู้ส่งออกอียิปต์รายอื่น', country: 'อียิปต์', rate: 'ร้อยละ 6.20 ของราคา CIF' },
+    ];
+  }
 
   protected prelimDateLabel(): string {
     if (this.prelimPart === 'analyse') return 'วันที่วิเคราะห์';
@@ -19606,8 +19907,9 @@ window.onload=function(){
     this.notice = 'saved';
   }
 
-  /** ข้อมูล 15 ปัจจัยของทุกบริษัทต้องมาจากฐานเดียวกัน (เช่น กระบวนการผลิตเดียวกัน) ก่อนรวมผล — ติ๊กยืนยันก่อนส่งต่อ */
+  /** ข้อมูล 15 ปัจจัยของทุกบริษัทต้องมาจากฐานเดียวกัน (เช่น กระบวนการผลิตเดียวกัน) ก่อนรวมผล — ติ๊กยืนยันก่อนส่งต่อ · SG ไม่ใช้กรอบ 15 ปัจจัย AD */
   protected factorBasisOk(stage: 'prelim' | 'draft'): boolean {
+    if (this.staffSgCase) return true;
     return this.laterPhase.notes[`factor-basis:${stage}:${this.inquiryCaseId}`] === 'yes';
   }
 
@@ -19791,16 +20093,86 @@ window.onload=function(){
     return this.draftDateOf(draftFinalPack.find((item) => item.kind === kind)?.step ?? 'letters');
   }
 
-  protected readonly draftComments = DRAFT_COMMENTS;
-  protected readonly draftRates = DRAFT_RATES;
-  protected readonly draftTimeline: { label: string; on: string }[] = [
-    { label: 'อนุกรรมการไต่สวนพิจารณาร่างผล (ครั้งที่ 7/2564)', on: DRAFT_DATES['sub'] },
-    { label: 'ทตอ. เห็นชอบร่างผล (ครั้งที่ 7/2564)', on: DRAFT_DATES['tdc'] },
-    { label: 'ส่งร่างผลและรายละเอียดข้อมูลให้ผู้มีส่วนได้เสีย', on: DRAFT_DATES['letters'] },
-    { label: 'แถลงการณ์ร่างผลทางอิเล็กทรอนิกส์ (25 ราย)', on: DRAFT_DATES['hearing'] },
-    { label: 'ปิดรับข้อมูลเพิ่มเติมเป็นลายลักษณ์อักษร (16.30 น.)', on: '01/10/2564' },
-    { label: 'ทตอ. พิจารณาผลสิ้นสุด (ครั้งที่ 9/2564)', on: '12/11/2564' },
-  ];
+  protected get draftRates(): { who: string; country: string; rate: string }[] {
+    return this.staffSgCase ? [] : DRAFT_RATES;
+  }
+
+  protected get draftComments(): { from: string; side: string; point: string }[] {
+    const item = this.staffSgCase;
+    if (!item) return DRAFT_COMMENTS;
+    if (item.code === 'SG1003') {
+      return [
+        { from: 'Nippon Steel Corporation', side: 'ผู้ส่งออกญี่ปุ่น', point: 'ความเห็นต่อร่างผล SG1003 (Final Disclosure_exporter_Nippon Steel)' },
+        { from: 'JFE Steel Corporation', side: 'ผู้ส่งออกญี่ปุ่น', point: 'ความเห็นต่อร่างผล (Final Disclosure_exporter_JFE Steel)' },
+        { from: 'Erdemir Group', side: 'ผู้ส่งออกตุรกี', point: 'ตอบแบบสอบถามผู้ส่งออก 1 ราย · ความเห็นต่อร่างผล (Final Disclosure_exporter_Erdemir Group)' },
+        {
+          from: 'SSI / G Steel / G J Steel / SPM',
+          side: 'อุตสาหกรรมภายใน',
+          point: 'ขอขยายเวลาตามแผนปรับตัวในแฟ้ม — ผลชั้นที่สุดตามรายละเอียดข้อเท็จจริง: ไม่ขยาย มีผล 27 ก.พ. 2562',
+        },
+      ];
+    }
+    if (item.code === 'SG1004') {
+      return [
+        {
+          from: 'JSW / Severstal / Hyundai / BlueScope / China Steel / Erdemir',
+          side: 'ผู้ส่งออกตาม Address Book',
+          point: 'ความเห็นต่อร่างผลการทบทวน SG1004 (เหล็กไม่เจือ)',
+        },
+        {
+          from: 'ผู้นำเข้าปี 61–62 ตามรายชื่อในแฟ้ม',
+          side: 'ผู้นำเข้า/ผู้ใช้',
+          point: 'ความเห็นต่อร่างผล — ผลชั้นที่สุดตามมติอนุฯ คปป.: ไม่ขยาย',
+        },
+        {
+          from: 'SSI / G Steel / G J Steel / SPM',
+          side: 'อุตสาหกรรมภายใน',
+          point: 'ขอขยายเวลาตามแผนปรับตัว — ผลชั้นที่สุด 25 พ.ค. 2563: ไม่ขยาย/ไม่ต่ออายุ',
+        },
+      ];
+    }
+    if (item.code === 'SG1006') {
+      return [
+        {
+          from: 'ผู้นำเข้า/ผู้ใช้ · ผู้ส่งออก (ตอบ QN รวม 26 รายตามแฟ้ม)',
+          side: 'ผู้มีส่วนได้เสีย',
+          point: 'ความเห็นต่อร่างผลหลัง คปป. 17 พ.ค. 2564 · Hearing Zoom 18 มิ.ย. 2564',
+        },
+        {
+          from: 'วโรปกรณ์ / นิคเคสยามอลูมิเนียม',
+          side: 'อุตสาหกรรมภายใน',
+          point: 'ข้อคิดเห็นต่อร่างผล — มติ คปป. 9 ส.ค. 2564 / ประกาศ ThaiTR 4 ก.ย. 2564: ยุติ ไม่ใช้มาตรการ',
+        },
+      ];
+    }
+    return [{ from: 'ผู้มีส่วนได้เสีย', side: 'ผู้มีส่วนได้เสีย', point: `ความเห็นต่อร่างผลตามแฟ้ม ${item.code}` }];
+  }
+
+  protected get draftTimeline(): { label: string; on: string }[] {
+    const item = this.staffSgCase;
+    if (item) {
+      const flow = sgCaseFlowOf(item.id) ?? sgCaseFlowOf(item.code);
+      const board = this.committeeBodyName;
+      const draft = flow?.draftOn || this.draftOn || item.created;
+      const hearing = flow?.hearingOn || draft;
+      const final = flow?.finalOn || draft;
+      return [
+        { label: 'อนุกรรมการไต่สวนพิจารณาร่างผล', on: draft },
+        { label: `${board} เห็นชอบร่างผล`, on: draft },
+        { label: 'ส่งร่างผลและแจ้งผู้มีส่วนได้เสีย', on: draft },
+        { label: 'แถลงการณ์ร่างผล', on: hearing },
+        { label: `${board} พิจารณาผลสิ้นสุด`, on: final },
+      ];
+    }
+    return [
+      { label: 'อนุกรรมการไต่สวนพิจารณาร่างผล (ครั้งที่ 7/2564)', on: DRAFT_DATES['sub'] },
+      { label: 'ทตอ. เห็นชอบร่างผล (ครั้งที่ 7/2564)', on: DRAFT_DATES['tdc'] },
+      { label: 'ส่งร่างผลและรายละเอียดข้อมูลให้ผู้มีส่วนได้เสีย', on: DRAFT_DATES['letters'] },
+      { label: 'แถลงการณ์ร่างผลทางอิเล็กทรอนิกส์ (25 ราย)', on: DRAFT_DATES['hearing'] },
+      { label: 'ปิดรับข้อมูลเพิ่มเติมเป็นลายลักษณ์อักษร (16.30 น.)', on: '01/10/2564' },
+      { label: 'ทตอ. พิจารณาผลสิ้นสุด (ครั้งที่ 9/2564)', on: '12/11/2564' },
+    ];
+  }
 
   protected draftFileCount(kind: string): number {
     return (DRAFT_FILES[kind] ?? []).length;
@@ -19944,32 +20316,32 @@ window.onload=function(){
       const flow = sgCaseFlowOf(this.staffSgCase.id) ?? sgCaseFlowOf(this.staffSgCase.code);
       const stop = flow?.outcome === 'terminate' || flow?.outcome === 'no-renew';
       const noRenew = flow?.outcome === 'no-renew';
-      if (this.finalPart === 'sub') return 'บันทึกขออนุมัติวาระ วาระ เอกสารแนบ มติ และรายงานของอนุกรรมการไต่สวนมาตรการปกป้อง';
-      if (this.finalPart === 'tdc') return `บันทึกขออนุมัติวาระ วาระ เอกสารแนบ Chairman’s Note มติ และรายงานของ ${this.committeeBodyName}`;
+      if (this.finalPart === 'sub') return 'บันทึกขออนุมัติวาระ วาระ เอกสารแนบ มติ และรายงานของอนุกรรมการไต่สวนมาตรการปกป้อง — จัดทำเป็นแบบฟอร์ม (ไม่ใช่แค่แนบไฟล์)';
+      if (this.finalPart === 'tdc') return `บันทึกขออนุมัติวาระ วาระ เอกสารแนบ Chairman’s Note มติ และรายงานของ ${this.committeeBodyName} — แบบฟอร์มตาม concept ผลชั้นที่สุด`;
       if (this.finalPart === 'duty') {
         return stop
           ? noRenew
-            ? 'เคสนี้ไม่ต่ออายุมาตรการปกป้อง — ไม่เรียกเก็บอากรปกป้อง (เก็บหลักฐานขั้นนี้ตามแฟ้ม)'
-            : 'เคสนี้ยุติการไต่สวน — ไม่เรียกเก็บอากรปกป้อง (เก็บหลักฐานขั้นนี้ตามแฟ้ม)'
-          : 'ร่างประกาศ/มติเกี่ยวกับมาตรการปกป้องชั้นที่สุด ตรวจร่าง ลงนาม และราชกิจจานุเบกษา';
+            ? 'เคสนี้ไม่ต่ออายุมาตรการปกป้อง — ไม่เรียกเก็บอากรปกป้อง (เก็บหลักฐานขั้นนี้ตามแฟ้มเป็นแบบฟอร์ม)'
+            : 'เคสนี้ยุติการไต่สวน — ไม่เรียกเก็บอากรปกป้อง (เก็บหลักฐานขั้นนี้ตามแฟ้มเป็นแบบฟอร์ม)'
+          : 'ร่างประกาศ/มติเกี่ยวกับมาตรการปกป้องชั้นที่สุด ตรวจร่าง ลงนาม และราชกิจจานุเบกษา — ทำเป็นแบบฟอร์ม';
       }
       if (this.finalPart === 'dutyLetters') {
         return stop
           ? noRenew
-            ? 'แจ้งผู้มีส่วนได้เสียว่าไม่ต่ออายุมาตรการปกป้องตามมติ คปป.'
-            : 'แจ้งผู้มีส่วนได้เสียว่ายุติการไต่สวนตามมติ คปป.'
-          : 'แจ้งสถานทูต ผู้ส่งออก กรมศุลกากร ผู้นำเข้า อุตสาหกรรมภายใน และสมาคม';
+            ? 'แจ้งผู้มีส่วนได้เสียว่าไม่ต่ออายุมาตรการปกป้องตามมติ คปป. — หนังสือราชการตาม concept'
+            : 'แจ้งผู้มีส่วนได้เสียว่ายุติการไต่สวนตามมติ คปป. — หนังสือราชการตาม concept'
+          : 'แจ้งสถานทูต ผู้ส่งออก กรมศุลกากร ผู้นำเข้า อุตสาหกรรมภายใน และสมาคม — หนังสือราชการตาม concept';
       }
       if (this.finalPart === 'dept') {
         return stop
           ? noRenew
-            ? 'ร่างประกาศไม่ต่ออายุมาตรการปกป้อง ลงนาม ราชกิจจานุเบกษา และ Disclosures'
-            : 'ร่างประกาศยุติการไต่สวน ลงนาม ราชกิจจานุเบกษา และ Disclosures'
+            ? 'ร่างประกาศไม่ต่ออายุมาตรการปกป้อง ลงนาม ราชกิจจานุเบกษา และ Disclosures — ทำเป็นแบบฟอร์ม'
+            : 'ร่างประกาศยุติการไต่สวน ลงนาม ราชกิจจานุเบกษา และ Disclosures — ทำเป็นแบบฟอร์ม'
           : flow?.review
-            ? 'ร่างประกาศผลการทบทวน ลงนาม ราชกิจจานุเบกษา และ Disclosures'
-            : 'ร่างประกาศกรมผลชั้นที่สุด ลงนาม ราชกิจจานุเบกษา และ Disclosures';
+            ? 'ร่างประกาศผลการทบทวน ลงนาม ราชกิจจานุเบกษา และ Disclosures — ทำเป็นแบบฟอร์ม'
+            : 'ร่างประกาศกรมผลชั้นที่สุด ลงนาม ราชกิจจานุเบกษา และ Disclosures — ทำเป็นแบบฟอร์ม';
       }
-      return 'แจ้งสถานทูต ผู้ส่งออก ผู้นำเข้า อุตสาหกรรมภายใน และสมาคม';
+      return 'แจ้งสถานทูต ผู้ส่งออก ผู้นำเข้า อุตสาหกรรมภายใน และสมาคม — หนังสือราชการตาม concept';
     }
     if (this.finalPart === 'sub') return 'บันทึกขออนุมัติวาระ วาระ เอกสารแนบ มติ และรายงานของอนุคณะกรรมการไต่สวน';
     if (this.finalPart === 'tdc') return 'บันทึกขออนุมัติวาระ วาระ เอกสารแนบ มติ Chairman’s Note และรายงานของ ทตอ.';
@@ -19990,10 +20362,10 @@ window.onload=function(){
     if (!this.staffSgCase) return '';
     const flow = sgCaseFlowOf(this.staffSgCase.id) ?? sgCaseFlowOf(this.staffSgCase.code);
     if (!flow) return '';
-    if (flow.outcome === 'terminate') return 'วาระอนุ วาระ คปป. ประกาศยุติ หนังสือแจ้ง และ Disclosures (ไม่เรียกเก็บอากรปกป้อง)';
-    if (flow.outcome === 'no-renew') return 'วาระอนุ วาระ คปป. ประกาศไม่ต่ออายุ หนังสือแจ้ง และ Disclosures (ไม่เรียกเก็บอากรปกป้อง)';
-    if (flow.outcome === 'continue' || flow.review) return 'วาระอนุ วาระ คปป. ประกาศผลการทบทวน หนังสือแจ้ง และ Disclosures';
-    return 'วาระอนุ วาระ คปป. ประกาศผลชั้นที่สุด หนังสือแจ้ง และ Disclosures';
+    if (flow.outcome === 'terminate') return 'วาระอนุ วาระ คปป. ประกาศยุติ หนังสือแจ้ง และ Disclosures — ทำเป็นแบบฟอร์มตามกระบวนการ (ไม่เรียกเก็บอากรปกป้อง)';
+    if (flow.outcome === 'no-renew') return 'วาระอนุ วาระ คปป. ประกาศไม่ต่ออายุ หนังสือแจ้ง และ Disclosures — ทำเป็นแบบฟอร์มตามกระบวนการ (ไม่เรียกเก็บอากรปกป้อง)';
+    if (flow.outcome === 'continue' || flow.review) return 'วาระอนุ วาระ คปป. ประกาศผลการทบทวน หนังสือแจ้ง และ Disclosures — ทำเป็นแบบฟอร์มตามกระบวนการ';
+    return 'วาระอนุ วาระ คปป. ประกาศผลชั้นที่สุด หนังสือแจ้ง และ Disclosures — ทำเป็นแบบฟอร์มตามกระบวนการ';
   }
 
   protected finalPackDone(step: string): boolean {
@@ -20010,8 +20382,11 @@ window.onload=function(){
   }
 
   private finalDateOf(step: string): string {
+    const noted = this.laterPhase.notes[`final-on:${step}`];
+    if (noted) return noted;
+    if (this.staffSgCase) return this.finalOn;
     const seeded = this.laterPhase.notes['case-seed'] === 'ad1046-open-2563';
-    return this.laterPhase.notes[`final-on:${step}`] || (seeded ? FINAL_DATES[step] : '') || this.finalOn;
+    return (seeded ? FINAL_DATES[step] : '') || this.finalOn;
   }
 
   private finalDateOfKind(kind: string): string {
@@ -20032,9 +20407,27 @@ window.onload=function(){
     return 'วันที่ประกาศ';
   }
 
-  protected readonly finalRates = DRAFT_RATES;
+  protected get finalRates(): { who: string; country: string; rate: string }[] {
+    return this.staffSgCase ? [] : DRAFT_RATES;
+  }
   protected readonly finalImpact = FINAL_IMPACT;
-  protected readonly finalTimeline = FINAL_TIMELINE;
+
+  protected get finalTimeline(): { label: string; on: string }[] {
+    const item = this.staffSgCase;
+    if (item) {
+      const flow = sgCaseFlowOf(item.id) ?? sgCaseFlowOf(item.code);
+      const board = this.committeeBodyName;
+      const on = flow?.finalOn || this.finalOn || item.created;
+      const draft = flow?.draftOn || on;
+      return [
+        { label: 'อนุกรรมการไต่สวนพิจารณาผลสิ้นสุด', on: draft },
+        { label: `${board} วินิจฉัยผลชั้นที่สุด`, on },
+        { label: flow?.review ? 'ประกาศผลการทบทวน' : 'ประกาศผลชั้นที่สุด', on },
+        { label: 'หนังสือแจ้งผู้มีส่วนได้เสีย', on },
+      ];
+    }
+    return FINAL_TIMELINE;
+  }
 
   protected get finalChecklist(): { label: string; on: string; done: boolean }[] {
     return this.finalNav.filter((step) => step.id !== 'close').map((step) => ({ label: step.label, on: this.finalDateOf(step.id), done: this.finalPackDone(step.id) }));
@@ -20071,13 +20464,19 @@ window.onload=function(){
   }
 
   protected openNewFinalForm(): void {
+    const kind = this.packDeskKindNow || this.finalFormsOf(this.finalPart)[0]?.kind;
+    if (kind) {
+      this.packDeskKind = kind;
+      this.openPackFormConcept(kind);
+      return;
+    }
     this.committeeDraft = [
       field('ที่', 'กพ. / กองปกป้องและตอบโต้ทางการค้า'),
       field('วันที่', this.finalDate()),
       field('เรื่อง', ''),
       field('เรียน', ''),
       field('เนื้อความ', '', true),
-      field('ลงชื่อ', this.signedPerson || 'นางสาวจรีณา กิจส่งเสริมกุล'),
+      field('ลงชื่อ', this.signedPerson || (this.staffSgCase ? 'นางสาวอรทัย บุญส่ง' : 'นางสาวจรีณา กิจส่งเสริมกุล')),
       field('ขั้นตอน', 'ผลสิ้นสุด'),
     ];
     this.committeeFormKind = 'สร้างแบบฟอร์มผลสิ้นสุด';
@@ -22205,8 +22604,22 @@ window.onload=function(){
     this.downloadLetterFile(href, name);
   }
 
-  /** เอกสารจริงของกลุ่มที่เลือก แยกตามขั้นของวงรอบแบบสอบถาม */
+  /** เอกสารจริงของกลุ่มที่เลือก แยกตามขั้นของวงรอบแบบสอบถาม — SG ไม่ดึงไฟล์ AD1046 */
   protected questionFlowGroups(id: InquiryQuestion['id'] | ''): { label: string; rows: { kind: string; who: string; name: string; href: string }[] }[] {
+    if (this.staffSgCase) {
+      const files = this.questionFiles(id);
+      return [
+        {
+          label: 'แบบสอบถามตามแฟ้ม SG',
+          rows: files.map((file) => ({
+            kind: file.title,
+            who: this.staffSgCase!.applicant || this.staffSgCase!.code,
+            name: file.name,
+            href: file.href,
+          })),
+        },
+      ];
+    }
     return QN_STAGES.map((label, stage) => ({
       label,
       rows: QN_FLOW_FILES
@@ -22216,6 +22629,7 @@ window.onload=function(){
   }
 
   protected questionFlowCount(id: InquiryQuestion['id'] | ''): number {
+    if (this.staffSgCase) return this.questionFiles(id).length;
     return QN_FLOW_FILES.filter((file) => file.party === id).length;
   }
 
@@ -24836,6 +25250,19 @@ window.onload=function(){
     this.letterPurpose = item.measure.startsWith('SG')
       ? `ขอให้พิจารณามาตรการปกป้อง สินค้า${item.goods}`
       : `ขอให้พิจารณา${item.kind} สินค้า${item.goods}`;
+    if (item.measure.startsWith('SG')) {
+      const y = item.created.split('/').at(-1) || '';
+      const letterNos: Record<string, string> = {
+        SG1006: `VP/SG1006/01/${y}`,
+        SG1008: `BMZ/SG-PP/01/${y}`,
+        SG1004: `SSI/SG1004/01/${y}`,
+        SG1003: `SG1003/REV2/01/${y}`,
+      };
+      this.letterNo = letterNos[item.code] || `SG/${item.code}/01/${y}`;
+      this.letterFileName = `หนังสือนำส่ง_${item.code}.pdf`;
+      this.signatureName = '';
+      this.signatureUrl = '';
+    }
     this.replyLetterBody = this.letterBody;
     if (item.origins?.length) {
       this.countries.splice(0, this.countries.length, ...item.origins);
@@ -26862,6 +27289,10 @@ window.onload=function(){
     this.applyCaseForm();
     const sg = item.measure.startsWith('SG');
     if (sg) {
+      this.workDocs = defaultWorkDrafts().map((doc) => ({ ...doc, fields: doc.fields.map((row) => ({ ...row })) }));
+      this.noticeLetter = noticeLetterFields(this.docAction, this.docNoticedOn || CASE.filedOn, this.docDueOn || CASE.completeOn, this.signedPerson || 'นางสาวอรทัย บุญส่ง');
+      this.embassyLetter = embassyLetterFields(CASE.tdcOn, this.signedPerson || 'นางสาวอรทัย บุญส่ง');
+      this.inquiryFields = agendaFieldList();
       this.caseForms.splice(0, this.caseForms.length, { code: 'แบบคำขอ SG', measure: 'มาตรการ SG' });
       this.bundleFormCode = 'แบบคำขอ SG';
       const sample = sgSampleOf(item.id) ?? sgSampleOf(item.code);
@@ -26881,11 +27312,22 @@ window.onload=function(){
         this.priorAid = sample.priorAid;
         this.relatedImport = sample.related.map((row) => `${row.producer}: ${row.link} (${row.volume})`).join('\n');
         this.filing = sample.filing === 'all' ? 'all' : sample.filing === 'self' ? 'self' : 'part';
-        this.letterDate = item.created;
+        const filedYear = (sgCaseFlowOf(item.id) ?? sgCaseFlowOf(item.code))?.filedOn?.split('/').at(-1) || item.created.split('/').at(-1) || '';
+        const letterNos: Record<string, string> = {
+          SG1006: `VP/SG1006/01/${filedYear}`,
+          SG1008: `BMZ/SG-PP/01/${filedYear}`,
+          SG1004: `SSI/SG1004/01/${filedYear}`,
+          SG1003: `SG1003/REV2/01/${filedYear}`,
+        };
+        this.letterNo = letterNos[item.code] || `SG/${item.code}/01/${filedYear}`;
+        this.letterDate = (sgCaseFlowOf(item.id) ?? sgCaseFlowOf(item.code))?.filedOn || item.created;
         this.letterSubject = `ขอให้พิจารณาดำเนินการสินค้า${sample.tradeName}`;
         this.letterBody = `${sample.company} ขอนำส่งแบบคำขอมาตรการปกป้องสินค้า${sample.tradeName} ต่อกรมการค้าต่างประเทศ`;
         this.letterPurpose = `ขอให้พิจารณามาตรการปกป้อง สินค้า${sample.tradeName}`;
         this.replyLetterBody = this.letterBody;
+        this.signatureName = '';
+        this.signatureUrl = '';
+        this.letterFileName = `หนังสือนำส่ง_${item.code}.pdf`;
       }
       this.rounds = this.sgSampleRounds(item);
       writeRounds(this.rounds);
@@ -27042,7 +27484,7 @@ window.onload=function(){
                 prenotify: true,
                 office: [
                   sg
-                    ? `ส่ง e-Office แจ้งเปิดไต่สวนมาตรการปกป้องสินค้า${item.goods} วันที่ ${CASE.tdcOn}`
+                    ? `ส่ง e-Office แจ้งเปิดไต่สวนมาตรการปกป้องสินค้า${item.goods} วันที่ ${sgCaseFlowOf(item.id)?.openOn || sgCaseFlowOf(item.code)?.openOn || item.created}`
                     : `ส่ง e-Office แจ้ง pre-notify ถึงสถานเอกอัครราชทูต${CASE.origins} วันที่ ${CASE.tdcOn}`,
                 ],
               }),
@@ -27222,19 +27664,30 @@ window.onload=function(){
         medium: 'ไปรษณีย์',
       });
     });
+    const flow = sgCaseFlowOf(this.staffSgCase.id) ?? sgCaseFlowOf(this.staffSgCase.code);
+    const qnBase = flow?.qnOn || flow?.openOn || sent;
+    const reply1 = addThaiDays(qnBase, 45) || qnBase;
+    const accept1 = addThaiDays(qnBase, 75) || reply1;
+    const reply2 = addThaiDays(qnBase, 50) || qnBase;
+    const accept2 = addThaiDays(qnBase, 80) || reply2;
+    const askExt = addThaiDays(qnBase, 20) || qnBase;
+    const grantExt = addThaiDays(qnBase, 25) || askExt;
+    const dueExt = addThaiDays(qnBase, 60) || grantExt;
+    const reply3 = addThaiDays(qnBase, 60) || dueExt;
+    const accept3 = addThaiDays(qnBase, 90) || reply3;
     list.filter((row) => row.party === 'domestic').slice(0, 2).forEach((row) => {
-      qnAct(`${caseId}:${row.slug}`, { step: 'reply', by: 'stakeholder', via: 'outside', at: '15/10/2563', note: 'ส่งคำตอบแบบสอบถาม', medium: 'ไปรษณีย์' });
-      qnAct(`${caseId}:${row.slug}`, { step: 'accept', by: 'officer', via: 'outside', at: '30/11/2563', note: 'ตรวจแล้ว ผ่าน', medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'reply', by: 'stakeholder', via: 'outside', at: reply1, note: `ส่งคำตอบแบบสอบถาม (${this.staffSgCase!.code})`, medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'accept', by: 'officer', via: 'outside', at: accept1, note: 'ตรวจแล้ว ผ่าน', medium: 'ไปรษณีย์' });
     });
     list.filter((row) => row.party === 'importer').slice(0, 2).forEach((row) => {
-      qnAct(`${caseId}:${row.slug}`, { step: 'reply', by: 'stakeholder', via: 'outside', at: '20/10/2563', note: 'ส่งคำตอบแบบสอบถาม', medium: 'ไปรษณีย์' });
-      qnAct(`${caseId}:${row.slug}`, { step: 'accept', by: 'officer', via: 'outside', at: '05/12/2563', note: 'ตรวจแล้ว ผ่าน', medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'reply', by: 'stakeholder', via: 'outside', at: reply2, note: `ส่งคำตอบแบบสอบถาม (${this.staffSgCase!.code})`, medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'accept', by: 'officer', via: 'outside', at: accept2, note: 'ตรวจแล้ว ผ่าน', medium: 'ไปรษณีย์' });
     });
     list.filter((row) => row.party === 'exporter').slice(0, 3).forEach((row) => {
-      qnAct(`${caseId}:${row.slug}`, { step: 'extend-ask', by: 'stakeholder', via: 'outside', at: '05/09/2563', note: 'ขอขยายเวลา', due: '30/10/2563', medium: 'ไปรษณีย์' });
-      qnAct(`${caseId}:${row.slug}`, { step: 'extend-grant', by: 'officer', via: 'outside', at: '10/09/2563', note: 'ให้ขยายเวลา', due: '30/10/2563', medium: 'ไปรษณีย์' });
-      qnAct(`${caseId}:${row.slug}`, { step: 'reply', by: 'stakeholder', via: 'outside', at: '30/10/2563', note: 'ส่งคำตอบแบบสอบถาม', medium: 'ไปรษณีย์' });
-      qnAct(`${caseId}:${row.slug}`, { step: 'accept', by: 'officer', via: 'outside', at: '20/12/2563', note: 'ตรวจแล้ว ผ่าน', medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'extend-ask', by: 'stakeholder', via: 'outside', at: askExt, note: 'ขอขยายเวลา', due: dueExt, medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'extend-grant', by: 'officer', via: 'outside', at: grantExt, note: 'ให้ขยายเวลา', due: dueExt, medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'reply', by: 'stakeholder', via: 'outside', at: reply3, note: `ส่งคำตอบแบบสอบถาม (${this.staffSgCase!.code})`, medium: 'ไปรษณีย์' });
+      qnAct(`${caseId}:${row.slug}`, { step: 'accept', by: 'officer', via: 'outside', at: accept3, note: 'ตรวจแล้ว ผ่าน', medium: 'ไปรษณีย์' });
     });
     this.keepNote(`qn-sg:${caseId}`, '1');
     this.keepNote(`qn-final:${caseId}`, sent);

@@ -44,7 +44,7 @@ function goodsOf(ctx: SgStaffDocCtx): string {
 
 function stopsDuty(ctx: SgStaffDocCtx): boolean {
   if (ctx.outcome) return sgOutcomeStopsDuty(ctx.outcome);
-  return /ยุติ|ไม่เปิด|ไม่ต่ออายุ/.test(`${ctx.status} ${ctx.outcomeText || ''}`);
+  return /ยุติ|ไม่เปิด|ไม่ต่ออายุ|ไม่ขยาย/.test(`${ctx.status} ${ctx.outcomeText || ''}`);
 }
 
 function openVerb(ctx: SgStaffDocCtx): string {
@@ -555,6 +555,82 @@ export function sgStaffDocFields(
     return letterShell(kind, ctx, on, kind, addressee(kind, ctx), `${base}\n${agenda}\n\n${resolution}\nจึงจัดทำ${kind}`);
   }
 
+  return null;
+}
+
+/** ตัวอย่างเอกสารขั้นหลังมติรับคำขอ — ไม่ใช้ชุด VN/EG ของ AD1046 */
+export type SgMeetingSampleFile = { title: string; name: string; dir: string; preview: boolean; root?: string };
+
+export function sgMeetingPostSamples(
+  key: string,
+  ctx: { code: string; goods: string; origins: string; applicant: string; review?: boolean },
+): SgMeetingSampleFile[] | null {
+  const g = ctx.goods.split(' ความหนา')[0].replace(/^สินค้า/u, '');
+  const origins = ctx.origins || 'ทุกแหล่งกำเนิด';
+  const openWord = ctx.review ? 'เปิดทบทวน' : 'เปิดไต่สวน';
+  const root = ctx.code.toLowerCase().startsWith('sg')
+    ? `assets/samples/${ctx.code.toLowerCase()}/`
+    : 'assets/samples/sg1006/';
+  const virtual = (title: string, name: string): SgMeetingSampleFile => ({
+    title,
+    name,
+    dir: 'docs',
+    preview: false,
+    root: '',
+  });
+  if (key === 'prenotify') {
+    return [
+      virtual(
+        'บันทึกถึงอธิบดี แจ้ง Pre-notify และค่าธรรมเนียม (มาตรการปกป้อง)',
+        `บันทึก-prenotify-${ctx.code}.docx`,
+      ),
+      virtual(
+        `Pre-notify แจ้งรัฐบาลที่เกี่ยวข้อง (${origins}) — WTO Agreement on Safeguards`,
+        `Pre-notify-รัฐบาล-${ctx.code}.docx`,
+      ),
+      virtual(
+        `หนังสือแจ้งสถานทูตที่เกี่ยวข้องกับสินค้า${g}`,
+        `หนังสือแจ้งสถานทูต-${ctx.code}.docx`,
+      ),
+      virtual(`ฉบับลงนามแล้ว — Pre-notify (สแกน)`, `Pre-notify-ลงนาม-${ctx.code}.pdf`),
+    ];
+  }
+  if (key === 'cover') {
+    return [
+      virtual(`บันทึกแจ้งรับคำขอหลังมติ คปป. (${openWord})`, `บันทึกแจ้งรับคำขอ-${ctx.code}.docx`),
+      virtual('ประเด็นเพื่อพิจารณา และ มติ คปป.', `มติ-คปป-${ctx.code}.docx`),
+    ];
+  }
+  if (key === 'fee') {
+    return [
+      virtual('หนังสือแจ้งผู้ยื่นชำระค่าธรรมเนียมคำขอ SG', `นส-ค่าธรรมเนียม-${ctx.code}.docx`),
+      virtual('บันทึกถึงคลัง รับชำระค่าธรรมเนียมคำขอ SG', `บันทึกคลัง-ค่าธรรมเนียม-${ctx.code}.docx`),
+      virtual(`ฉบับลงนามแล้ว — แจ้ง${ctx.applicant.split(' ')[0] || 'ผู้ยื่น'} (สแกน)`, `แจ้งชำระ-ลงนาม-${ctx.code}.pdf`),
+      virtual('ใบแจ้งชำระเงินค่าธรรมเนียมคำขอมาตรการปกป้อง', `ใบแจ้งชำระ-SG-${ctx.code}.pdf`),
+    ];
+  }
+  if (key === 'treasury') {
+    return [virtual('บันทึกถึงคลัง รับชำระค่าธรรมเนียมคำขอ SG', `บันทึกคลัง-ค่าธรรมเนียม-${ctx.code}.docx`)];
+  }
+  if (key === 'proof') {
+    return [
+      virtual('ใบแจ้งชำระเงินค่าธรรมเนียมคำขอมาตรการปกป้อง', `ใบแจ้งชำระ-SG-${ctx.code}.pdf`),
+      virtual('หลักฐานการชำระที่ผู้ยื่นแนบ', `หลักฐานชำระ-${ctx.code}.pdf`),
+    ];
+  }
+  if (key === 'tdcAgenda' || key === 'tdcResolution' || key === 'tdcMinutes') {
+    const label = key === 'tdcAgenda' ? 'วาระ' : key === 'tdcResolution' ? 'มติ' : 'รายงานการประชุม';
+    return [
+      virtual(`${label} คปป. ${openWord} — ${g}`, `${label}-คปป-${ctx.code}.docx`),
+      {
+        title: `เอกสารประกอบจากแฟ้ม ${ctx.code}`,
+        name: ctx.code === 'SG1008' ? 'Petition_(NON-Confidential) SG-PP.pdf' : '1. คำขอ (ฉบับเปิดเผย).pdf',
+        dir: 'form',
+        preview: false,
+        root,
+      },
+    ];
+  }
   return null;
 }
 
