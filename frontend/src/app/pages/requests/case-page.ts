@@ -503,7 +503,7 @@ export class CasePage implements OnDestroy {
         return {
           title: label,
           detail: item ? stageResult(item, label, step.state === 'done') : '',
-          when: step.date ? `วันที่ ${step.date}` : '',
+        when: step.date ? `วันที่ ${step.date}` : '',
           docs,
         };
       });

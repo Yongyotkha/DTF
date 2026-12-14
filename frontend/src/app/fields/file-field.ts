@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 
 @Component({
   selector: 'app-file-field',
@@ -13,18 +13,22 @@ export class FileField implements OnChanges {
   @Input() value = '';
   @Input() accept = '.pdf,.png,.jpg,.jpeg';
   @Input() note = '';
+  /** Compact dashed upload card used in register docs section. */
+  @Input() variant: 'default' | 'card' = 'default';
   @Output() valueChange = new EventEmitter<string>();
   @Output() fileChange = new EventEmitter<File | null>();
   @Output() blurred = new EventEmitter<void>();
 
+  @ViewChild('picker') private picker?: ElementRef<HTMLInputElement>;
+
   protected previewUrl = '';
+  protected fileSize = '';
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['value'] && !this.value) this.clearPreview();
-  }
-
-  protected get pickLabel(): string {
-    return this.value ? 'เปลี่ยนไฟล์' : 'เลือกไฟล์';
+    if (changes['value'] && !this.value) {
+      this.clearPreview();
+      this.fileSize = '';
+    }
   }
 
   protected picked(event: Event): void {
@@ -33,9 +37,11 @@ export class FileField implements OnChanges {
     this.clearPreview();
     if (file) {
       this.previewUrl = URL.createObjectURL(file);
+      this.fileSize = this.formatSize(file.size);
       this.valueChange.emit(file.name);
       this.fileChange.emit(file);
     } else {
+      this.fileSize = '';
       this.valueChange.emit('');
       this.fileChange.emit(null);
     }
@@ -53,6 +59,8 @@ export class FileField implements OnChanges {
     event.preventDefault();
     event.stopPropagation();
     this.clearPreview();
+    this.fileSize = '';
+    if (this.picker?.nativeElement) this.picker.nativeElement.value = '';
     this.valueChange.emit('');
     this.fileChange.emit(null);
     this.blurred.emit();
@@ -61,5 +69,11 @@ export class FileField implements OnChanges {
   private clearPreview(): void {
     if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
     this.previewUrl = '';
+  }
+
+  private formatSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 }

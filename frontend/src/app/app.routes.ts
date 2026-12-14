@@ -37,6 +37,8 @@ import { StaffHomePage } from './pages/staff/staff-home-page';
 import { StaffTaskPage } from './pages/staff/staff-task-page';
 import { AdminUsersPage } from './pages/admin/admin-users-page';
 import { AdminUserFormPage } from './pages/admin/admin-user-form-page';
+import { AdminRegistrantDetailPage } from './pages/admin/admin-registrant-detail-page';
+import { AdminRegistrantsPage } from './pages/admin/admin-registrants-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -45,7 +47,7 @@ export const routes: Routes = [
   { path: 'act/:id', component: ProxyJoinPage },
   { path: 'cofile/:id', component: CofilerJoinPage },
   { path: 'forgot-password', component: ForgotPage },
-  { path: 'register', pathMatch: 'full', redirectTo: 'register/individual/1' },
+  { path: 'register', pathMatch: 'full', redirectTo: 'register/individual/2' },
   { path: 'register/:kind/:step', component: RegisterStepPage },
   { path: 'home', component: HomePage },
   { path: 'ai-workspace', component: AiWorkspacePage },
@@ -110,5 +112,7 @@ export const routes: Routes = [
   { path: 'profile', component: ProfilePage },
   { path: 'admin/users', component: AdminUsersPage },
   { path: 'admin/users/new', component: AdminUserFormPage },
+  { path: 'admin/registrants', component: AdminRegistrantsPage },
+  { path: 'admin/registrants/:id', component: AdminRegistrantDetailPage },
   { path: 'design-system', component: DesignSystemPage },
 ];

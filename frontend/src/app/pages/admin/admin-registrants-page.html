@@ -1,0 +1,246 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าระบบ" active="จัดการผู้ลงทะเบียน" />
+    <main>
+      <header class="admin__head">
+        <h1>จัดการผู้ลงทะเบียน</h1>
+        <p>จัดการบัญชีจากหน้าลงทะเบียนสมาชิก สถานะอีเมล การยืนยันตัวตน และการใช้งานบัญชี</p>
+      </header>
+
+      <section class="reg-summary" aria-label="สรุปผู้ลงทะเบียน">
+        <article class="reg-summary__card">
+          <span class="reg-summary__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="reg-summary__copy">
+            <span class="reg-summary__label">ผู้ลงทะเบียนทั้งหมด</span>
+            <strong class="reg-summary__value">{{ summary().total }}</strong>
+          </div>
+        </article>
+        <article class="reg-summary__card reg-summary__card--ok">
+          <span class="reg-summary__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="reg-summary__copy">
+            <span class="reg-summary__label">ยืนยันตัวตนแล้ว</span>
+            <strong class="reg-summary__value">{{ summary().verified }}</strong>
+          </div>
+        </article>
+        <article class="reg-summary__card reg-summary__card--warn">
+          <span class="reg-summary__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M12 8v5M12 16.5h.01" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="reg-summary__copy">
+            <span class="reg-summary__label">ยังไม่ยืนยันตัวตน</span>
+            <strong class="reg-summary__value">{{ summary().unverified }}</strong>
+          </div>
+        </article>
+      </section>
+
+      <section class="reg-filters" aria-label="ตัวกรองข้อมูล">
+        <div class="reg-filters__head">
+          <h2>ตัวกรองข้อมูล</h2>
+          <button type="button" class="reg-filters__reset" (click)="clearFilters()">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            ล้างตัวกรอง
+          </button>
+        </div>
+        <div class="reg-filters__grid">
+          <app-prefix-field
+            class="block"
+            label="ประเภทผู้ลงทะเบียน"
+            [required]="false"
+            [includeBlank]="false"
+            [options]="kindOptions"
+            [value]="kindFilter()"
+            (valueChange)="setFilter('kind', $event)"
+          />
+          <app-prefix-field
+            class="block"
+            label="สถานะยืนยันตัวตน"
+            [required]="false"
+            [includeBlank]="false"
+            [options]="identityOptions"
+            [value]="identityFilter()"
+            (valueChange)="setFilter('identity', $event)"
+          />
+          <app-prefix-field
+            class="block"
+            label="สถานะบัญชี"
+            [required]="false"
+            [includeBlank]="false"
+            [options]="activeOptions"
+            [value]="activeFilter()"
+            (valueChange)="setFilter('active', $event)"
+          />
+          <app-prefix-field
+            class="block"
+            label="ช่องทางยืนยันตัวตน"
+            [required]="false"
+            [includeBlank]="false"
+            [options]="channelOptions"
+            [value]="channelFilter()"
+            (valueChange)="setFilter('channel', $event)"
+          />
+          <app-input-field
+            class="block"
+            kind="date"
+            label="วันที่สมัครตั้งแต่"
+            [editable]="true"
+            [calendar]="true"
+            [value]="dateFrom()"
+            (valueChange)="setDateFrom($event)"
+          />
+          <app-input-field
+            class="block"
+            kind="date"
+            label="ถึงวันที่"
+            [editable]="true"
+            [calendar]="true"
+            [value]="dateTo()"
+            (valueChange)="setDateTo($event)"
+          />
+        </div>
+      </section>
+
+      <section class="reg-table">
+        <div class="reg-table__wrap">
+          <table class="reg-table__grid">
+            <thead>
+              <tr>
+                <th scope="col" class="col-no">ลำดับ</th>
+                <th scope="col" class="col-user">รหัสผู้ใช้งาน</th>
+                <th scope="col" class="col-name">ชื่อ-นามสกุล</th>
+                <th scope="col" class="col-kind">ประเภท</th>
+                <th scope="col" class="col-email">อีเมล</th>
+                <th scope="col" class="col-status">สถานะอีเมล</th>
+                <th scope="col" class="col-status">ยืนยันตัวตน</th>
+                <th scope="col" class="col-date">วันที่สมัคร</th>
+                <th scope="col" class="col-account">สถานะบัญชี</th>
+                <th scope="col" class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of pageRows(); track row.id; let i = $index) {
+                <tr>
+                  <td class="col-no">{{ rowIndex(i) }}</td>
+                  <td class="col-user">{{ row.id }}</td>
+                  <td class="col-name">
+                    <div class="reg-name">
+                      <strong>{{ row.personName || row.displayName }}</strong>
+                    </div>
+                  </td>
+                  <td class="col-kind">{{ kindLabel[row.kind] }}</td>
+                  <td class="col-email">{{ row.email || '—' }}</td>
+                  <td class="col-status">
+                    <app-status-tag
+                      variant="soft"
+                      [tone]="emailTone(row.emailVerified)"
+                      [label]="row.emailVerified ? 'ยืนยันอีเมลแล้ว' : 'ยังไม่ยืนยันอีเมล'"
+                    />
+                  </td>
+                  <td class="col-status">
+                    <app-status-tag
+                      variant="soft"
+                      [tone]="identityTone(row.identityStatus)"
+                      [label]="identityStatusLabel[row.identityStatus]"
+                    />
+                  </td>
+                  <td class="col-date">{{ row.registeredAt }}</td>
+                  <td class="col-account">
+                    <button
+                      type="button"
+                      class="admin__switch"
+                      [class.admin__switch--on]="row.active"
+                      [attr.aria-pressed]="row.active"
+                      [attr.aria-label]="row.active ? 'ปิดการใช้งาน' : 'เปิดการใช้งาน'"
+                      (click)="askToggle(row)"
+                    >
+                      <span class="admin__switch-knob"></span>
+                    </button>
+                  </td>
+                  <td class="col-action">
+                    <button type="button" class="admin__icon" aria-label="ดูรายละเอียด" (click)="openDetail(row.id)">
+                      <img src="assets/icons/eye.svg" width="20" height="20" alt="" />
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="reg-table__empty" colspan="10">ไม่พบผู้ลงทะเบียนตามเงื่อนไขที่เลือก</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="reg-table__foot">
+          <p class="reg-table__count">ทั้งหมด {{ filtered().length }} รายการ</p>
+          <nav class="admin__pages" aria-label="หน้า">
+            <button type="button" class="admin__page-arrow" aria-label="ก่อนหน้า" [disabled]="page() <= 1" (click)="setPage(page() - 1)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+            </button>
+            @for (item of pages(); track item) {
+              <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
+            }
+            <button type="button" class="admin__page-arrow" aria-label="ถัดไป" [disabled]="page() >= pages().length" (click)="setPage(page() + 1)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+            </button>
+          </nav>
+        </footer>
+      </section>
+    </main>
+  </div>
+</div>
+
+@if (confirmKind()) {
+  <div class="notice" (click)="onConfirm('ยกเลิก')">
+    <app-modal
+      kind="form"
+      [heading]="confirmHeading()"
+      [detail]="confirmDetail()"
+      primaryLabel="ยืนยัน"
+      [fields]="false"
+      (click)="$event.stopPropagation()"
+      (choose)="onConfirm($event)"
+    />
+  </div>
+}
+
+@if (successOpen()) {
+  <div class="notice" (click)="successOpen.set(false)">
+    <app-modal
+      kind="success"
+      heading="บันทึกข้อมูลสำเร็จ"
+      detail="ระบบได้บันทึกการเปลี่ยนแปลงและ Audit Log เรียบร้อยแล้ว"
+      (click)="$event.stopPropagation()"
+      (choose)="successOpen.set(false)"
+    />
+  </div>
+}
+
+@if (deniedOpen()) {
+  <div class="notice" (click)="deniedOpen.set(false)">
+    <app-modal
+      kind="error"
+      heading="ไม่มีสิทธิ์ดำเนินการ"
+      detail="เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถเปลี่ยนสถานะได้"
+      (click)="$event.stopPropagation()"
+      (choose)="deniedOpen.set(false)"
+    />
+  </div>
+}

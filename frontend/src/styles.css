@@ -138,3 +138,34 @@ html:has(.fill-upload) {
 app-root {
   display: block;
 }
+
+html.agree-popup-open,
+body.agree-popup-open {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+/* Center every modal overlay on the viewport */
+.notice {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box;
+  padding: 16px;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-overlay);
+}
+
+.notice > app-modal,
+.notice > .director,
+.notice > .password,
+.notice > * {
+  position: relative;
+  margin: auto;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+}

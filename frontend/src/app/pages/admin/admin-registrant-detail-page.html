@@ -1,0 +1,365 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าระบบ" active="จัดการผู้ลงทะเบียน" />
+    <main>
+      @if (detail(); as row) {
+        <nav class="crumb" aria-label="เส้นทาง">
+          <button type="button" class="crumb__link" (click)="goBack()">จัดการผู้ลงทะเบียน</button>
+          <span class="crumb__sep" aria-hidden="true">/</span>
+          <span class="crumb__now">{{ row.displayName }}</span>
+        </nav>
+
+        <section class="sheet">
+          <header class="profile">
+            <div class="profile__main">
+              <div class="profile__avatar" aria-hidden="true">{{ row.displayName.slice(0, 1) }}</div>
+              <div class="profile__copy">
+                <h1>{{ row.displayName }}</h1>
+                <p>{{ row.id }} · {{ row.username }} · {{ kindLabel[row.kind] }}</p>
+                <div class="profile__badges">
+                  <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="row.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'" />
+                  <app-status-tag variant="soft" [tone]="emailTone(row.emailVerified)" [label]="row.emailVerified ? 'ยืนยันอีเมลแล้ว' : 'ยังไม่ยืนยันอีเมล'" />
+                  <app-status-tag variant="soft" [tone]="identityTone(row.identityStatus)" [label]="identityStatusLabel[row.identityStatus]" />
+                  <app-status-tag variant="soft" [tone]="channelTone(row.identityChannel)" [label]="channelLabel[row.identityChannel]" />
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <div class="sheet__tabs" role="tablist" aria-label="รายละเอียดผู้ลงทะเบียน">
+            @for (item of tabItems; track item.label; let i = $index) {
+              <button
+                type="button"
+                class="sheet__tab"
+                role="tab"
+                [class.sheet__tab--active]="tab() === i"
+                [attr.aria-selected]="tab() === i"
+                (click)="setTab(i)"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  @switch (item.icon) {
+                    @case ('user') {
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      <circle cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    }
+                    @case ('file') {
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      <path d="M14 2v6h6M8 13h8M8 17h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    }
+                    @case ('shield') {
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    }
+                    @default {
+                      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    }
+                  }
+                </svg>
+                {{ item.label }}
+              </button>
+            }
+          </div>
+
+          <div class="sheet__body">
+            @if (tab() === 0) {
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                  ข้อมูลผู้ลงทะเบียน
+                </h2>
+                <dl class="rows">
+                  <div class="rows__item">
+                    <dt>ประเภทผู้ลงทะเบียน</dt>
+                    <dd>{{ kindLabel[row.kind] }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ชื่อ-นามสกุล</dt>
+                    <dd>{{ row.personName || row.displayName }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ชื่อองค์กร</dt>
+                    <dd>{{ row.kind === 'individual' ? '—' : row.displayName }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>เลขทะเบียน / เลขเอกสาร</dt>
+                    <dd>{{ row.idNumber || '—' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ประเทศ / สัญชาติ</dt>
+                    <dd>{{ row.country || '—' }} / {{ row.nationality || '—' }}</dd>
+                  </div>
+                  <div class="rows__item rows__item--full">
+                    <dt>ที่อยู่</dt>
+                    <dd>{{ row.address || '—' }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M22 16.9v2a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 3.2 2 2 0 0 1 4.1 1h2a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L7.1 8.9a16 16 0 0 0 6 6l1.5-1.1a2 2 0 0 1 2.1-.4c.8.3 1.7.5 2.6.6A2 2 0 0 1 22 16.9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  ข้อมูลติดต่อ
+                </h2>
+                <dl class="rows">
+                  <div class="rows__item">
+                    <dt>เบอร์โทรศัพท์</dt>
+                    <dd>{{ row.phone || '—' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>อีเมล</dt>
+                    <dd>{{ row.email || '—' }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <circle cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  </svg>
+                  ข้อมูลบัญชี
+                </h2>
+                <dl class="rows">
+                  <div class="rows__item">
+                    <dt>วันที่สมัคร</dt>
+                    <dd>{{ row.registeredAt }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>Username</dt>
+                    <dd>{{ row.username }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>วันที่สร้างบัญชี</dt>
+                    <dd>{{ row.accountCreatedAt }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>สถานะบัญชี</dt>
+                    <dd>
+                      <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="row.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'" />
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M14 11a5 5 0 0 0-7.1 0L4 13.9a5 5 0 0 0 7.1 7.1L13 19.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  ช่องทางการสมัคร
+                </h2>
+                <dl class="rows">
+                  <div class="rows__item">
+                    <dt>ช่องทางการสมัคร</dt>
+                    <dd>{{ signupLabel[row.signupChannel] }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>รายละเอียด SSO</dt>
+                    <dd>{{ ssoDetail(row) }}</dd>
+                  </div>
+                </dl>
+              </div>
+            }
+
+            @if (tab() === 1) {
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                  เอกสารแนบ
+                </h2>
+                @for (group of docGroups(); track group.category) {
+                  <div class="docs">
+                    <h3>{{ group.category }}</h3>
+                    <ul>
+                      @for (doc of group.docs; track doc.id) {
+                        <li>
+                          <div>
+                            <strong>{{ doc.name }}</strong>
+                            <span>{{ doc.uploadedAt }}</span>
+                          </div>
+                          <div class="docs__acts">
+                            <app-button type="outline" size="sm" label="ดูไฟล์" (click)="viewDoc(doc)" />
+                            <app-button type="secondary" size="sm" label="ดาวน์โหลด" (click)="downloadDoc(doc)" />
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                } @empty {
+                  <p class="empty">ยังไม่มีเอกสารแนบ</p>
+                }
+              </div>
+            }
+
+            @if (tab() === 2) {
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                  การยืนยันตัวตน
+                </h2>
+                <dl class="rows">
+                  <div class="rows__item">
+                    <dt>สถานะยืนยันอีเมล</dt>
+                    <dd>{{ row.emailVerified ? 'ยืนยันอีเมลแล้ว' : 'ยังไม่ยืนยันอีเมล' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>วันที่ยืนยันอีเมล</dt>
+                    <dd>{{ row.emailVerifiedAt || '—' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>สถานะยืนยันตัวตน</dt>
+                    <dd>{{ identityStatusLabel[row.identityStatus] }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ช่องทางการยืนยันตัวตน</dt>
+                    <dd>{{ channelLabel[row.identityChannel] }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>วันเวลาที่ยืนยันตัวตน</dt>
+                    <dd>{{ row.identityVerifiedAt || '—' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ผู้ดำเนินการยืนยัน</dt>
+                    <dd>{{ row.identityActor || '—' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ช่องทาง SSO</dt>
+                    <dd>{{ row.signupChannel === 'sso' || row.ssoProvider ? 'ใช่' : 'ไม่ใช้' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ผู้ให้บริการ SSO</dt>
+                    <dd>{{ row.ssoProvider || '—' }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>วันที่ยืนยัน SSO</dt>
+                    <dd>{{ row.ssoVerifiedAt || '—' }}</dd>
+                  </div>
+                  <div class="rows__item rows__item--full">
+                    <dt>หมายเหตุการยืนยันตัวตน</dt>
+                    <dd>{{ row.identityNote || '—' }}</dd>
+                  </div>
+                </dl>
+                <div class="block__acts">
+                  <app-button type="primary" label="ปรับสถานะยืนยันตัวตน" (click)="askIdentity(row)" />
+                </div>
+              </div>
+            }
+
+            @if (tab() === 3) {
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  ประวัติการดำเนินการ
+                </h2>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">วันที่/เวลา</th>
+                        <th scope="col">ผู้ดำเนินการ</th>
+                        <th scope="col">รายการ</th>
+                        <th scope="col">ค่าเดิม</th>
+                        <th scope="col">ค่าใหม่</th>
+                        <th scope="col">หมายเหตุ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (item of row.audit; track item.id) {
+                        <tr>
+                          <td>{{ item.at }}</td>
+                          <td>{{ item.actor }}</td>
+                          <td>{{ item.action }}</td>
+                          <td>{{ item.from }}</td>
+                          <td>{{ item.to }}</td>
+                          <td>{{ item.note || '—' }}</td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td class="empty" colspan="6">ยังไม่มีประวัติการเปลี่ยนแปลง</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </main>
+  </div>
+</div>
+
+@if (confirmKind()) {
+  <div class="notice" (click)="onConfirm('ยกเลิก')">
+    <app-modal
+      kind="form"
+      [heading]="confirmHeading()"
+      [detail]="confirmDetail()"
+      primaryLabel="ยืนยัน"
+      [fields]="false"
+      (click)="$event.stopPropagation()"
+      (choose)="onConfirm($event)"
+    >
+      <app-prefix-field
+        class="modal-field block"
+        label="สถานะยืนยันตัวตน"
+        [required]="true"
+        [includeBlank]="false"
+        [options]="identityOptions"
+        [value]="pendingIdentityLabel()"
+        (valueChange)="pendingIdentityLabel.set($event)"
+      />
+      <app-input-field
+        class="modal-field block"
+        kind="textarea"
+        label="หมายเหตุ"
+        placeholder="ระบุเหตุผลหรือรายละเอียดการเปลี่ยนแปลง"
+        [editable]="true"
+        [rows]="3"
+        [value]="confirmNote()"
+        (valueChange)="confirmNote.set($event)"
+      />
+    </app-modal>
+  </div>
+}
+
+@if (successOpen()) {
+  <div class="notice" (click)="successOpen.set(false)">
+    <app-modal
+      kind="success"
+      heading="บันทึกข้อมูลสำเร็จ"
+      detail="ระบบได้บันทึกการเปลี่ยนแปลงและ Audit Log เรียบร้อยแล้ว"
+      (click)="$event.stopPropagation()"
+      (choose)="successOpen.set(false)"
+    />
+  </div>
+}
+
+@if (deniedOpen()) {
+  <div class="notice" (click)="deniedOpen.set(false)">
+    <app-modal
+      kind="error"
+      heading="ไม่มีสิทธิ์ดำเนินการ"
+      detail="เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถเปลี่ยนสถานะได้"
+      (click)="$event.stopPropagation()"
+      (choose)="deniedOpen.set(false)"
+    />
+  </div>
+}

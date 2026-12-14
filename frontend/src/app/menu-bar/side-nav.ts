@@ -110,7 +110,7 @@ const externalMenus: NavMenu[] = [
 ];
 
 const adminMenus: NavMenu[] = [
-  { title: 'ตั้งค่าระบบ', items: ['ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน'] },
+  { title: 'ตั้งค่าระบบ', items: ['ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน', 'จัดการผู้ลงทะเบียน'] },
 ];
 
 function agentMenus(powers: ProxyPower[]): NavMenu[] {
@@ -314,6 +314,8 @@ export class SideNav implements OnInit, OnDestroy {
       else void this.router.navigateByUrl('/requests/info');
     } else if (label === 'ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน') {
       void this.router.navigateByUrl('/admin/users');
+    } else if (label === 'จัดการผู้ลงทะเบียน') {
+      void this.router.navigateByUrl('/admin/registrants');
     }
     this.chosen.emit(label);
     this.submenu.set(null);
