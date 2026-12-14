@@ -14,6 +14,7 @@ export class PrefixField {
   @Input() value = '';
   @Input() options: readonly string[] = prefixes;
   @Input() bare = false;
+  @Input() includeBlank = true;
   @Output() valueChange = new EventEmitter<string>();
   @Output() blurred = new EventEmitter<void>();
 

@@ -29,6 +29,8 @@ export type Registrant = {
   id: string;
   username: string;
   displayName: string;
+  /** ชื่อ-นามสกุลของผู้ที่สมัคร (ผู้ติดต่อ / ผู้รับมอบอำนาจ) */
+  personName: string;
   kind: RegistrantKind;
   email: string;
   phone: string;
@@ -62,7 +64,7 @@ export const kindLabel: Record<RegistrantKind, string> = {
 export const identityStatusLabel: Record<IdentityStatus, string> = {
   none: 'ยังไม่ยืนยัน',
   verified: 'ยืนยันแล้ว',
-  admin_verified: 'ยืนยันโดย Admin',
+  admin_verified: 'ยืนยันแล้ว',
 };
 
 export const channelLabel: Record<VerifyChannel, string> = {
@@ -98,6 +100,7 @@ const seed: Registrant[] = [
     id: 'REG-DFT0001',
     username: '0105538041238',
     displayName: 'บริษัท ดาต้า มายนิ่ง จำกัด',
+    personName: 'นายวิชัย ใจดี',
     kind: 'corporate',
     email: 'support@datamining.co.th',
     phone: '02-348-8700',
@@ -138,6 +141,7 @@ const seed: Registrant[] = [
     id: 'REG-DFT0002',
     username: '1103700123456',
     displayName: 'นายสมชาย ใจดี',
+    personName: 'นายสมชาย ใจดี',
     kind: 'individual',
     email: 'somchai.j@example.com',
     phone: '081-234-5678',
@@ -168,8 +172,8 @@ const seed: Registrant[] = [
         at: '15/09/2569 14:05:33',
         actor: 'ระบบ',
         action: 'ยืนยันอีเมล',
-        from: 'Not Verified',
-        to: 'Email Verified',
+        from: 'ยังไม่ยืนยันอีเมล',
+        to: 'ยืนยันอีเมลแล้ว',
         note: 'OTP อีเมล',
       },
     ],
@@ -178,6 +182,7 @@ const seed: Registrant[] = [
     id: 'REG-DFT0003',
     username: 'AB1234567',
     displayName: 'Ms. Anna Lee',
+    personName: 'Ms. Anna Lee',
     kind: 'individual',
     email: 'anna.lee@example.com',
     phone: '+66-89-111-2233',
@@ -209,7 +214,7 @@ const seed: Registrant[] = [
         actor: 'นางสาวอรุณี สุขสวัสดี',
         action: 'ยืนยันว่าเป็นบุคคลจริง',
         from: 'ยังไม่ยืนยัน',
-        to: 'ยืนยันโดย Admin',
+        to: 'ยืนยันแล้ว',
         note: 'ตรวจสอบหนังสือเดินทางครบถ้วน',
       },
     ],
@@ -218,6 +223,7 @@ const seed: Registrant[] = [
     id: 'REG-DFT0004',
     username: '0994000167890',
     displayName: 'สมาคมผู้ผลิตเหล็กไทย',
+    personName: 'นายประเสริฐ เหล็กดี',
     kind: 'association',
     email: 'contact@thaisteel.or.th',
     phone: '02-555-1212',
@@ -247,8 +253,8 @@ const seed: Registrant[] = [
         at: '21/09/2569 08:15:00',
         actor: 'นางสาวอรุณี สุขสวัสดี',
         action: 'เปลี่ยนสถานะบัญชี',
-        from: 'Active',
-        to: 'Inactive',
+        from: 'เปิดใช้งาน',
+        to: 'ปิดใช้งาน',
         note: 'รอการยืนยันอีเมล',
       },
     ],
@@ -257,6 +263,7 @@ const seed: Registrant[] = [
     id: 'REG-DFT0005',
     username: '0105569012345',
     displayName: 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)',
+    personName: 'นายกิตติคม พิพัฒน์',
     kind: 'corporate',
     email: 'kittikomp@ssi-steel.com',
     phone: '02-630-0300',
@@ -287,6 +294,7 @@ const seed: Registrant[] = [
     id: 'REG-DFT0006',
     username: '1101700123456',
     displayName: 'นางสาวมาลี ศรีสุข',
+    personName: 'นางสาวมาลี ศรีสุข',
     kind: 'individual',
     email: 'malee.s@example.com',
     phone: '092-445-7788',
@@ -330,8 +338,8 @@ export class Registrants {
   setActive(id: string, active: boolean, actor: string, note: string): boolean {
     return this.patch(id, (row) => {
       if (row.active === active) return false;
-      const from = row.active ? 'Active' : 'Inactive';
-      const to = active ? 'Active' : 'Inactive';
+      const from = row.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+      const to = active ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
       row.active = active;
       row.audit.unshift({
         id: auditId(),
@@ -347,20 +355,40 @@ export class Registrants {
   }
 
   verifyIdentity(id: string, actor: string, note: string): boolean {
+    return this.setIdentityStatus(id, 'admin_verified', actor, note || 'ยืนยันว่าเป็นบุคคลจริงโดยผู้ดูแลระบบ');
+  }
+
+  setIdentityStatus(id: string, status: IdentityStatus, actor: string, note: string): boolean {
     return this.patch(id, (row) => {
+      if (row.identityStatus === status) return false;
       const from = identityStatusLabel[row.identityStatus];
-      row.identityStatus = 'admin_verified';
-      row.identityChannel = 'admin_verify';
-      row.identityVerifiedAt = stamp();
-      row.identityActor = actor || 'Admin';
-      row.identityNote = note.trim() || 'ยืนยันว่าเป็นบุคคลจริงโดยผู้ดูแลระบบ';
+      const to = identityStatusLabel[status];
+      row.identityStatus = status;
+      if (status === 'none') {
+        row.identityChannel = 'none';
+        row.identityVerifiedAt = '';
+        row.identityActor = '';
+        row.identityNote = note.trim() || 'ยกเลิกสถานะยืนยันตัวตนโดยผู้ดูแลระบบ';
+      } else if (status === 'admin_verified') {
+        row.identityChannel = 'admin_verify';
+        row.identityVerifiedAt = stamp();
+        row.identityActor = actor || 'Admin';
+        row.identityNote = note.trim() || 'ยืนยันว่าเป็นบุคคลจริงโดยผู้ดูแลระบบ';
+      } else {
+        if (row.identityChannel === 'none' || row.identityChannel === 'admin_verify') {
+          row.identityChannel = 'email_otp';
+        }
+        row.identityVerifiedAt = stamp();
+        row.identityActor = actor || 'Admin';
+        row.identityNote = note.trim() || 'ปรับสถานะยืนยันตัวตนโดยผู้ดูแลระบบ';
+      }
       row.audit.unshift({
         id: auditId(),
-        at: row.identityVerifiedAt,
-        actor: row.identityActor,
-        action: 'ยืนยันว่าเป็นบุคคลจริง',
+        at: stamp(),
+        actor: actor || 'Admin',
+        action: 'ปรับสถานะยืนยันตัวตน',
         from,
-        to: identityStatusLabel.admin_verified,
+        to,
         note: row.identityNote,
       });
       return true;
@@ -383,7 +411,14 @@ export class Registrants {
       if (!raw) return structuredClone(seed);
       const parsed = JSON.parse(raw) as Registrant[];
       if (!Array.isArray(parsed) || !parsed.length) return structuredClone(seed);
-      return parsed;
+      return parsed.map((row) => {
+        if (row.personName) return row;
+        const fromSeed = seed.find((item) => item.id === row.id);
+        return {
+          ...row,
+          personName: fromSeed?.personName || (row.kind === 'individual' ? row.displayName : ''),
+        };
+      });
     } catch {
       return structuredClone(seed);
     }

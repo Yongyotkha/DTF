@@ -15,7 +15,12 @@ const copy = {
     associationAction: 'เลือกลงทะเบียนสมาคมการค้า',
     stepAgreement: 'ข้อตกลง',
     stepDetails: 'กรอกข้อมูล',
-    stepAccess: 'การเข้าใช้งาน',
+    stepDetailsDesc: 'ข้อมูลส่วนบุคคลและเอกสาร',
+    stepAccess: 'กำหนดบัญชี',
+    stepAccessDesc: 'รหัสผ่านและยืนยัน OTP',
+    stepDone: 'เสร็จสิ้น',
+    stepDoneDesc: 'ลงทะเบียนสำเร็จ',
+    stepProgressLabel: 'ขั้นตอนการลงทะเบียน',
     agreementTitle:
       'ข้อตกลงและเงื่อนไขการสมัครขอรับชื่อผู้ใช้งาน (username) และรหัสผ่าน (password) และการใช้บริการระบบอิเล็กทรอนิกส์มาตรการเยียวยาทางการค้า ของกรมการค้าต่างประเทศ กระทรวงพาณิชย์',
     pledge:
@@ -29,7 +34,7 @@ const copy = {
     accessLead: 'ตั้งรหัสผ่านสำหรับเข้าใช้งานระบบอย่างปลอดภัย',
     formLead: 'โปรดกรอกข้อมูลให้ครบถ้วน',
     usernameAuto: 'ชื่อผู้ใช้งานถูกกำหนดโดยระบบอัตโนมัติจากข้อมูลที่ท่านลงทะเบียน',
-    passRequirements: 'เงื่อนไขการตั้งรหัสผ่าน',
+    passRequirements: 'ข้อกำหนดในการตั้งรหัสผ่าน',
     passPassed: 'ผ่าน',
     passRulesUnit: 'เงื่อนไข',
     passRuleLength: 'ความยาว 8–16 ตัวอักษร',
@@ -46,7 +51,10 @@ const copy = {
     confirmRegister: 'ยืนยันการลงทะเบียน',
     doneTitle: 'ลงทะเบียนสำเร็จ',
     doneBody: 'บัญชีผู้ใช้งานของท่านได้รับการลงทะเบียนเรียบร้อยแล้ว',
-    goLogin: 'ไปยังหน้าเข้าสู่ระบบ',
+    doneLead: 'ท่านสามารถเข้าสู่ระบบเพื่อเริ่มใช้งานได้ทันที',
+    doneOrgLine1: 'กองปกป้องและตอบโต้ทางการค้า',
+    doneOrgLine2: 'กรมการค้าต่างประเทศ กระทรวงพาณิชย์',
+    goLogin: 'เข้าสู่ระบบ',
     backLogin: 'กลับหน้าเข้าสู่ระบบ',
   },
   en: {
@@ -63,7 +71,12 @@ const copy = {
     associationAction: 'Register as trade association',
     stepAgreement: 'Agreement',
     stepDetails: 'Details',
-    stepAccess: 'Access',
+    stepDetailsDesc: 'Personal information and documents',
+    stepAccess: 'Account setup',
+    stepAccessDesc: 'Password and OTP verification',
+    stepDone: 'Complete',
+    stepDoneDesc: 'Registration successful',
+    stepProgressLabel: 'Registration progress',
     agreementTitle:
       'Terms and conditions for registering a username and password and using the electronic trade remedy system of the Department of Foreign Trade, Ministry of Commerce',
     pledge:
@@ -94,7 +107,10 @@ const copy = {
     confirmRegister: 'Confirm registration',
     doneTitle: 'Registration successful',
     doneBody: 'Your user account has been registered successfully.',
-    goLogin: 'Go to sign in',
+    doneLead: 'You can sign in to start using the system right away.',
+    doneOrgLine1: 'Trade Interests and Remedies Division',
+    doneOrgLine2: 'Department of Foreign Trade, Ministry of Commerce',
+    goLogin: 'Sign in',
     backLogin: 'Back to sign in',
   },
 } as const;
@@ -106,5 +122,13 @@ export function registerCopy(lang: AppLang, key: RegisterCopyKey): string {
 }
 
 export function registerStepLabels(lang: AppLang): string[] {
-  return [copy[lang].stepAgreement, copy[lang].stepDetails, copy[lang].stepAccess];
+  return [copy[lang].stepDetails, copy[lang].stepAccess, copy[lang].stepDone];
+}
+
+export function registerFlowSteps(lang: AppLang): { title: string; detail: string }[] {
+  return [
+    { title: copy[lang].stepDetails, detail: copy[lang].stepDetailsDesc },
+    { title: copy[lang].stepAccess, detail: copy[lang].stepAccessDesc },
+    { title: copy[lang].stepDone, detail: copy[lang].stepDoneDesc },
+  ];
 }

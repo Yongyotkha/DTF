@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Accounts } from '../../accounts';
-import { DftButton } from '../../button/button';
+import { PrefixField } from '../../fields/prefix-field';
 import { InputField } from '../../input-field/input-field';
 import { SideNav } from '../../menu-bar/side-nav';
 import { DftModal } from '../../modal/modal';
@@ -11,33 +12,39 @@ import {
   identityStatusLabel,
   kindLabel,
   Registrant,
-  RegistrantDoc,
   Registrants,
-  SignupChannel,
-  signupLabel,
-  VerifyChannel,
 } from './registrants';
 
-type ConfirmKind = 'active' | 'verify' | '';
+const filterKey = 'dft-admin-registrants-filters';
+
+type ConfirmKind = 'active' | '';
+
+type FilterSnap = {
+  kindFilter: string;
+  identityFilter: string;
+  activeFilter: string;
+  channelFilter: string;
+  dateFrom: string;
+  dateTo: string;
+  page: number;
+};
 
 @Component({
   selector: 'app-admin-registrants-page',
-  imports: [TopHeader, SideNav, DftButton, DftModal, InputField, StatusTag],
+  imports: [TopHeader, SideNav, DftModal, InputField, PrefixField, StatusTag],
   templateUrl: './admin-registrants-page.html',
   styleUrl: './admin-registrants-page.css',
 })
-export class AdminRegistrantsPage {
+export class AdminRegistrantsPage implements OnInit {
   private readonly store = inject(Registrants);
   private readonly accounts = inject(Accounts);
+  private readonly router = inject(Router);
 
   protected readonly kindLabel = kindLabel;
   protected readonly identityStatusLabel = identityStatusLabel;
   protected readonly channelLabel = channelLabel;
-  protected readonly signupLabel = signupLabel;
 
-  protected readonly query = signal('');
   protected readonly kindFilter = signal('ทั้งหมด');
-  protected readonly emailFilter = signal('ทั้งหมด');
   protected readonly identityFilter = signal('ทั้งหมด');
   protected readonly activeFilter = signal('ทั้งหมด');
   protected readonly channelFilter = signal('ทั้งหมด');
@@ -47,34 +54,39 @@ export class AdminRegistrantsPage {
   protected readonly pageSize = 8;
   protected readonly tick = signal(0);
 
-  protected readonly detailId = signal('');
   protected readonly confirmKind = signal<ConfirmKind>('');
   protected readonly confirmId = signal('');
-  protected readonly confirmNote = signal('');
   protected readonly pendingActive = signal(false);
   protected readonly successOpen = signal(false);
   protected readonly deniedOpen = signal(false);
 
   protected readonly kindOptions = ['ทั้งหมด', 'นิติบุคคล', 'บุคคลธรรมดา', 'สมาคมการค้า'];
-  protected readonly emailOptions = ['ทั้งหมด', 'Email Verified', 'Not Verified'];
-  protected readonly identityOptions = ['ทั้งหมด', 'ยังไม่ยืนยัน', 'ยืนยันแล้ว', 'ยืนยันโดย Admin'];
-  protected readonly activeOptions = ['ทั้งหมด', 'Active', 'Inactive'];
+  protected readonly identityOptions = ['ทั้งหมด', 'ยังไม่ยืนยัน', 'ยืนยันแล้ว'];
+  protected readonly activeOptions = ['ทั้งหมด', 'เปิดใช้งาน', 'ปิดใช้งาน'];
   protected readonly channelOptions = ['ทั้งหมด', 'Email OTP', 'SSO', 'Admin Verify', 'ThaiID', '—'];
+
+  protected readonly allRows = computed(() => {
+    this.tick();
+    return this.store.list();
+  });
+
+  protected readonly summary = computed(() => {
+    const rows = this.allRows();
+    return {
+      total: rows.length,
+      verified: rows.filter((r) => r.identityStatus === 'verified' || r.identityStatus === 'admin_verified').length,
+      unverified: rows.filter((r) => r.identityStatus === 'none').length,
+    };
+  });
 
   protected readonly filtered = computed(() => {
     this.tick();
-    const q = this.query().trim().toLowerCase();
     return this.store.list().filter((row) => {
-      if (q) {
-        const hay = [row.displayName, row.email, row.username, row.id].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       if (this.kindFilter() !== 'ทั้งหมด' && kindLabel[row.kind] !== this.kindFilter()) return false;
-      if (this.emailFilter() === 'Email Verified' && !row.emailVerified) return false;
-      if (this.emailFilter() === 'Not Verified' && row.emailVerified) return false;
-      if (this.identityFilter() !== 'ทั้งหมด' && identityStatusLabel[row.identityStatus] !== this.identityFilter()) return false;
-      if (this.activeFilter() === 'Active' && !row.active) return false;
-      if (this.activeFilter() === 'Inactive' && row.active) return false;
+      if (this.identityFilter() === 'ยังไม่ยืนยัน' && row.identityStatus !== 'none') return false;
+      if (this.identityFilter() === 'ยืนยันแล้ว' && row.identityStatus === 'none') return false;
+      if (this.activeFilter() === 'เปิดใช้งาน' && !row.active) return false;
+      if (this.activeFilter() === 'ปิดใช้งาน' && row.active) return false;
       if (this.channelFilter() !== 'ทั้งหมด' && channelLabel[row.identityChannel] !== this.channelFilter()) return false;
       if (!this.inDateRange(row.registeredAt, this.dateFrom(), this.dateTo())) return false;
       return true;
@@ -91,58 +103,50 @@ export class AdminRegistrantsPage {
     return this.filtered().slice(start, start + this.pageSize);
   });
 
-  protected readonly detail = computed(() => {
-    this.tick();
-    const id = this.detailId();
-    return id ? this.store.byId(id) : null;
-  });
-
-  protected readonly docGroups = computed(() => {
-    const row = this.detail();
-    if (!row) return [] as { category: string; docs: RegistrantDoc[] }[];
-    const map = new Map<string, RegistrantDoc[]>();
-    for (const doc of row.docs) {
-      const list = map.get(doc.category) ?? [];
-      list.push(doc);
-      map.set(doc.category, list);
-    }
-    return [...map.entries()].map(([category, docs]) => ({ category, docs }));
-  });
-
-  protected setQuery(value: string): void {
-    this.query.set(value);
-    this.page.set(1);
+  ngOnInit(): void {
+    this.restoreFilters();
   }
 
-  protected setFilter(kind: 'kind' | 'email' | 'identity' | 'active' | 'channel', value: string): void {
+  protected setFilter(kind: 'kind' | 'identity' | 'active' | 'channel', value: string): void {
     if (kind === 'kind') this.kindFilter.set(value);
-    if (kind === 'email') this.emailFilter.set(value);
     if (kind === 'identity') this.identityFilter.set(value);
     if (kind === 'active') this.activeFilter.set(value);
     if (kind === 'channel') this.channelFilter.set(value);
     this.page.set(1);
+    this.persistFilters();
   }
 
   protected setDateFrom(value: string): void {
     this.dateFrom.set(value);
     this.page.set(1);
+    this.persistFilters();
   }
 
   protected setDateTo(value: string): void {
     this.dateTo.set(value);
     this.page.set(1);
+    this.persistFilters();
+  }
+
+  protected clearFilters(): void {
+    this.kindFilter.set('ทั้งหมด');
+    this.identityFilter.set('ทั้งหมด');
+    this.activeFilter.set('ทั้งหมด');
+    this.channelFilter.set('ทั้งหมด');
+    this.dateFrom.set('');
+    this.dateTo.set('');
+    this.page.set(1);
+    this.persistFilters();
   }
 
   protected setPage(value: number): void {
     this.page.set(Math.min(Math.max(1, value), this.pages().length));
+    this.persistFilters();
   }
 
   protected openDetail(id: string): void {
-    this.detailId.set(id);
-  }
-
-  protected closeDetail(): void {
-    this.detailId.set('');
+    this.persistFilters();
+    void this.router.navigate(['/admin/registrants', id]);
   }
 
   protected askToggle(row: Registrant): void {
@@ -153,17 +157,6 @@ export class AdminRegistrantsPage {
     this.confirmKind.set('active');
     this.confirmId.set(row.id);
     this.pendingActive.set(!row.active);
-    this.confirmNote.set('');
-  }
-
-  protected askVerify(id: string): void {
-    if (!this.canManage()) {
-      this.deniedOpen.set(true);
-      return;
-    }
-    this.confirmKind.set('verify');
-    this.confirmId.set(id);
-    this.confirmNote.set('');
   }
 
   protected onConfirm(action: string): void {
@@ -179,13 +172,7 @@ export class AdminRegistrantsPage {
     }
     const id = this.confirmId();
     const actor = this.accounts.personName || this.accounts.roleName || 'Admin';
-    const note = this.confirmNote();
-    let ok = false;
-    if (this.confirmKind() === 'active') {
-      ok = this.store.setActive(id, this.pendingActive(), actor, note);
-    } else if (this.confirmKind() === 'verify') {
-      ok = this.store.verifyIdentity(id, actor, note);
-    }
+    const ok = this.store.setActive(id, this.pendingActive(), actor, '');
     this.confirmKind.set('');
     this.confirmId.set('');
     if (ok) {
@@ -203,46 +190,15 @@ export class AdminRegistrantsPage {
     return 'neutral';
   }
 
-  protected activeTone(active: boolean): StatusTone {
-    return active ? 'success' : 'danger';
-  }
-
-  protected channelTone(channel: VerifyChannel): StatusTone {
-    if (channel === 'sso' || channel === 'thaiid') return 'info';
-    if (channel === 'admin_verify') return 'warning';
-    if (channel === 'email_otp') return 'success';
-    return 'neutral';
-  }
-
-  protected signupTone(channel: SignupChannel): StatusTone {
-    return channel === 'sso' ? 'info' : 'neutral';
-  }
-
-  protected viewDoc(doc: RegistrantDoc): void {
-    window.open(doc.href, '_blank', 'noopener');
-  }
-
-  protected downloadDoc(doc: RegistrantDoc): void {
-    const link = document.createElement('a');
-    link.href = doc.href;
-    link.download = doc.name;
-    link.rel = 'noopener';
-    link.click();
-  }
-
   protected rowIndex(i: number): number {
     return (this.page() - 1) * this.pageSize + i + 1;
   }
 
   protected confirmHeading(): string {
-    if (this.confirmKind() === 'verify') return 'ยืนยันว่าเป็นบุคคลจริง';
     return this.pendingActive() ? 'ยืนยันการเปิดใช้งานบัญชี' : 'ยืนยันการปิดใช้งานบัญชี';
   }
 
   protected confirmDetail(): string {
-    if (this.confirmKind() === 'verify') {
-      return 'ระบบจะบันทึกสถานะยืนยันตัวตนเป็น “ยืนยันโดย Admin” และเก็บผู้ดำเนินการพร้อมหมายเหตุใน Audit Log';
-    }
     return this.pendingActive()
       ? 'บัญชีจะกลับมาใช้งานได้ แต่ข้อมูลและประวัติเดิมยังคงอยู่ครบถ้วน'
       : 'การปิดใช้งานจะไม่ลบข้อมูลผู้ลงทะเบียน เพียงระงับการเข้าใช้งานระบบ';
@@ -250,6 +206,38 @@ export class AdminRegistrantsPage {
 
   private canManage(): boolean {
     return this.accounts.role === 'admin';
+  }
+
+  private persistFilters(): void {
+    const snap: FilterSnap = {
+      kindFilter: this.kindFilter(),
+      identityFilter: this.identityFilter(),
+      activeFilter: this.activeFilter(),
+      channelFilter: this.channelFilter(),
+      dateFrom: this.dateFrom(),
+      dateTo: this.dateTo(),
+      page: this.page(),
+    };
+    sessionStorage.setItem(filterKey, JSON.stringify(snap));
+  }
+
+  private restoreFilters(): void {
+    try {
+      const raw = sessionStorage.getItem(filterKey);
+      if (!raw) return;
+      const snap = JSON.parse(raw) as FilterSnap;
+      this.kindFilter.set(snap.kindFilter || 'ทั้งหมด');
+      const identity = snap.identityFilter || 'ทั้งหมด';
+      this.identityFilter.set(identity === 'ยืนยันโดย Admin' ? 'ยืนยันแล้ว' : identity);
+      const active = snap.activeFilter || 'ทั้งหมด';
+      this.activeFilter.set(active === 'Active' ? 'เปิดใช้งาน' : active === 'Inactive' ? 'ปิดใช้งาน' : active);
+      this.channelFilter.set(snap.channelFilter || 'ทั้งหมด');
+      this.dateFrom.set(snap.dateFrom || '');
+      this.dateTo.set(snap.dateTo || '');
+      this.page.set(snap.page || 1);
+    } catch {
+      /* ignore */
+    }
   }
 
   private inDateRange(registeredAt: string, from: string, to: string): boolean {

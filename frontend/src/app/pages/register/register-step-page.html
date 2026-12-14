@@ -1,27 +1,62 @@
 <div class="screen">
   <app-top-header class="fluid" [account]="false" />
 
+  @if (showRegisterStepper) {
+    <nav class="reg-stepper" [attr.aria-label]="t('stepProgressLabel')">
+      <ol class="reg-stepper__list">
+        @for (item of registerFlowItems; track item.title; let i = $index) {
+          <li
+            class="reg-stepper__item"
+            [class.reg-stepper__item--done]="i + 1 < registerFlowCurrent"
+            [class.reg-stepper__item--current]="i + 1 === registerFlowCurrent"
+          >
+            <span class="reg-stepper__mark" aria-hidden="true">
+              @if (i + 1 < registerFlowCurrent) {
+                <svg viewBox="0 0 16 16" width="16" height="16">
+                  <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              } @else {
+                <span>{{ i + 1 }}</span>
+              }
+            </span>
+            <span class="reg-stepper__title">{{ item.title }}</span>
+            <span class="reg-stepper__desc">{{ item.detail }}</span>
+          </li>
+        }
+      </ol>
+    </nav>
+  }
+
   <section class="sheet" [class.sheet--form]="showFormChrome" [class.sheet--done]="registered()">
     @if (registered()) {
       <div class="done">
-        <svg class="done__badge" viewBox="0 0 54 54" aria-hidden="true">
-          <circle cx="27" cy="27" r="27" fill="currentColor"/>
-          <path class="done__check" d="M16 28l7 7 15-16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <div class="done__icon" aria-hidden="true">
+          <span class="done__ring"></span>
+          <span class="done__spark done__spark--a"></span>
+          <span class="done__spark done__spark--b"></span>
+          <span class="done__spark done__spark--c"></span>
+          <span class="done__badge">
+            <svg viewBox="0 0 24 24" width="28" height="28">
+              <path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
         <h2>{{ t('doneTitle') }}</h2>
-        <p>{{ t('doneBody') }}</p>
-        <app-button [label]="t('goLogin')" (click)="goLogin()" />
+        <div class="done__copy">
+          <p>{{ t('doneBody') }}</p>
+          <p>{{ t('doneLead') }}</p>
+        </div>
+        <app-button [label]="t('goLogin')" (click)="goLogin()">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round"/>
+            <path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round"/>
+          </svg>
+        </app-button>
       </div>
     } @else if (showFormChrome) {
       <header class="form-head" [class.form-head--access]="isAccessForm">
         @if (isAccessForm) {
           <div class="form-head__access">
-            <span class="form-head__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 9.8C7.9 19.4 5 15.5 5 11V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                <path d="M9.5 12.2l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </span>
             <div class="form-head__copy">
               <h2>{{ t('accessTitle') }}</h2>
               <p>{{ t('accessLead') }}</p>
@@ -282,26 +317,32 @@
           <div class="docs-attach span-2">
             <div class="docs-attach__head">
               <h4 class="docs-attach__title">เอกสารประกอบการลงทะเบียน</h4>
-              <span class="docs-attach__count">แนบแล้ว {{ section3AttachedCount }}/{{ section3AttachTotal }}</span>
+              <span class="docs-attach__count">แนบแล้ว {{ section3AttachedCount }}/{{ section3AttachTotal }} รายการ</span>
             </div>
             <div class="docs-attach__grid">
               @if (hasProxy) {
-                <app-file-field label="หนังสือมอบอำนาจ" [required]="true" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
-                <app-file-field label="ลายเซ็นผู้รับมอบอำนาจ" [required]="true" accept=".png,.jpg,.jpeg" [error]="invalid('proxySign')" [message]="message('proxySign')" [value]="value('proxySign')" (valueChange)="setValue('proxySign', $event)" (blurred)="touch('proxySign')" />
+                <app-file-field variant="card" label="หนังสือมอบอำนาจ" [required]="true" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
+                <app-file-field variant="card" label="ลายเซ็นผู้รับมอบอำนาจ" [required]="true" accept=".png,.jpg,.jpeg" [error]="invalid('proxySign')" [message]="message('proxySign')" [value]="value('proxySign')" (valueChange)="setValue('proxySign', $event)" (blurred)="touch('proxySign')" />
               }
               @if (registrantType === 'corporate') {
-                <app-file-field label="หนังสือรับรองนิติบุคคล" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
-                <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+                <app-file-field variant="card" label="หนังสือรับรองนิติบุคคล" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
+                <app-file-field variant="card" label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
               } @else if (registrantType === 'individual') {
-                <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
-                <app-file-field [label]="identityCopyLabel" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('identityDoc')" [message]="message('identityDoc')" [value]="value('identityDoc')" (valueChange)="setValue('identityDoc', $event)" (blurred)="touch('identityDoc')" />
+                <app-file-field variant="card" label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+                <app-file-field variant="card" [label]="identityCopyLabel" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('identityDoc')" [message]="message('identityDoc')" [value]="value('identityDoc')" (valueChange)="setValue('identityDoc', $event)" (blurred)="touch('identityDoc')" />
               } @else if (registrantType === 'association') {
-                <app-file-field [label]="certLabel" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
-                <app-file-field label="ไฟล์ลายเซ็น" accept=".png,.jpg,.jpeg" [error]="invalid('signature')" [message]="message('signature')" [value]="value('signature')" (valueChange)="setValue('signature', $event)" (blurred)="touch('signature')" />
-                <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+                <app-file-field variant="card" [label]="certLabel" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
+                <app-file-field variant="card" label="ไฟล์ลายเซ็น" accept=".png,.jpg,.jpeg" [error]="invalid('signature')" [message]="message('signature')" [value]="value('signature')" (valueChange)="setValue('signature', $event)" (blurred)="touch('signature')" />
+                <app-file-field variant="card" label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
               }
             </div>
-            <p class="docs-attach__note">{{ section3AcceptNote }}</p>
+            <p class="docs-attach__note">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M8 7v4M8 5.2v.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <span>{{ section3AcceptNote }}</span>
+            </p>
           </div>
         }
       </div>
@@ -386,18 +427,18 @@
       </div>
     } @else if (isAccessForm) {
       <div class="access">
-        <div class="access__user">
-          <app-input-field
-            class="block"
-            [label]="fieldBy('username').label"
-            [required]="true"
-            [editable]="false"
-            [state]="usernameState()"
-            [value]="value('username')"
-          />
-          <p class="access__note">{{ t('usernameAuto') }}</p>
-        </div>
-        <div class="access__creds">
+        <div class="access__row">
+          <div class="access__user">
+            <app-input-field
+              class="block"
+              [label]="fieldBy('username').label"
+              [required]="true"
+              [editable]="false"
+              [state]="usernameState()"
+              [value]="value('username')"
+            />
+            <p class="access__note">{{ t('usernameAuto') }}</p>
+          </div>
           <div class="access__pass">
             <app-input-field
               class="block"
@@ -427,34 +468,29 @@
               (valueChange)="setValue('confirm', $event)"
               (blurred)="touch('confirm')"
             />
+            @if (accessConfirmHelper()) {
+              <p class="access__match" aria-live="polite" [attr.data-tone]="accessConfirmState() === 'success' ? 'pass' : 'fail'">{{ accessConfirmHelper() }}</p>
+            }
           </div>
-          @if (accessConfirmHelper()) {
-            <p class="access__match" aria-live="polite" [attr.data-tone]="accessConfirmState() === 'success' ? 'pass' : 'fail'">{{ accessConfirmHelper() }}</p>
-          }
         </div>
         <div class="pass-check" aria-live="polite" [attr.data-tick]="accessTick()">
           <div class="pass-check__head">
-            <span class="pass-check__title">
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 9.8C7.9 19.4 5 15.5 5 11V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-              </svg>
-              {{ t('passRequirements') }}
-            </span>
+            <span class="pass-check__title">{{ t('passRequirements') }}</span>
             <span class="pass-check__count" [attr.data-complete]="passwordPassedCount === 5 ? 'true' : null">{{ t('passPassed') }} {{ passwordPassedCount }}/5 {{ t('passRulesUnit') }}</span>
-          </div>
-          <div class="pass-check__bar" aria-hidden="true">
-            @for (rule of passwordChecklist; track rule.id) {
-              <span class="pass-check__seg" [attr.data-on]="rule.tone === 'pass' ? 'true' : null"></span>
-            }
           </div>
           <ul class="pass-check__list">
             @for (rule of passwordChecklist; track rule.id) {
               <li class="pass-check__item" [attr.data-tone]="rule.tone">
                 <span class="pass-check__mark" aria-hidden="true">
                   @if (rule.tone === 'pass') {
-                    <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg viewBox="0 0 20 20" width="18" height="18">
+                      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                      <path d="M6.2 10.2l2.4 2.4 5-5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                   } @else {
-                    <span class="pass-check__dot"></span>
+                    <svg viewBox="0 0 20 20" width="18" height="18">
+                      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    </svg>
                   }
                 </span>
                 <span>{{ rule.label }}</span>
@@ -462,13 +498,6 @@
             }
           </ul>
         </div>
-        <p class="access__otp">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path d="M4 6.5h16v11H4v-11Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            <path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>{{ t('accessOtpNote') }}</span>
-        </p>
       </div>
       @if (kind === 'corporate' && step === 3) {
         <div class="sso-link">
@@ -543,6 +572,13 @@
     </div>
     }
   </section>
+
+  @if (registered()) {
+    <p class="reg-foot">
+      <span>{{ t('doneOrgLine1') }}</span>
+      <span>{{ t('doneOrgLine2') }}</span>
+    </p>
+  }
 </div>
 
 @if (addingDirector()) {

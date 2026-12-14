@@ -21,7 +21,7 @@ import { AddressSelect } from './address-select';
 import { Locale } from '../../locale/locale';
 import { agreementText, agreementTextEn } from './agreement';
 import { DraftSso, DraftSsoProvider, RegisterDraft } from './register-draft';
-import { registerCopy, type RegisterCopyKey } from './register-i18n';
+import { registerCopy, registerFlowSteps, type RegisterCopyKey } from './register-i18n';
 import { ThaiAddress } from './thai-address';
 
 type Kind = 'corporate' | 'individual' | 'association';
@@ -620,6 +620,23 @@ export class RegisterStepPage implements OnInit, OnDestroy {
 
   protected get showFormChrome(): boolean {
     return this.step > 1 && this.step < 4;
+  }
+
+  protected get showRegisterStepper(): boolean {
+    return this.step >= 2;
+  }
+
+  /** Visual stepper index 1–3; 4 = all complete. Agreement (page step 1) is excluded. */
+  protected get registerFlowCurrent(): number {
+    if (this.registered()) return 4;
+    if (this.step >= 4) return 3;
+    if (this.step === 3) return 2;
+    if (this.step === 2) return 1;
+    return 0;
+  }
+
+  protected get registerFlowItems(): { title: string; detail: string }[] {
+    return registerFlowSteps(this.locale.lang());
   }
 
   protected registered(): boolean {
