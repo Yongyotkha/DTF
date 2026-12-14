@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 
 @Component({
   selector: 'app-file-field',
@@ -17,14 +17,12 @@ export class FileField implements OnChanges {
   @Output() fileChange = new EventEmitter<File | null>();
   @Output() blurred = new EventEmitter<void>();
 
+  @ViewChild('picker') private picker?: ElementRef<HTMLInputElement>;
+
   protected previewUrl = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['value'] && !this.value) this.clearPreview();
-  }
-
-  protected get pickLabel(): string {
-    return this.value ? 'เปลี่ยนไฟล์' : 'เลือกไฟล์';
   }
 
   protected picked(event: Event): void {
@@ -53,6 +51,7 @@ export class FileField implements OnChanges {
     event.preventDefault();
     event.stopPropagation();
     this.clearPreview();
+    if (this.picker?.nativeElement) this.picker.nativeElement.value = '';
     this.valueChange.emit('');
     this.fileChange.emit(null);
     this.blurred.emit();

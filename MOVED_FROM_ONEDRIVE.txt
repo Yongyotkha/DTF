@@ -1,0 +1,7 @@
+โปรเจกต์นี้ย้ายมาจาก
+C:\Users\Acer\OneDrive\เอกสาร\GitHub\DTF
+เมื่อ 14/12/2026
+
+เปิดโฟลเดอร์นี้ใน Cursor: D:\GitHub\DTF
+แล้วรัน frontend ด้วย: cd frontend && npm start
+backend: cd backend && npm start

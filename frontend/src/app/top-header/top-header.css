@@ -97,8 +97,9 @@
 
 .top-header__lang-btn {
   margin: 0;
-  padding: 0;
+  padding: 2px 8px;
   border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
@@ -107,11 +108,14 @@
   line-height: 21px;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: color var(--motion-state);
+  transition:
+    color var(--motion-state),
+    background-color var(--motion-state);
 }
 
 .top-header__lang-btn.on {
-  color: var(--color-selected-orange);
+  background: var(--color-selected-orange);
+  color: var(--color-white);
 }
 
 .top-header__lang-btn:hover {
@@ -119,12 +123,12 @@
 }
 
 .top-header__lang-btn.on:hover {
-  color: color-mix(in srgb, var(--color-selected-orange) 82%, var(--color-primary));
+  background: var(--color-selected-orange);
+  color: var(--color-white);
 }
 
 .top-header__lang-btn:focus-visible {
   outline: none;
-  border-radius: 4px;
   box-shadow: var(--state-focus-ring);
 }
 

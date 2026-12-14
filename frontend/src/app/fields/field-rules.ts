@@ -77,8 +77,22 @@ export function usernameOk(value: string): boolean {
   return /^[A-Za-z0-9]{6,32}$/.test(value.trim());
 }
 
+export type PasswordRuleId = 'length' | 'upper' | 'lower' | 'digit' | 'special';
+
+/** Same checks as passwordOk — for UI checklist only. */
+export function passwordRuleChecks(value: string): Record<PasswordRuleId, boolean> {
+  return {
+    length: value.length >= 8 && value.length <= 16,
+    upper: /[A-Z]/.test(value),
+    lower: /[a-z]/.test(value),
+    digit: /\d/.test(value),
+    special: /[^A-Za-z0-9]/.test(value),
+  };
+}
+
 export function passwordOk(value: string): boolean {
-  return value.length >= 8 && value.length <= 16 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
+  const rules = passwordRuleChecks(value);
+  return rules.length && rules.upper && rules.lower && rules.digit && rules.special;
 }
 
 const emptyMessage = 'โปรดกรอกข้อมูลให้ครบถ้วน';

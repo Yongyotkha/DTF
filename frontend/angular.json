@@ -2,7 +2,12 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "cache": {
+      "enabled": true,
+      "environment": "all",
+      "path": "C:/Users/Acer/AppData/Local/dft-ng-cache"
+    }
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -85,6 +90,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "poll": 2000
+          },
           "configurations": {
             "production": {
               "buildTarget": "frontend:build:production"

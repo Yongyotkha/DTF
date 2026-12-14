@@ -6,7 +6,7 @@
 .upload {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   margin: 0;
   color: var(--color-primary);
@@ -22,30 +22,86 @@
   gap: 8px;
 }
 
-.upload span span {
+.upload__label span {
   color: var(--color-error-red);
 }
 
-.upload label {
-  display: inline-flex;
+.upload__control {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 10px;
   box-sizing: border-box;
-  width: fit-content;
-  height: 39px;
-  padding: 10px 16px;
-  border: 1px solid var(--color-primary);
+  min-height: 40px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-white);
-  color: var(--color-primary);
-  font-size: 16px;
-  line-height: 19px;
-  cursor: pointer;
   transition:
-    background-color var(--motion-state),
     border-color var(--motion-state),
-    box-shadow var(--motion-state);
+    box-shadow var(--motion-state),
+    background-color var(--motion-state);
+}
+
+.upload--filled .upload__control {
+  border-color: var(--color-border);
+  background: var(--color-white);
+}
+
+.upload--error .upload__control {
+  border: 1.5px solid var(--color-error-red);
+}
+
+.upload__control:focus-within {
+  box-shadow: var(--state-focus-ring);
+}
+
+.upload__lead {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.upload--filled .upload__lead {
+  color: var(--color-success);
+}
+
+.upload__lead svg {
+  width: 18px;
+  height: 18px;
+}
+
+.upload__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.upload__empty,
+.upload__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload__name {
+  color: var(--color-primary);
+}
+
+.upload__ok {
+  color: var(--color-success);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.upload__actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
 .upload input {
@@ -56,66 +112,75 @@
   clip: rect(0 0 0 0);
 }
 
-.upload label:hover {
+.upload__pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-primary);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-state),
+    border-color var(--motion-state);
+}
+
+.upload__pick:hover {
   background: var(--color-bg-page);
 }
 
-.upload label:focus-within {
-  box-shadow: var(--state-focus-ring);
+.upload__pick--ghost {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  text-decoration: underline;
+  font-size: 13px;
+  line-height: 18px;
 }
 
-.upload--error label {
-  border: 1.5px solid var(--color-error-red);
+.upload__pick--ghost:hover {
+  background: transparent;
 }
 
-.file {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.file svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-.file__name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.file__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-
-.file__action {
+.upload__text-btn {
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
   text-decoration: underline;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.file__action:focus-visible {
+.upload__text-btn--danger {
+  color: var(--color-error-red);
+}
+
+.upload__text-btn:focus-visible,
+.upload__pick:focus-within {
   outline: none;
   box-shadow: var(--state-focus-ring);
+  border-radius: 4px;
 }
 
 .note {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 20px;
 }
 
@@ -125,4 +190,16 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 16px;
+}
+
+@media (max-width: 700px) {
+  .upload__control {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .upload__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }

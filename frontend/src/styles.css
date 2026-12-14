@@ -138,3 +138,9 @@ html:has(.fill-upload) {
 app-root {
   display: block;
 }
+
+html.agree-popup-open,
+body.agree-popup-open {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}

@@ -1,0 +1,82 @@
+{
+  "hash": "a1931bf3",
+  "configHash": "d10672d5",
+  "lockfileHash": "789da300",
+  "browserHash": "fefcb5aa",
+  "optimized": {
+    "@angular/common": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/@angular/common/fesm2022/common.mjs",
+      "file": "@angular_common.js",
+      "fileHash": "ec882ac2",
+      "needsInterop": false
+    },
+    "@angular/core": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/@angular/core/fesm2022/core.mjs",
+      "file": "@angular_core.js",
+      "fileHash": "ab02e460",
+      "needsInterop": false
+    },
+    "@angular/core/rxjs-interop": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/@angular/core/fesm2022/rxjs-interop.mjs",
+      "file": "@angular_core_rxjs-interop.js",
+      "fileHash": "53b0d1a3",
+      "needsInterop": false
+    },
+    "@angular/platform-browser": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
+      "file": "@angular_platform-browser.js",
+      "fileHash": "cc026990",
+      "needsInterop": false
+    },
+    "@angular/router": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/@angular/router/fesm2022/router.mjs",
+      "file": "@angular_router.js",
+      "fileHash": "8d341155",
+      "needsInterop": false
+    },
+    "jszip": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/jszip/dist/jszip.min.js",
+      "file": "jszip.js",
+      "fileHash": "69129a82",
+      "needsInterop": true
+    },
+    "qrcode": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/qrcode/lib/browser.js",
+      "file": "qrcode.js",
+      "fileHash": "0f82a6fa",
+      "needsInterop": true
+    },
+    "rxjs": {
+      "src": "D:/GitHub/DTF/frontend/node_modules/rxjs/dist/esm5/index.js",
+      "file": "rxjs.js",
+      "fileHash": "25623123",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "_resource-chunk-DCgbZZMR": {
+      "file": "_resource-chunk-DCgbZZMR.js",
+      "isDynamicEntry": false
+    },
+    "common-jirg_1Y5": {
+      "file": "common-jirg_1Y5.js",
+      "isDynamicEntry": false
+    },
+    "core-BZqsseOh": {
+      "file": "core-BZqsseOh.js",
+      "isDynamicEntry": false
+    },
+    "esm5-DYNb5pjm": {
+      "file": "esm5-DYNb5pjm.js",
+      "isDynamicEntry": false
+    },
+    "platform-browser-BpES2UZ0": {
+      "file": "platform-browser-BpES2UZ0.js",
+      "isDynamicEntry": false
+    },
+    "rolldown-runtime-CmEholJ9": {
+      "file": "rolldown-runtime-CmEholJ9.js",
+      "isDynamicEntry": false
+    }
+  }
+}

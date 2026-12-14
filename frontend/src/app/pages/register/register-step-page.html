@@ -1,11 +1,6 @@
 <div class="screen">
   <app-top-header class="fluid" [account]="false" />
-  <p class="crumb">
-    <a routerLink="/login">{{ t('memberRegister') }}</a>
-  </p>
-  <div class="stepper-scroll">
-    <app-steps [labels]="stepLabels" [current]="registered() ? 4 : step" />
-  </div>
+
   <section class="sheet" [class.sheet--form]="showFormChrome" [class.sheet--done]="registered()">
     @if (registered()) {
       <div class="done">
@@ -17,21 +12,25 @@
         <p>{{ t('doneBody') }}</p>
         <app-button [label]="t('goLogin')" (click)="goLogin()" />
       </div>
-    } @else if (step === 1) {
-      <h3 class="agreement">{{ t('agreementTitle') }}</h3>
-      <div class="terms" #terms (scroll)="onTermsScroll(terms)">{{ agreement }}</div>
-      <p class="pledge">{{ t('pledge') }}</p>
-      <label class="agree" [class.agree--locked]="!canAccept">
-        <input type="checkbox" [disabled]="!canAccept" [checked]="accepted" (change)="accept($any($event.target).checked)" />
-        <span>{{ t('accept') }}</span>
-      </label>
-      @if (tried() && !accepted) {
-        <p class="hint">{{ t('fillComplete') }}</p>
-      }
     } @else if (showFormChrome) {
-      <header class="form-head">
-        <h2>{{ isAccessForm ? t('accessTitle') : t('formTitle') }}</h2>
-        <p>{{ t('formLead') }}</p>
+      <header class="form-head" [class.form-head--access]="isAccessForm">
+        @if (isAccessForm) {
+          <div class="form-head__access">
+            <span class="form-head__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 9.8C7.9 19.4 5 15.5 5 11V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M9.5 12.2l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="form-head__copy">
+              <h2>{{ t('accessTitle') }}</h2>
+              <p>{{ t('accessLead') }}</p>
+            </div>
+          </div>
+        } @else {
+          <h2>{{ t('formTitle') }}</h2>
+          <p>{{ t('formLead') }}</p>
+        }
       </header>
     }
     @if (isCorporateForm) {
@@ -114,24 +113,74 @@
     } @else if (isIndividualForm) {
       <div class="form-grid">
         <h3 class="part span-2">1. ข้อมูลบุคคลธรรมดา</h3>
-        <fieldset class="choice lead">
-          <legend>ยืนยันตัวตน <span>*</span></legend>
-          <span class="choice__row">
-            <label><input type="radio" name="identity" value="บัตรประจำตัวประชาชน" [checked]="value('identity') === 'บัตรประจำตัวประชาชน'" (change)="setValue('identity', 'บัตรประจำตัวประชาชน')" />บัตรประจำตัวประชาชน</label>
-            <label><input type="radio" name="identity" value="หนังสือเดินทาง" [checked]="value('identity') === 'หนังสือเดินทาง'" (change)="setValue('identity', 'หนังสือเดินทาง')" />หนังสือเดินทาง (passport)</label>
-          </span>
-        </fieldset>
-        <div class="name-row">
-          <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ไทย)" [error]="invalid('prefix')" [message]="message('prefix')" [value]="value('prefix')" (valueChange)="setValue('prefix', $event)" (blurred)="touch('prefix')" />
-          <app-input-field class="block" label="ชื่อ (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('name'))" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
-          <app-input-field class="block" label="ชื่อกลาง (ไทย)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middle'))" [helper]="message('middle')" [value]="value('middle')" (valueChange)="setValue('middle', $event)" (blurred)="touch('middle')" />
-          <app-input-field class="block" label="นามสกุล (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surname'))" [helper]="message('surname')" [value]="value('surname')" (valueChange)="setValue('surname', $event)" (blurred)="touch('surname')" />
+        <div class="id-pick span-2">
+          <div class="id-pick__head">
+            <h4 class="id-pick__title">ยืนยันตัวตน <span aria-hidden="true">*</span></h4>
+            <p class="id-pick__lead">เลือกประเภทเอกสารสำหรับใช้ลงทะเบียนสมาชิก</p>
+          </div>
+          <div class="id-pick__grid" role="radiogroup" aria-label="เลือกเอกสารยืนยันตัวตน" aria-required="true">
+            <button
+              type="button"
+              class="id-pick__card"
+              role="radio"
+              [class.id-pick__card--on]="value('identity') === 'บัตรประจำตัวประชาชน'"
+              [attr.aria-checked]="value('identity') === 'บัตรประจำตัวประชาชน'"
+              (click)="setValue('identity', 'บัตรประจำตัวประชาชน'); touch('identity')"
+            >
+              <span class="id-pick__check" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M3.5 8.2l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="id-pick__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9h5M7 13h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="17" cy="10" r="1.5" fill="currentColor"/></svg>
+              </span>
+              <span class="id-pick__copy">
+                <span class="id-pick__name">บัตรประจำตัวประชาชน</span>
+                <span class="id-pick__name-en">Thai National ID Card</span>
+                <span class="id-pick__desc">ใช้เลขประจำตัวประชาชน 13 หลัก และรหัสหลังบัตรในการลงทะเบียน</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="id-pick__card"
+              role="radio"
+              [class.id-pick__card--on]="value('identity') === 'หนังสือเดินทาง'"
+              [attr.aria-checked]="value('identity') === 'หนังสือเดินทาง'"
+              (click)="setValue('identity', 'หนังสือเดินทาง'); touch('identity')"
+            >
+              <span class="id-pick__check" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M3.5 8.2l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="id-pick__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6 4h9a3 3 0 0 1 3 3v13H9a3 3 0 0 0-3 3V4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 4v16" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="14.5" cy="11" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              </span>
+              <span class="id-pick__copy">
+                <span class="id-pick__name">หนังสือเดินทาง</span>
+                <span class="id-pick__name-en">Passport</span>
+                <span class="id-pick__desc">สำหรับชาวต่างชาติหรือผู้ถือหนังสือเดินทางในการลงทะเบียน</span>
+              </span>
+            </button>
+          </div>
+          <p class="id-pick__hint">กรุณาเลือกเอกสารก่อนกรอกข้อมูลส่วนบุคคล</p>
         </div>
-        <div class="name-row">
-          <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ภาษาอังกฤษ)" [options]="englishPrefixes" [error]="invalid('prefixEn')" [message]="message('prefixEn')" [value]="value('prefixEn')" (valueChange)="setValue('prefixEn', $event)" (blurred)="touch('prefixEn')" />
-          <app-input-field class="block" label="ชื่อ (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('givenEn'))" [helper]="message('givenEn')" [value]="value('givenEn')" (valueChange)="setValue('givenEn', $event)" (blurred)="touch('givenEn')" />
-          <app-input-field class="block" label="ชื่อกลาง (ภาษาอังกฤษ)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middleEn'))" [helper]="message('middleEn')" [value]="value('middleEn')" (valueChange)="setValue('middleEn', $event)" (blurred)="touch('middleEn')" />
-          <app-input-field class="block" label="นามสกุล (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surnameEn'))" [helper]="message('surnameEn')" [value]="value('surnameEn')" (valueChange)="setValue('surnameEn', $event)" (blurred)="touch('surnameEn')" />
+        <div class="name-group">
+          <div class="name-row">
+            <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ไทย)" [error]="invalid('prefix')" [message]="message('prefix')" [value]="value('prefix')" (valueChange)="setValue('prefix', $event)" (blurred)="touch('prefix')" />
+            <app-input-field class="block" label="ชื่อ (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('name'))" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
+          </div>
+          <div class="name-row">
+            <app-input-field class="block" label="ชื่อกลาง (ไทย)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middle'))" [helper]="message('middle')" [value]="value('middle')" (valueChange)="setValue('middle', $event)" (blurred)="touch('middle')" />
+            <app-input-field class="block" label="นามสกุล (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surname'))" [helper]="message('surname')" [value]="value('surname')" (valueChange)="setValue('surname', $event)" (blurred)="touch('surname')" />
+          </div>
+        </div>
+        <div class="name-group">
+          <div class="name-row">
+            <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ภาษาอังกฤษ)" [options]="englishPrefixes" [error]="invalid('prefixEn')" [message]="message('prefixEn')" [value]="value('prefixEn')" (valueChange)="setValue('prefixEn', $event)" (blurred)="touch('prefixEn')" />
+            <app-input-field class="block" label="ชื่อ (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('givenEn'))" [helper]="message('givenEn')" [value]="value('givenEn')" (valueChange)="setValue('givenEn', $event)" (blurred)="touch('givenEn')" />
+          </div>
+          <div class="name-row">
+            <app-input-field class="block" label="ชื่อกลาง (ภาษาอังกฤษ)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middleEn'))" [helper]="message('middleEn')" [value]="value('middleEn')" (valueChange)="setValue('middleEn', $event)" (blurred)="touch('middleEn')" />
+            <app-input-field class="block" label="นามสกุล (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surnameEn'))" [helper]="message('surnameEn')" [value]="value('surnameEn')" (valueChange)="setValue('surnameEn', $event)" (blurred)="touch('surnameEn')" />
+          </div>
         </div>
         @if (value('identity') === 'บัตรประจำตัวประชาชน') {
           <app-id-number-field label="เลขประจำตัวประชาชน" placeholder="1103700123456" [digitsOnly]="true" [maxLength]="13" [state]="stateOf(fieldBy('cardNo'))" [helper]="message('cardNo')" [value]="value('cardNo')" (valueChange)="setValue('cardNo', $event)" (blurred)="touch('cardNo')" />
@@ -189,19 +238,23 @@
           (fieldBlur)="touch($event)"
         />
         <h3 class="part span-2">3. ประเภทผู้ลงทะเบียนและเอกสารประกอบ</h3>
-        <div class="proxy-forms span-2">
-          <span class="proxy-forms__label">แบบฟอร์มดาวน์โหลด</span>
+        <div class="proxy-forms span-2" role="group" aria-label="แบบฟอร์มดาวน์โหลด">
+          <span class="proxy-forms__label">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M3.5 8.5V7a2 2 0 0 1 2-2h4.2l1.6 1.6H18.5a2 2 0 0 1 2 2v1.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3.5 10h17v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M12 12.2v5M12 17.2l-2-2M12 17.2l2-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            แบบฟอร์มดาวน์โหลด
+          </span>
           <ul class="proxy-forms__list">
             @for (doc of proxyFormDownloads; track doc.file) {
               <li class="proxy-forms__item">
-                <svg class="proxy-forms__icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                  <path d="M14 2v6h6M9 13h6M9 17h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="proxy-forms__name">{{ doc.name }}</span>
-                <button type="button" class="proxy-forms__download" (click)="downloadProxyForm(doc)">
-                  <svg viewBox="0 0 12 13" width="12" height="12" aria-hidden="true"><path d="M6 1V9M6 9L3 6M6 9L9 6M1 12H11" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-                  ดาวน์โหลด
+                <button type="button" class="proxy-forms__link" (click)="downloadProxyForm(doc)">
+                  <span class="proxy-forms__name">{{ doc.name }}</span>
+                  <svg class="proxy-forms__dl" viewBox="0 0 12 13" width="14" height="14" aria-hidden="true">
+                    <path d="M6 1V9M6 9L3 6M6 9L9 6M1 12H11" fill="none" stroke="currentColor" stroke-linecap="round" />
+                  </svg>
                 </button>
               </li>
             }
@@ -225,20 +278,31 @@
             <label><input type="radio" name="proxy" value="yes" [checked]="value('proxy') === 'yes'" (change)="setProxy('yes')" />มีผู้รับมอบอำนาจ</label>
           </span>
         </fieldset>
-        @if (hasProxy) {
-          <app-file-field label="หนังสือมอบอำนาจ" [required]="true" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
-          <app-file-field label="ลายเซ็นผู้รับมอบอำนาจ" [required]="true" accept=".png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg" [error]="invalid('proxySign')" [message]="message('proxySign')" [value]="value('proxySign')" (valueChange)="setValue('proxySign', $event)" (blurred)="touch('proxySign')" />
-        }
-        @if (registrantType === 'corporate') {
-          <app-file-field label="หนังสือรับรองนิติบุคคล" [required]="true" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
-          <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
-        } @else if (registrantType === 'individual') {
-          <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
-          <app-file-field [label]="identityCopyLabel" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('identityDoc')" [message]="message('identityDoc')" [value]="value('identityDoc')" (valueChange)="setValue('identityDoc', $event)" (blurred)="touch('identityDoc')" />
-        } @else if (registrantType === 'association') {
-          <app-file-field [label]="certLabel" [required]="true" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
-          <app-file-field label="ไฟล์ลายเซ็น" accept=".png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg" [error]="invalid('signature')" [message]="message('signature')" [value]="value('signature')" (valueChange)="setValue('signature', $event)" (blurred)="touch('signature')" />
-          <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" note="เฉพาะนามสกุล png, jpg, jpeg, pdf" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+        @if (section3AttachTotal > 0) {
+          <div class="docs-attach span-2">
+            <div class="docs-attach__head">
+              <h4 class="docs-attach__title">เอกสารประกอบการลงทะเบียน</h4>
+              <span class="docs-attach__count">แนบแล้ว {{ section3AttachedCount }}/{{ section3AttachTotal }}</span>
+            </div>
+            <div class="docs-attach__grid">
+              @if (hasProxy) {
+                <app-file-field label="หนังสือมอบอำนาจ" [required]="true" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
+                <app-file-field label="ลายเซ็นผู้รับมอบอำนาจ" [required]="true" accept=".png,.jpg,.jpeg" [error]="invalid('proxySign')" [message]="message('proxySign')" [value]="value('proxySign')" (valueChange)="setValue('proxySign', $event)" (blurred)="touch('proxySign')" />
+              }
+              @if (registrantType === 'corporate') {
+                <app-file-field label="หนังสือรับรองนิติบุคคล" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
+                <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+              } @else if (registrantType === 'individual') {
+                <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+                <app-file-field [label]="identityCopyLabel" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('identityDoc')" [message]="message('identityDoc')" [value]="value('identityDoc')" (valueChange)="setValue('identityDoc', $event)" (blurred)="touch('identityDoc')" />
+              } @else if (registrantType === 'association') {
+                <app-file-field [label]="certLabel" [required]="true" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
+                <app-file-field label="ไฟล์ลายเซ็น" accept=".png,.jpg,.jpeg" [error]="invalid('signature')" [message]="message('signature')" [value]="value('signature')" (valueChange)="setValue('signature', $event)" (blurred)="touch('signature')" />
+                <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" accept=".pdf,.png,.jpg,.jpeg" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')" />
+              }
+            </div>
+            <p class="docs-attach__note">{{ section3AcceptNote }}</p>
+          </div>
         }
       </div>
     } @else if (isAssociationForm) {
@@ -322,27 +386,90 @@
       </div>
     } @else if (isAccessForm) {
       <div class="access">
-        @for (field of fields; track field.key) {
+        <div class="access__user">
           <app-input-field
             class="block"
-            [label]="field.label"
-            [required]="field.required || false"
-            [editable]="field.key !== 'username'"
-            [inputType]="field.inputType || 'text'"
-            [reveal]="field.inputType === 'password'"
-            [placeholder]="field.placeholder || ''"
-            [state]="field.key === 'username' ? usernameState() : stateOf(field)"
-            [helper]="message(field.key)"
-            [value]="value(field.key)"
-            (valueChange)="setValue(field.key, $event)"
-            (blurred)="touch(field.key)"
+            [label]="fieldBy('username').label"
+            [required]="true"
+            [editable]="false"
+            [state]="usernameState()"
+            [value]="value('username')"
           />
-        }
+          <p class="access__note">{{ t('usernameAuto') }}</p>
+        </div>
+        <div class="access__creds">
+          <div class="access__pass">
+            <app-input-field
+              class="block"
+              [label]="fieldBy('password').label"
+              [required]="true"
+              [editable]="true"
+              inputType="password"
+              [reveal]="true"
+              [placeholder]="fieldBy('password').placeholder || ''"
+              [state]="accessPasswordState()"
+              [value]="value('password')"
+              (valueChange)="setValue('password', $event)"
+              (blurred)="touch('password')"
+            />
+          </div>
+          <div class="access__confirm">
+            <app-input-field
+              class="block"
+              [label]="fieldBy('confirm').label"
+              [required]="true"
+              [editable]="true"
+              inputType="password"
+              [reveal]="true"
+              [placeholder]="fieldBy('confirm').placeholder || ''"
+              [state]="accessConfirmState()"
+              [value]="value('confirm')"
+              (valueChange)="setValue('confirm', $event)"
+              (blurred)="touch('confirm')"
+            />
+          </div>
+          @if (accessConfirmHelper()) {
+            <p class="access__match" aria-live="polite" [attr.data-tone]="accessConfirmState() === 'success' ? 'pass' : 'fail'">{{ accessConfirmHelper() }}</p>
+          }
+        </div>
+        <div class="pass-check" aria-live="polite" [attr.data-tick]="accessTick()">
+          <div class="pass-check__head">
+            <span class="pass-check__title">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M12 3l7 3v5c0 4.5-2.9 8.4-7 9.8C7.9 19.4 5 15.5 5 11V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              {{ t('passRequirements') }}
+            </span>
+            <span class="pass-check__count" [attr.data-complete]="passwordPassedCount === 5 ? 'true' : null">{{ t('passPassed') }} {{ passwordPassedCount }}/5 {{ t('passRulesUnit') }}</span>
+          </div>
+          <div class="pass-check__bar" aria-hidden="true">
+            @for (rule of passwordChecklist; track rule.id) {
+              <span class="pass-check__seg" [attr.data-on]="rule.tone === 'pass' ? 'true' : null"></span>
+            }
+          </div>
+          <ul class="pass-check__list">
+            @for (rule of passwordChecklist; track rule.id) {
+              <li class="pass-check__item" [attr.data-tone]="rule.tone">
+                <span class="pass-check__mark" aria-hidden="true">
+                  @if (rule.tone === 'pass') {
+                    <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  } @else {
+                    <span class="pass-check__dot"></span>
+                  }
+                </span>
+                <span>{{ rule.label }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+        <p class="access__otp">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M4 6.5h16v11H4v-11Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>{{ t('accessOtpNote') }}</span>
+        </p>
       </div>
-      <p class="pass-help">รหัสผ่านต้องมีความยาว 8-16 ตัวอักษร และประกอบด้วยตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ</p>
-      @if (kind === 'individual' && step === 3) {
-        <p class="pass-help verify-later">การยืนยันตัวตน (ThaiID หรือแนบเอกสารสำหรับชาวต่างชาติ) จะทำเมื่อกดยื่นคำขอ หรือที่หน้า Profile — ขั้นตอนสมัครยืนยันแค่ OTP อีเมล</p>
-      }
       @if (kind === 'corporate' && step === 3) {
         <div class="sso-link">
           <h2>ผูกวิธีเข้าสู่ระบบ</h2>
@@ -400,12 +527,14 @@
     @if (step === 2 && tried() && fields.some(field => stateOf(field) === 'error')) {
       <p class="hint">{{ t('fillComplete') }}</p>
     }
-    @if (!registered()) {
+    @if (!registered() && step > 1) {
     <hr class="rule" />
     <div class="actions">
-      <app-button class="icon-before" type="outline" [label]="t('back')" (click)="back()">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12H3" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M9 6L3 12L9 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-      </app-button>
+      @if (isAccessForm) {
+        <app-button class="icon-before" type="outline" [label]="t('back')" (click)="back()">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12H3" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M9 6L3 12L9 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+        </app-button>
+      }
       @if (step < 4) {
         <app-button [label]="nextLabel" [state]="proceedState" (click)="next()">
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
@@ -487,5 +616,21 @@
 @if (step === 4 && !registered() && kind !== 'individual') {
   <div class="notice" (click)="confirmOtp($event)">
     <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
+  </div>
+}
+@if (showAgreementPopup) {
+  <div class="agree-popup" role="dialog" aria-modal="true" [attr.aria-label]="t('agreementTitle')" (wheel)="onAgreeOverlayScroll($event)" (touchmove)="onAgreeOverlayScroll($event)">
+    <div class="agree-popup__card">
+      <h3 class="agree-popup__title">{{ t('agreementTitle') }}</h3>
+      <div class="agree-popup__terms" #terms (scroll)="onTermsScroll(terms)">{{ agreement }}</div>
+      <label class="agree-popup__check">
+        <input type="checkbox" [checked]="agreeChecked()" (change)="accept($any($event.target).checked)" />
+        <span>{{ t('pledge') }}</span>
+      </label>
+      <div class="agree-popup__actions">
+        <app-button type="primary" [label]="t('consentYes')" [state]="agreeChecked() ? 'default' : 'disabled'" (click)="consentYes()" />
+        <button type="button" class="agree-popup__decline" (click)="consentNo()">{{ t('consentNo') }}</button>
+      </div>
+    </div>
   </div>
 }
