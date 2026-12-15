@@ -26,13 +26,13 @@
 .otp__boxes {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: var(--otp-gap, 8px);
 }
 
 .otp__box {
   box-sizing: border-box;
-  width: 40px;
-  height: 40px;
+  width: var(--otp-box, 40px);
+  height: var(--otp-box, 40px);
   margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);

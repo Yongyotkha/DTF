@@ -339,10 +339,12 @@ main {
   line-height: 16px;
 }
 
-.reg-table__empty {
-  padding: 48px 12px !important;
+.reg-table__grid td.reg-table__empty {
+  height: 160px;
+  padding: 48px 12px;
   color: var(--color-text-muted);
   text-align: center;
+  vertical-align: middle;
   white-space: normal;
 }
 

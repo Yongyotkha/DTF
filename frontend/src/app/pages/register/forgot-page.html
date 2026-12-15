@@ -1,15 +1,88 @@
-<app-auth-shell [center]="true">
-  <h1>ลืมรหัสผ่าน</h1>
-  <p class="lead">กรุณากรอกชื่อผู้ใช้งานและอีเมลที่ท่านเคยลงทะเบียนไว้ให้ถูกต้อง</p>
-  <app-input-field class="block" label="อีเมล" placeholder="อีเมล" inputType="email" [required]="true" [editable]="true" [state]="emailState" [value]="email" (valueChange)="email = $event" />
-  <app-button class="wide" label="ส่ง" (click)="submit()">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-  </app-button>
-  <a class="back" routerLink="/login">ย้อนกลับเข้าสู่ระบบ</a>
-</app-auth-shell>
+<app-auth-shell look="showcase">
+  <div class="reset">
+    @if (step() !== 4) {
+      <ol class="track" aria-label="ขั้นตอนลืมรหัสผ่าน">
+        @for (item of steps; track item.n) {
+          <li class="track__item" [attr.data-state]="stepState(item.n)">
+            <span class="track__no">{{ stepState(item.n) === 'done' ? '✓' : item.n }}</span>
+            <span class="track__label">{{ item.label }}</span>
+          </li>
+        }
+      </ol>
+    }
 
-@if (sent) {
-  <div class="notice" (click)="closeSent($event)">
-    <app-modal kind="email" />
+    @if (step() === 1 && !sso()) {
+      <h1>ลืมรหัสผ่าน</h1>
+      <p class="lead">กรอกอีเมลที่ใช้ลงทะเบียนไว้ ระบบจะส่งรหัส OTP เพื่อยืนยันก่อนตั้งรหัสผ่านใหม่</p>
+      <app-input-field class="block" label="อีเมล" placeholder="name@email.com" inputType="email" [required]="true" [editable]="true" [state]="emailState" [helper]="emailState === 'error' ? 'รูปแบบอีเมลไม่ถูกต้อง' : ''" [value]="email" (valueChange)="email = $event" />
+      @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+      <app-button class="wide" [label]="busy() ? 'กำลังส่งรหัส OTP' : 'ส่งรหัส OTP'" [state]="busy() ? 'disabled' : 'default'" (click)="sendOtp()" />
+      <a class="back" routerLink="/login">กลับหน้าเข้าสู่ระบบ</a>
+    }
+
+    @if (step() === 1 && sso()) {
+      <h1>กู้คืนบัญชีผ่านผู้ให้บริการ</h1>
+      <p class="lead">บัญชีที่เข้าสู่ระบบผ่านผู้ให้บริการภายนอกเท่านั้น ไม่สามารถตั้งรหัสผ่านในระบบนี้ได้ กรุณากู้คืนบัญชีผ่าน {{ provider }}</p>
+      <button type="button" class="text" (click)="sso.set(false)">ใช้อีเมลอื่น</button>
+      <a class="back" routerLink="/login">กลับหน้าเข้าสู่ระบบ</a>
+    }
+
+    @if (step() === 2) {
+      <h1>ยืนยันรหัส OTP</h1>
+      <p class="lead">หากอีเมลนี้มีบัญชีที่สามารถตั้งรหัสผ่านใหม่ได้ ระบบได้ส่งรหัส OTP 6 หลักไปยัง <b>{{ maskedEmail }}</b></p>
+      <app-otp-field label="รหัส OTP" [value]="otp" [state]="error() ? 'error' : 'default'" [helper]="error()" (valueChange)="otp = $event; error.set('')" />
+      <p class="timer" [class.timer--end]="otpLeft() === 0">รหัสหมดอายุภายใน {{ clockLabel(otpLeft()) }}</p>
+      <app-button class="wide" [label]="busy() ? 'กำลังตรวจสอบ' : 'ยืนยันรหัส OTP'" [state]="busy() || otp.length !== 6 ? 'disabled' : 'default'" (click)="verifyOtp()" />
+      <button type="button" class="text" [disabled]="otpLeft() > 0 || busy()" (click)="sendOtp()">ขอรหัส OTP ใหม่</button>
+      <button type="button" class="text" (click)="back()">กลับไปกรอกอีเมล</button>
+    }
+
+    @if (step() === 3) {
+      <h1>กำหนดรหัสผ่านใหม่</h1>
+      <p class="lead">สิทธิ์ตั้งรหัสผ่านใหม่หมดอายุภายใน {{ clockLabel(resetLeft()) }}</p>
+      @if (accounts.length > 1) {
+        <fieldset class="picks">
+          <legend>พบบัญชีที่ใช้อีเมลนี้มากกว่าหนึ่งบัญชี โปรดเลือกบัญชีที่ต้องการตั้งรหัสผ่าน</legend>
+          @for (account of accounts; track account.handle) {
+            <label>
+              <input type="radio" name="reset-account" [value]="account.handle" [checked]="chosen === account.handle" (change)="chosen = account.handle" />
+              <span>
+                <b>{{ account.masked }}</b>
+                <small>{{ account.label }}</small>
+              </span>
+            </label>
+          }
+        </fieldset>
+      } @else if (accounts[0]) {
+        <p class="account">บัญชี {{ accounts[0].masked }} · {{ accounts[0].label }}</p>
+      }
+      <app-input-field class="block" label="รหัสผ่านใหม่" placeholder="ระบุรหัสผ่านใหม่" inputType="password" [reveal]="true" [required]="true" [editable]="true" [value]="password" (valueChange)="password = $event" />
+      <app-input-field class="block" label="ยืนยันรหัสผ่านใหม่" placeholder="ยืนยันรหัสผ่านใหม่" inputType="password" [reveal]="true" [required]="true" [editable]="true" [state]="confirm && !passwordsMatch ? 'error' : 'default'" [helper]="confirm && !passwordsMatch ? 'รหัสผ่านไม่ตรงกัน' : ''" [value]="confirm" (valueChange)="confirm = $event" />
+      <div class="rules" aria-live="polite">
+        <div class="rules__head">
+          <span>เงื่อนไขรหัสผ่าน</span>
+          <b [attr.data-done]="passedCount === 5 ? true : null">{{ passedCount }}/5</b>
+        </div>
+        <ul>
+          @for (rule of checks; track rule.id) {
+            <li [attr.data-pass]="rule.pass ? true : null">{{ rule.pass ? 'ผ่าน' : 'รอ' }} · {{ rule.label }}</li>
+          }
+        </ul>
+      </div>
+      @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+      <app-button class="wide" [label]="busy() ? 'กำลังบันทึก' : 'บันทึกรหัสผ่านใหม่'" [state]="canSave ? 'default' : 'disabled'" (click)="save()" />
+      <button type="button" class="text" (click)="back()">เริ่มใหม่</button>
+    }
+
+    @if (step() === 4) {
+      <div class="done">
+        <span class="done__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 12.2l3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <h1>เปลี่ยนรหัสผ่านสำเร็จ</h1>
+        <p class="lead">ท่านสามารถเข้าสู่ระบบด้วยรหัสผ่านใหม่ได้ทันที</p>
+        <app-button class="wide" label="ไปยังหน้าเข้าสู่ระบบ" (click)="login()" />
+      </div>
+    }
   </div>
-}
+</app-auth-shell>

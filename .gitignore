@@ -36,6 +36,16 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# password-reset mail outbox (local only)
+/backend/data/outbox.json
+/backend/data/dev-email-verify.json
+
+# system settings, secrets, and audit (local only)
+/backend/data/system-settings.json
+/backend/data/secrets.json
+/backend/data/settings-audit.json
+/backend/data/settings-proofs.json
+
 # vercel
 .vercel
 

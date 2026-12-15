@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DftButton } from '../../button/button';
@@ -7,7 +7,7 @@ import { InputField, InputKind, InputState } from '../../input-field/input-field
 import { DftModal } from '../../modal/modal';
 import { Tabs } from '../../tabs/tabs';
 import { TopHeader } from '../../top-header/top-header';
-import { CountryField, countryOptions } from '../../fields/country-field';
+import { CountryField, countryOptions, nationalityOptions } from '../../fields/country-field';
 import { EmailField } from '../../fields/email-field';
 import { FileField } from '../../fields/file-field';
 import { emailOk, englishPrefixes as englishPrefixOptions, fieldMessage, fileOk, latinNameOk, passwordOk, passwordRuleChecks, type PasswordRuleId, personNameOk, phoneOk, prefixOk, textOk, thaiDateOk, thaiIdOk, usernameOk } from '../../fields/field-rules';
@@ -80,7 +80,7 @@ const details: Record<Kind, Field[]> = {
     { key: 'cardNo', label: 'เลขประจำตัวประชาชน', required: true, placeholder: '1103700123456' },
     { key: 'laserCode', label: 'รหัสหลังบัตรประจำตัวประชาชน', required: true, placeholder: 'JC0-1234567-89' },
     { key: 'country', label: 'ประเทศ', kind: 'dropdown', required: true, placeholder: 'เลือก' },
-    { key: 'nationality', label: 'สัญชาติ', required: true, placeholder: 'ไทย' },
+    { key: 'nationality', label: 'สัญชาติ', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'birth', label: 'วันเดือนปีเกิด', kind: 'date', required: true, placeholder: '22/09/2569' },
     { key: 'cardIssued', label: 'วันที่ออกบัตร', kind: 'date', required: true, placeholder: '22/09/2569' },
     { key: 'cardExpiry', label: 'วันที่หมดอายุ', kind: 'date', required: true, placeholder: '22/09/2574' },
@@ -263,6 +263,7 @@ const proxyFormDownloads = [
 export class RegisterStepPage implements OnInit, OnDestroy {
   private readonly locale = inject(Locale);
   protected readonly englishPrefixes = englishPrefixOptions;
+  protected readonly nationalityOptions = nationalityOptions;
   protected readonly proxyFormDownloads = proxyFormDownloads;
   protected kind: Kind = 'corporate';
   protected step = 1;
@@ -336,14 +337,10 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       }
       this.kind = kind;
       this.step = step;
-      this.readToEnd = !!this.draft.read[kind];
+      this.readToEnd = !!this.draft.accepted[kind];
       if (!this.draft.accepted[kind]) this.agreeChecked.set(false);
       this.tried.set(false);
-      queueMicrotask(() => {
-        this.lockPageScroll(this.showAgreementPopup);
-        const box = this.terms?.nativeElement;
-        if (box && this.showAgreementPopup) box.scrollTop = 0;
-      });
+      queueMicrotask(() => this.openConsentGate());
       this.touched.set({});
       this.failed = false;
       this.addingDirector.set(false);
@@ -394,6 +391,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     clearTimeout(this.proxyTimer);
     clearInterval(this.otpClock);
     clearTimeout(this.otpResentTimer);
+    this.termsObserver?.disconnect();
     this.lockPageScroll(false);
   }
 
@@ -404,6 +402,16 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   @ViewChild('terms') private terms?: ElementRef<HTMLElement>;
 
   protected readonly agreeChecked = signal(false);
+  private readonly zone = inject(NgZone);
+  private readonly cd = inject(ChangeDetectorRef);
+  private termsObserver?: ResizeObserver;
+  private readonly remeasureTerms = effect(() => {
+    this.locale.lang();
+    queueMicrotask(() => {
+      const box = this.terms?.nativeElement;
+      if (box && this.showAgreementPopup) this.markTermsRead(box);
+    });
+  });
 
   protected get accepted(): boolean {
     return !!this.draft.accepted[this.kind];
@@ -418,15 +426,20 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   protected accept(checked: boolean): void {
+    if (!this.readToEnd) {
+      this.agreeChecked.set(false);
+      return;
+    }
     this.agreeChecked.set(checked);
   }
 
   protected consentYes(): void {
-    if (!this.agreeChecked()) return;
+    if (!this.readToEnd || !this.agreeChecked()) return;
     this.draft.accepted[this.kind] = true;
     this.readToEnd = true;
     this.draft.read[this.kind] = true;
     this.agreeChecked.set(false);
+    this.termsObserver?.disconnect();
     this.lockPageScroll(false);
   }
 
@@ -435,6 +448,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     this.draft.accepted[this.kind] = false;
     this.draft.read[this.kind] = false;
     this.readToEnd = false;
+    this.termsObserver?.disconnect();
     this.lockPageScroll(false);
     void this.router.navigate(['/login']);
   }
@@ -454,10 +468,46 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   protected onTermsScroll(box: HTMLElement): void {
-    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) {
-      this.readToEnd = true;
-      this.draft.read[this.kind] = true;
+    this.markTermsRead(box);
+  }
+
+  private openConsentGate(attempt = 0): void {
+    this.lockPageScroll(this.showAgreementPopup);
+    if (!this.showAgreementPopup) {
+      this.termsObserver?.disconnect();
+      return;
     }
+    const box = this.terms?.nativeElement;
+    if (!box) {
+      if (attempt < 10) requestAnimationFrame(() => this.openConsentGate(attempt + 1));
+      return;
+    }
+    box.scrollTop = 0;
+    this.watchTermsBox(box);
+    requestAnimationFrame(() => {
+      const el = this.terms?.nativeElement;
+      if (!el || !this.showAgreementPopup) return;
+      this.markTermsRead(el);
+    });
+  }
+
+  private watchTermsBox(box: HTMLElement): void {
+    this.termsObserver?.disconnect();
+    this.termsObserver = new ResizeObserver(() => {
+      this.zone.run(() => {
+        const el = this.terms?.nativeElement;
+        if (el) this.markTermsRead(el);
+      });
+    });
+    this.termsObserver.observe(box);
+  }
+
+  private markTermsRead(box: HTMLElement): void {
+    if (this.readToEnd || !this.showAgreementPopup) return;
+    const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    if (!atEnd) return;
+    this.readToEnd = true;
+    this.cd.markForCheck();
   }
 
   protected get fields(): Field[] {
@@ -1139,7 +1189,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       case 'middleEn':
         return !value || latinNameOk(value);
       case 'nationality':
-        return textOk(value, 2);
+        return (nationalityOptions as readonly string[]).includes(value);
       case 'issueProvince':
         if (this.places.provinces().length === 0) return value.length > 0;
         return this.places.provinces().some((item) => item.name.th === value);

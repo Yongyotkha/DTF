@@ -55,7 +55,7 @@ const copy = {
     doneOrgLine1: 'กองปกป้องและตอบโต้ทางการค้า',
     doneOrgLine2: 'กรมการค้าต่างประเทศ กระทรวงพาณิชย์',
     goLogin: 'เข้าสู่ระบบ',
-    backLogin: 'กลับหน้าเข้าสู่ระบบ',
+    backLogin: 'กลับไปหน้าเข้าสู่ระบบ',
   },
   en: {
     memberRegister: 'Member Registration',

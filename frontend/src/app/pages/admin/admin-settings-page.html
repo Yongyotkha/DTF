@@ -1,0 +1,222 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าระบบ" [active]="activeMenu()" />
+    <main>
+      <header class="admin__head">
+        <div>
+          <h1>{{ title() }}</h1>
+          <p>{{ lead() }}</p>
+        </div>
+      </header>
+
+      <section class="settings" [attr.aria-busy]="busy()">
+        @if (loading()) {
+          <p class="settings__loading">กำลังโหลดการตั้งค่า</p>
+        } @else {
+          <div class="settings__status">
+            <div>
+              <span class="settings__pill" [class]="'settings__pill settings__pill--' + pill()">{{ statusLabel() }}</span>
+              <p>{{ testLine() }}</p>
+              @if (keptLine()) {
+                <p>{{ keptLine() }}</p>
+              }
+            </div>
+            @if (hasPrevious()) {
+              <button type="button" class="settings__rollback" [disabled]="busy()" (click)="askRollback()">ย้อนกลับการตั้งค่าเดิม</button>
+            }
+          </div>
+
+          @if (notice(); as note) {
+            <p [class]="'settings__banner settings__banner--' + note.tone" role="alert">{{ note.text }}</p>
+          }
+
+          @if (area() === 's3') {
+            <section class="settings__block">
+              <h2 class="settings__heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10M6 15h12M8 6h8l2 6H6l2-6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                การเชื่อมต่อ
+              </h2>
+              <div class="settings__grid">
+                <label class="settings__field">
+                  <span>Provider <abbr class="settings__required" title="จำเป็น">*</abbr></span>
+                  <select [value]="s3().provider" [disabled]="busy()" (change)="setProvider($event)">
+                    <option value="amazon">Amazon S3</option>
+                    <option value="compatible">S3 Compatible Storage</option>
+                    <option value="minio">MinIO</option>
+                  </select>
+                </label>
+                <app-input-field class="block" label="Region" placeholder="ap-southeast-1" [required]="true" [editable]="true" [value]="s3().region" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchS3('region', $event)" />
+                <app-input-field class="block" label="Bucket Name" placeholder="dft-documents" [required]="true" [editable]="true" [value]="s3().bucket" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchS3('bucket', $event)" />
+                @if (s3().provider !== 'amazon') {
+                  <app-input-field class="block settings__wide" label="Endpoint URL" placeholder="https://storage.example.go.th" [required]="true" [editable]="true" [value]="s3().endpoint" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchS3('endpoint', $event)" />
+                  <label class="settings__check settings__wide">
+                    <input type="checkbox" [checked]="s3().forcePathStyle" [disabled]="busy()" (change)="setPathStyle($event)" />
+                    <span>Force Path Style</span>
+                  </label>
+                }
+              </div>
+              @if (locationWarning()) {
+                <p class="settings__banner settings__banner--warn" role="status">การเปลี่ยน Bucket หรือ Endpoint อาจทำให้ไม่สามารถเข้าถึงเอกสารเดิมได้</p>
+              }
+            </section>
+
+            <section class="settings__block">
+              <h2 class="settings__heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                การยืนยันตัวตน
+              </h2>
+              <div class="settings__grid">
+                <label class="settings__field settings__wide">
+                  <span>Authentication Method <abbr class="settings__required" title="จำเป็น">*</abbr></span>
+                  <select [value]="s3().auth" [disabled]="busy()" (change)="setS3Auth($event)">
+                    <option value="access-key">Access Key</option>
+                    <option value="iam">IAM Role หรือ Server Credentials</option>
+                  </select>
+                </label>
+                @if (s3().auth === 'access-key') {
+                  <app-input-field class="block" label="Access Key ID" [placeholder]="accessKeySet() ? 'เว้นว่างไว้หากไม่เปลี่ยน' : 'ระบุ Access Key ID'" [required]="!accessKeySet()" [editable]="true" [value]="s3().accessKeyId" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchS3('accessKeyId', $event)" />
+                  <app-input-field class="block" label="Secret Access Key" inputType="password" [reveal]="true" [placeholder]="secretSet() ? 'เว้นว่างไว้หากไม่เปลี่ยน' : 'ระบุ Secret Access Key'" [required]="!secretSet()" [editable]="true" [value]="s3().secretAccessKey" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchS3('secretAccessKey', $event)" />
+                } @else {
+                  <p class="settings__hint settings__wide">ระบบจะใช้ IAM Role หรือค่าประจำเครื่องของผู้ให้บริการขณะทดสอบและใช้งาน ไม่มีการส่งค่าลับกลับมาแสดง</p>
+                }
+              </div>
+            </section>
+
+            <section class="settings__block">
+              <h2 class="settings__heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6l2 2h8v8a2 2 0 0 1-2 2H4V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                ที่จัดเก็บเอกสาร
+              </h2>
+              <div class="settings__grid">
+                <app-input-field class="block settings__wide" label="Folder Prefix" placeholder="documents" [editable]="true" [value]="s3().prefix" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchS3('prefix', $event)" />
+              </div>
+              <p class="settings__hint">เอกสารถูกจัดเก็บเป็น Private ระบบตรวจสิทธิ์ผู้ดูแลระบบก่อนเปิดดูหรือดาวน์โหลด และลบเฉพาะไฟล์ทดสอบหลังทดสอบการเชื่อมต่อ</p>
+            </section>
+          } @else {
+            <section class="settings__block">
+              <h2 class="settings__heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4V7Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 8l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                Mail Server
+              </h2>
+              <div class="settings__grid">
+                <app-input-field class="block" label="SMTP Host" placeholder="smtp.example.go.th" [required]="true" [editable]="true" [value]="smtp().host" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('host', $event)" />
+                <app-input-field class="block" label="Port" placeholder="587" [required]="true" [editable]="true" [digitsOnly]="true" [maxLength]="5" [value]="smtp().port" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('port', $event)" />
+                <label class="settings__field">
+                  <span>Encryption <abbr class="settings__required" title="จำเป็น">*</abbr></span>
+                  <select [value]="smtp().encryption" [disabled]="busy()" (change)="setEncryption($event)">
+                    <option value="starttls">STARTTLS</option>
+                    <option value="ssl">SSL/TLS</option>
+                    @if (smtp().auth === 'trusted-relay') {
+                      <option value="none">ไม่เข้ารหัส เฉพาะเครื่องนี้</option>
+                    }
+                  </select>
+                </label>
+                <label class="settings__field">
+                  <span>Authentication Method <abbr class="settings__required" title="จำเป็น">*</abbr></span>
+                  <select [value]="smtp().auth" [disabled]="busy()" (change)="setSmtpAuth($event)">
+                    <option value="password">Password</option>
+                    <option value="app-password">App Password</option>
+                    <option value="oauth2">OAuth2</option>
+                    <option value="trusted-relay">Trusted Relay</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            @if (smtp().auth !== 'trusted-relay') {
+              <section class="settings__block">
+                <h2 class="settings__heading">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                  การยืนยันตัวตน
+                </h2>
+                <div class="settings__grid">
+                  <app-input-field class="block" [class.settings__wide]="smtp().auth === 'oauth2'" label="Username" placeholder="mailer@dft.go.th" [required]="true" [editable]="true" [value]="smtp().username" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('username', $event)" />
+                  @if (smtp().auth === 'password' || smtp().auth === 'app-password') {
+                    <app-input-field class="block" [label]="smtp().auth === 'app-password' ? 'App Password' : 'Password'" inputType="password" [reveal]="true" [placeholder]="passwordSet() ? 'เว้นว่างไว้หากไม่เปลี่ยน' : 'ระบุรหัสผ่าน'" [required]="!passwordSet()" [editable]="true" [value]="smtp().password" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('password', $event)" />
+                  }
+                  @if (smtp().auth === 'oauth2') {
+                    <app-input-field class="block" label="Client ID" [placeholder]="clientIdSet() ? 'เว้นว่างไว้หากไม่เปลี่ยน' : 'ระบุ Client ID'" [required]="!clientIdSet()" [editable]="true" [value]="smtp().clientId" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('clientId', $event)" />
+                    <app-input-field class="block" label="Client Secret" inputType="password" [reveal]="true" [placeholder]="clientSecretSet() ? 'เว้นว่างไว้หากไม่เปลี่ยน' : 'ระบุ Client Secret'" [required]="!clientSecretSet()" [editable]="true" [value]="smtp().clientSecret" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('clientSecret', $event)" />
+                    <app-input-field class="block settings__wide" label="Refresh Token" inputType="password" [reveal]="true" [placeholder]="refreshTokenSet() ? 'เว้นว่างไว้หากไม่เปลี่ยน' : 'ระบุ Refresh Token'" [required]="!refreshTokenSet()" [editable]="true" [value]="smtp().refreshToken" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('refreshToken', $event)" />
+                    <app-input-field class="block settings__wide" label="Token URL" placeholder="https://oauth.example.com/token" [required]="true" [editable]="true" [value]="smtp().tokenUrl" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('tokenUrl', $event)" />
+                  }
+                </div>
+              </section>
+            }
+
+            <section class="settings__block">
+              <h2 class="settings__heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 19c1.5-3 3.8-4.5 7-4.5S17.5 16 19 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                ผู้ส่ง
+              </h2>
+              <div class="settings__grid">
+                <app-input-field class="block" label="From Name" placeholder="กรมการค้าต่างประเทศ" [required]="true" [editable]="true" [value]="smtp().fromName" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('fromName', $event)" />
+                <app-input-field class="block" label="From Email" inputType="email" placeholder="noreply@dft.go.th" [required]="true" [editable]="true" [value]="smtp().fromEmail" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('fromEmail', $event)" />
+                <app-input-field class="block settings__wide" label="Reply-To (ไม่บังคับ)" inputType="email" placeholder="support@dft.go.th" [editable]="true" [value]="smtp().replyTo" [state]="busy() ? 'disabled' : 'default'" (valueChange)="patchSmtp('replyTo', $event)" />
+              </div>
+              <p class="settings__preview">ผู้รับจะเห็นผู้ส่งเป็น <strong>{{ senderPreview() }}</strong></p>
+            </section>
+
+            <section class="settings__block">
+              <h2 class="settings__heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h10M12 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ส่งอีเมลทดสอบ
+              </h2>
+              <div class="settings__grid">
+                <app-input-field class="block" label="อีเมลผู้รับ" inputType="email" placeholder="name@example.go.th" [editable]="true" [value]="recipient()" [state]="busy() ? 'disabled' : 'default'" (valueChange)="recipient.set($event)" />
+                <div class="settings__mail-action">
+                  <app-button type="secondary" [label]="mailing() ? 'กำลังส่งอีเมลทดสอบ' : 'ส่งอีเมลทดสอบ'" [state]="busy() ? 'disabled' : 'default'" (click)="sendMail()" />
+                </div>
+              </div>
+              @if (mailNotice(); as mail) {
+                <p [class]="'settings__banner settings__banner--' + mail.tone" role="status">{{ mail.text }}</p>
+              }
+            </section>
+          }
+
+          <div class="settings__actions">
+            <app-button type="outline" label="ยกเลิกการแก้ไข" [state]="busy() ? 'disabled' : 'default'" (click)="cancel()" />
+            <app-button type="secondary" [label]="testing() ? 'กำลังทดสอบการเชื่อมต่อ' : 'ทดสอบการเชื่อมต่อ'" [state]="busy() ? 'disabled' : 'default'" (click)="test()" />
+            <app-button type="primary" [label]="saving() ? 'กำลังบันทึก' : 'บันทึกการตั้งค่า'" [state]="canSave() ? 'default' : 'disabled'" (click)="save()" />
+          </div>
+        }
+      </section>
+    </main>
+  </div>
+</div>
+
+@if (leaveOpen()) {
+  <div class="notice" (click)="onLeave('ยกเลิก')">
+    <app-modal
+      kind="confirm"
+      heading="ละทิ้งการเปลี่ยนแปลง?"
+      detail="การตั้งค่าที่แก้ไขไว้ยังไม่ถูกบันทึก หากออกจากหน้านี้ การเปลี่ยนแปลงจะไม่ถูกนำไปใช้"
+      primaryLabel="ออกโดยไม่บันทึก"
+      (click)="$event.stopPropagation()"
+      (choose)="onLeave($event)"
+    />
+  </div>
+}
+@if (rollbackOpen()) {
+  <div class="notice" (click)="onRollback('ยกเลิก')">
+    <app-modal
+      kind="warning"
+      heading="ย้อนกลับการตั้งค่าเดิม"
+      detail="ระบบจะกลับไปใช้การตั้งค่าชุดก่อนหน้าที่ผ่านการทดสอบ และเลิกใช้การตั้งค่าปัจจุบัน"
+      (click)="$event.stopPropagation()"
+      (choose)="onRollback($event)"
+    />
+  </div>
+}
+@if (bucketOpen()) {
+  <div class="notice" (click)="onBucket('ยกเลิก')">
+    <app-modal
+      kind="warning"
+      heading="การเปลี่ยนที่จัดเก็บเอกสาร"
+      detail="การเปลี่ยน Bucket หรือ Endpoint อาจทำให้ไม่สามารถเข้าถึงเอกสารเดิมได้ ต้องการบันทึกการตั้งค่าใหม่หรือไม่"
+      (click)="$event.stopPropagation()"
+      (choose)="onBucket($event)"
+    />
+  </div>
+}

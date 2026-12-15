@@ -1,7 +1,9 @@
-import { Component, Input, OnChanges, OnInit, Output, EventEmitter, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnInit, Output, EventEmitter, ViewChild, signal } from '@angular/core';
 import { ThaiAddress } from './thai-address';
 
 type Field = 'province' | 'district' | 'subdistrict' | 'postcode';
+
+let nextAddressList = 0;
 
 @Component({
   selector: 'app-address-select',
@@ -9,7 +11,7 @@ type Field = 'province' | 'district' | 'subdistrict' | 'postcode';
   styleUrl: './address-select.css',
   host: { '[class.split]': 'postcodeHidden' },
 })
-export class AddressSelect implements OnInit, OnChanges {
+export class AddressSelect implements OnInit {
   @Input() province = '';
   @Input() district = '';
   @Input() subdistrict = '';
@@ -35,19 +37,20 @@ export class AddressSelect implements OnInit, OnChanges {
 
   protected readonly failed = signal(false);
   protected readonly open = signal<Field | null>(null);
-  protected readonly filtering = signal(false);
   protected readonly active = signal(0);
   protected readonly provinceQuery = signal('');
   protected readonly districtQuery = signal('');
   protected readonly subdistrictQuery = signal('');
-  protected readonly postcodeQuery = signal('');
 
-  private readonly committed = {
-    province: '',
-    district: '',
-    subdistrict: '',
-    postcode: '',
-  };
+  private readonly uid = ++nextAddressList;
+
+  protected listId(field: Field): string {
+    return `address-${field}-${this.uid}`;
+  }
+
+  @ViewChild('provinceCombo') private provinceCombo?: ElementRef<HTMLElement>;
+  @ViewChild('districtCombo') private districtCombo?: ElementRef<HTMLElement>;
+  @ViewChild('subdistrictCombo') private subdistrictCombo?: ElementRef<HTMLElement>;
 
   constructor(protected readonly address: ThaiAddress) {}
 
@@ -56,13 +59,6 @@ export class AddressSelect implements OnInit, OnChanges {
       () => undefined,
       () => this.failed.set(true),
     );
-  }
-
-  ngOnChanges(): void {
-    this.sync('province', this.province);
-    this.sync('district', this.district);
-    this.sync('subdistrict', this.subdistrict);
-    this.sync('postcode', this.postcode);
   }
 
   protected provinceNames(): string[] {
@@ -83,78 +79,72 @@ export class AddressSelect implements OnInit, OnChanges {
     );
   }
 
-  protected postcodeNames(): string[] {
-    const zips = this.address
-      .subdistrictOptions(this.province, this.district, this.lang)
-      .map((item) => String(item.zip_code));
-    return this.shown([...new Set(zips)], this.postcodeQuery());
-  }
-
-  protected show(field: Field): void {
+  protected toggle(field: Field): void {
     if (this.locked(field)) return;
-    this.open.set(field);
-    this.filtering.set(false);
-    this.active.set(0);
+    if (this.open() === field) this.dismiss(field, true);
+    else this.openField(field);
   }
 
   protected type(field: Field, value: string): void {
     this.query(field).set(value);
-    this.open.set(field);
-    this.filtering.set(true);
     this.active.set(0);
+    this.scrollActive(field);
   }
 
   protected key(field: Field, event: KeyboardEvent): void {
-    const names = this.names(field);
+    const typing = event.target instanceof HTMLInputElement;
+    if (!typing && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      this.toggle(field);
+      return;
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.open.set(field);
-      this.active.update((index) => Math.min(index + 1, Math.max(names.length - 1, 0)));
+      if (this.open() !== field) this.openField(field);
+      else {
+        const names = this.names(field);
+        this.active.update((index) => Math.min(index + 1, Math.max(names.length - 1, 0)));
+        this.scrollActive(field);
+      }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
+      if (this.open() !== field) return;
       this.active.update((index) => Math.max(index - 1, 0));
+      this.scrollActive(field);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const name = names[this.active()];
+      const name = this.names(field)[this.active()];
       if (name) this.pick(field, name);
-    } else if (event.key === 'Escape') {
-      this.query(field).set(this.committed[field]);
-      this.open.set(null);
-      this.filtering.set(false);
+    } else if (event.key === 'Escape' && this.open() === field) {
+      event.preventDefault();
+      this.dismiss(field, true);
     }
   }
 
   protected leave(event: FocusEvent, field: Field): void {
     const next = event.relatedTarget;
     if (next instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(next)) return;
-    this.finish(field);
-    this.fieldBlur.emit(field);
-  }
-
-  protected finish(field: Field): void {
-    const typed = this.query(field)().trim();
-    if (typed === this.committed[field]) {
-      this.open.set(null);
-      this.filtering.set(false);
-      return;
-    }
-    const exact = this.allNames(field).find((name) => name === typed);
-    if (exact) this.pick(field, exact);
-    else {
-      this.query(field).set(this.committed[field]);
-      this.open.set(null);
-      this.filtering.set(false);
-    }
+    this.dismiss(field);
   }
 
   protected pick(field: Field, value: string): void {
-    this.query(field).set(value);
+    this.query(field).set('');
     this.open.set(null);
-    this.filtering.set(false);
     if (field === 'province') this.chooseProvince(value);
     else if (field === 'district') this.chooseDistrict(value);
     else if (field === 'subdistrict') this.chooseSubdistrict(value);
     else this.choosePostcode(value);
+    setTimeout(() => this.focusValue(field));
+    this.fieldBlur.emit(field);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  protected closeOnOutside(event: PointerEvent): void {
+    const field = this.open();
+    if (!field) return;
+    const combo = this.comboEl(field);
+    if (event.target instanceof Node && combo?.contains(event.target)) return;
+    this.dismiss(field);
   }
 
   protected locked(field: Field): boolean {
@@ -196,15 +186,7 @@ export class AddressSelect implements OnInit, OnChanges {
     else if (!matches.some((item) => item.name[this.lang] === this.subdistrict)) this.subdistrictChange.emit('');
   }
 
-  private sync(field: Field, value: string): void {
-    if (value === this.committed[field]) return;
-    this.committed[field] = value;
-    this.query(field).set(value);
-    if (this.open() === field) this.filtering.set(false);
-  }
-
   private shown(names: string[], query: string): string[] {
-    if (this.filtering() === false) return names;
     const text = query.trim();
     if (!text) return names;
     const starts = names.filter((name) => name.startsWith(text));
@@ -215,23 +197,65 @@ export class AddressSelect implements OnInit, OnChanges {
   private names(field: Field): string[] {
     if (field === 'province') return this.provinceNames();
     if (field === 'district') return this.districtNames();
-    if (field === 'subdistrict') return this.subdistrictNames();
-    return this.postcodeNames();
+    return this.subdistrictNames();
   }
 
-  private allNames(field: Field): string[] {
-    const filtering = this.filtering();
-    this.filtering.set(false);
-    const names = this.names(field);
-    this.filtering.set(filtering);
-    return names;
+  private selected(field: Field): string {
+    if (field === 'province') return this.province;
+    if (field === 'district') return this.district;
+    return this.subdistrict;
   }
 
   private query(field: Field) {
     if (field === 'province') return this.provinceQuery;
     if (field === 'district') return this.districtQuery;
-    if (field === 'subdistrict') return this.subdistrictQuery;
-    return this.postcodeQuery;
+    return this.subdistrictQuery;
+  }
+
+  private openField(field: Field): void {
+    if (this.locked(field)) return;
+    const current = this.open();
+    if (current && current !== field) {
+      this.query(current).set('');
+      this.fieldBlur.emit(current);
+    }
+    this.query(field).set('');
+    this.open.set(field);
+    const index = this.names(field).indexOf(this.selected(field));
+    this.active.set(index >= 0 ? index : 0);
+    setTimeout(() => {
+      this.focusSearch(field);
+      this.scrollActive(field);
+    });
+  }
+
+  private dismiss(field: Field, restoreFocus = false): void {
+    const wasOpen = this.open() === field;
+    this.query(field).set('');
+    if (wasOpen) this.open.set(null);
+    if (restoreFocus) setTimeout(() => this.focusValue(field));
+    if (wasOpen) this.fieldBlur.emit(field);
+  }
+
+  private comboEl(field: Field): HTMLElement | undefined {
+    if (field === 'province') return this.provinceCombo?.nativeElement;
+    if (field === 'district') return this.districtCombo?.nativeElement;
+    return this.subdistrictCombo?.nativeElement;
+  }
+
+  private focusSearch(field: Field): void {
+    this.comboEl(field)?.querySelector<HTMLInputElement>('.search__input')?.focus();
+  }
+
+  private focusValue(field: Field): void {
+    this.comboEl(field)?.querySelector<HTMLButtonElement>('.combo__value')?.focus();
+  }
+
+  private scrollActive(field: Field): void {
+    requestAnimationFrame(() => {
+      const item = this.comboEl(field)?.querySelectorAll<HTMLElement>('.menu button')[this.active()];
+      item?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   private isProvince(value: string): boolean {

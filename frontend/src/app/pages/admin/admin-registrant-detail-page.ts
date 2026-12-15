@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Accounts } from '../../accounts';
 import { DftButton } from '../../button/button';
@@ -21,11 +22,14 @@ import {
 } from './registrants';
 
 type ConfirmKind = 'identity' | '';
+type PreviewKind = 'pdf' | 'image' | 'unsupported';
 
 const identityStatusByLabel: Record<string, IdentityStatus> = {
   ยังไม่ยืนยัน: 'none',
   ยืนยันแล้ว: 'admin_verified',
 };
+
+const imageExts = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp']);
 
 @Component({
   selector: 'app-admin-registrant-detail-page',
@@ -38,6 +42,7 @@ export class AdminRegistrantDetailPage implements OnInit {
   private readonly accounts = inject(Accounts);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly kindLabel = kindLabel;
   protected readonly identityStatusLabel = identityStatusLabel;
@@ -58,6 +63,7 @@ export class AdminRegistrantDetailPage implements OnInit {
   protected readonly pendingIdentityLabel = signal('ยืนยันแล้ว');
   protected readonly successOpen = signal(false);
   protected readonly deniedOpen = signal(false);
+  protected readonly previewDoc = signal<RegistrantDoc | null>(null);
 
   private id = '';
 
@@ -66,16 +72,10 @@ export class AdminRegistrantDetailPage implements OnInit {
     return this.id ? this.store.byId(this.id) : null;
   });
 
-  protected readonly docGroups = computed(() => {
-    const row = this.detail();
-    if (!row) return [] as { category: string; docs: RegistrantDoc[] }[];
-    const map = new Map<string, RegistrantDoc[]>();
-    for (const doc of row.docs) {
-      const list = map.get(doc.category) ?? [];
-      list.push(doc);
-      map.set(doc.category, list);
-    }
-    return [...map.entries()].map(([category, docs]) => ({ category, docs }));
+  protected readonly previewUrl = computed((): SafeResourceUrl | null => {
+    const doc = this.previewDoc();
+    if (!doc || this.previewKind(doc) !== 'pdf') return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(doc.href);
   });
 
   ngOnInit(): void {
@@ -125,7 +125,11 @@ export class AdminRegistrantDetailPage implements OnInit {
   }
 
   protected viewDoc(doc: RegistrantDoc): void {
-    window.open(doc.href, '_blank', 'noopener');
+    this.previewDoc.set(doc);
+  }
+
+  protected closePreview(): void {
+    this.previewDoc.set(null);
   }
 
   protected downloadDoc(doc: RegistrantDoc): void {
@@ -136,10 +140,40 @@ export class AdminRegistrantDetailPage implements OnInit {
     link.click();
   }
 
+  protected fileExt(name: string): string {
+    const match = /\.([a-z0-9]+)$/i.exec(name.trim());
+    return match ? match[1].toLowerCase() : '';
+  }
+
+  protected previewKind(doc: RegistrantDoc): PreviewKind {
+    const ext = this.fileExt(doc.name) || this.fileExt(doc.href);
+    if (ext === 'pdf') return 'pdf';
+    if (imageExts.has(ext)) return 'image';
+    return 'unsupported';
+  }
+
   protected ssoDetail(row: Registrant): string {
     if (row.ssoProvider) return `เชื่อมต่อผ่าน ${row.ssoProvider}`;
     if (row.signupChannel === 'sso') return 'เชื่อมต่อผ่านระบบยืนยันตัวตนกลางภาครัฐ (SSO)';
     return '—';
+  }
+
+  protected text(value: string | null | undefined): string {
+    const trimmed = (value ?? '').trim();
+    return trimmed || '—';
+  }
+
+  protected idNumberLabel(row: Registrant): string {
+    if (row.kind === 'corporate') return 'เลขทะเบียนนิติบุคคล';
+    if (row.kind === 'association') return 'เลขทะเบียนสมาคมการค้า';
+    if (row.form.identity === 'หนังสือเดินทาง') return 'เลขหนังสือเดินทาง';
+    return 'เลขประจำตัวประชาชน';
+  }
+
+  protected proxyLabel(value: string): string {
+    if (value === 'yes') return 'ใช่';
+    if (value === 'no') return 'ไม่ใช่';
+    return this.text(value);
   }
 
   protected emailTone(verified: boolean): StatusTone {

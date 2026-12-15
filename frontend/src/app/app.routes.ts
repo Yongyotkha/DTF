@@ -39,6 +39,8 @@ import { AdminUsersPage } from './pages/admin/admin-users-page';
 import { AdminUserFormPage } from './pages/admin/admin-user-form-page';
 import { AdminRegistrantDetailPage } from './pages/admin/admin-registrant-detail-page';
 import { AdminRegistrantsPage } from './pages/admin/admin-registrants-page';
+import { AdminSettingsPage, settingsLeaveGuard } from './pages/admin/admin-settings-page';
+import { adminGuard } from './pages/admin/admin-guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -114,5 +116,7 @@ export const routes: Routes = [
   { path: 'admin/users/new', component: AdminUserFormPage },
   { path: 'admin/registrants', component: AdminRegistrantsPage },
   { path: 'admin/registrants/:id', component: AdminRegistrantDetailPage },
+  { path: 'admin/settings/s3', component: AdminSettingsPage, canActivate: [adminGuard], canDeactivate: [settingsLeaveGuard], data: { area: 's3' } },
+  { path: 'admin/settings/smtp', component: AdminSettingsPage, canActivate: [adminGuard], canDeactivate: [settingsLeaveGuard], data: { area: 'smtp' } },
   { path: 'design-system', component: DesignSystemPage },
 ];

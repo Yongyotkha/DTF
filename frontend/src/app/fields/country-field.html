@@ -1,28 +1,38 @@
 <label [class.error]="error">
   <span>{{ label }} @if (required) { <span>*</span> }</span>
-  <span class="combo" (focusout)="leave($event)">
-    <input
-      [class.placeholder]="!query()"
-      [value]="query()"
-      [placeholder]="placeholder"
+  <span class="combo" #combo (focusout)="leave($event)">
+    <button
+      type="button"
+      class="combo__value"
+      [class.placeholder]="!value"
       role="combobox"
-      aria-autocomplete="list"
+      aria-haspopup="listbox"
       [attr.aria-expanded]="open()"
-      (pointerdown)="show()"
-      (focus)="show()"
-      (input)="type($any($event.target).value)"
+      [attr.aria-controls]="open() ? listId : null"
+      (click)="toggle()"
       (keydown)="key($event)"
-    />
+    >{{ value || placeholder }}</button>
     @if (open()) {
-      <ul class="menu" role="listbox">
-        @for (name of names(); track name; let index = $index) {
-          <li>
-            <button type="button" role="option" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick(name)">{{ name }}</button>
-          </li>
-        } @empty {
-          <li class="empty">ไม่พบข้อมูล</li>
-        }
-      </ul>
+      <div class="panel">
+        <div class="search">
+          <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 16.5L20 20.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input class="search__input" type="text" placeholder="ค้นหา" aria-label="ค้นหา" autocomplete="off" [value]="query()" (input)="type($any($event.target).value)" (keydown)="key($event)" />
+        </div>
+        <ul class="menu" [id]="listId" role="listbox">
+          @for (name of names(); track name; let index = $index) {
+            <li>
+              <button type="button" role="option" [attr.aria-selected]="name === value" [class.selected]="name === value" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick(name)">
+                {{ name }}
+                @if (name === value) {
+                  <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.2l3 3 6.2-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                }
+              </button>
+            </li>
+          } @empty {
+            <li class="empty">ไม่พบข้อมูลที่ค้นหา</li>
+          }
+        </ul>
+      </div>
     }
   </span>
   @if (error) { <span class="meta">{{ message }}</span> }

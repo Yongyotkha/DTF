@@ -239,6 +239,29 @@ h1 {
   color: var(--color-border);
 }
 
+.form-error,
+.demo-reset {
+  margin: 0;
+  color: var(--color-error-red);
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.demo-reset {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link);
+  cursor: pointer;
+}
+
+.demo-reset:disabled {
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
 .notice {
   position: fixed;
   inset: 0;
@@ -247,4 +270,160 @@ h1 {
   align-items: center;
   justify-content: center;
   background: var(--color-overlay);
+}
+
+.gate {
+  --otp-box: 40px;
+  --otp-gap: 8px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, 100%);
+  margin: 0;
+  padding: 28px 24px 24px;
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  text-align: center;
+}
+
+.gate h2 {
+  margin: 14px 0 0;
+  color: var(--color-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.gate p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.gate__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+}
+
+.gate__badge svg {
+  width: 32px;
+  height: 32px;
+}
+
+.gate__badge--warn {
+  background: var(--color-warning-bg);
+  color: var(--color-selected-orange);
+}
+
+.gate__badge--mail {
+  background: var(--color-info-bg);
+  color: var(--color-primary);
+}
+
+.gate__badge--ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.gate__mail {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.gate app-otp-field {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.gate__timer {
+  color: var(--color-text-muted);
+}
+
+.gate__timer--end,
+.gate__error {
+  color: var(--color-error-red);
+}
+
+.gate__resend button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gate__resend button:disabled {
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.gate__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.gate__btn {
+  box-sizing: border-box;
+  min-width: 132px;
+  height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 21px;
+  cursor: pointer;
+}
+
+.gate__btn--ghost {
+  background: var(--color-white);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.gate__btn:disabled {
+  background: var(--color-disabled-bg);
+  border-color: transparent;
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.gate__btn:focus-visible,
+.demo-reset:focus-visible,
+.gate__resend button:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
+@media (max-width: 400px) {
+  .gate {
+    --otp-box: 36px;
+    --otp-gap: 6px;
+    padding: 24px 16px 16px;
+  }
+
+  .gate__actions {
+    flex-direction: column-reverse;
+  }
+
+  .gate__btn {
+    width: 100%;
+  }
 }
