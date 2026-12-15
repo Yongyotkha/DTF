@@ -1,5 +1,6 @@
 @import "../../design-system/tokens.css";
 @import "./styles/states.css";
+@import "./styles/host-bridge.css";
 
 /* TH SarabunPSK — ฟอนต์เอกสารราชการสำหรับ text editor เท่านั้น
    ใช้ไฟล์ TH Sarabun New (SIPA) ลงทะเบียนชื่อ TH SarabunPSK
@@ -137,6 +138,28 @@ html:has(.fill-upload) {
 
 app-root {
   display: block;
+}
+
+/* Cap icons before page/component CSS arrives (FOUC on hard refresh / route change).
+   Critical CSS in index.html covers first paint; this mirrors it in the main bundle.
+   Badge SVGs (OTP/modal) stay uncapped — they are intentionally larger. */
+app-side-nav img,
+app-side-nav svg,
+app-top-header svg,
+app-menu-item img,
+app-menu-item svg,
+app-menu-group img,
+app-menu-group svg,
+app-auth-shell svg,
+app-login-page svg,
+app-forgot-page svg,
+app-ask-ai svg,
+app-modal svg:not([class*="badge"]),
+app-button svg,
+app-dropdown svg,
+app-search-frame svg {
+  max-width: 48px;
+  max-height: 48px;
 }
 
 html.agree-popup-open,

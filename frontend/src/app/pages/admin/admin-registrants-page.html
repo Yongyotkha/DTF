@@ -4,8 +4,19 @@
     <app-side-nav open="จัดการผู้ใช้งาน" active="จัดการผู้ลงทะเบียน" />
     <main>
       <header class="admin__head">
-        <h1>จัดการผู้ลงทะเบียน</h1>
-        <p>จัดการบัญชีจากหน้าลงทะเบียนสมาชิก สถานะอีเมล การยืนยันตัวตน และการใช้งานบัญชี</p>
+        <div>
+          <h1>จัดการผู้ลงทะเบียน</h1>
+          <p>จัดการบัญชีจากหน้าลงทะเบียนสมาชิก สถานะอีเมล การยืนยันตัวตน และการใช้งานบัญชี</p>
+        </div>
+        <div class="reg-head-actions">
+          <app-button class="icon-before" type="primary" label="เชิญผู้ใช้งาน" (click)="openInvite()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M19 8v6M22 11h-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </app-button>
+        </div>
       </header>
 
       <section class="reg-summary" aria-label="สรุปผู้ลงทะเบียน">
@@ -48,73 +59,83 @@
         </article>
       </section>
 
-      <section class="reg-filters" aria-label="ตัวกรองข้อมูล">
+      <section class="reg-filters" [class.reg-filters--collapsed]="!filterOpen()" aria-label="ตัวกรองข้อมูล">
         <div class="reg-filters__head">
-          <h2>ตัวกรองข้อมูล</h2>
-          <button type="button" class="reg-filters__reset" (click)="clearFilters()">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M3 12a9 9 0 1 0 3-6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            ล้างตัวกรอง
+          <button type="button" class="reg-filters__toggle" [attr.aria-expanded]="filterOpen()" (click)="toggleFilter()">
+            <img src="assets/icons/chevron-down.svg" width="20" height="20" alt="" [class.reg-filters__chevron--open]="filterOpen()" />
+            <span>ตัวกรองข้อมูล</span>
+            @if (!filterOpen()) {
+              <span class="reg-filters__hint">กดเพื่อแสดง</span>
+            }
           </button>
+          @if (filterOpen()) {
+            <button type="button" class="reg-filters__reset" (click)="clearFilters()">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              ล้างตัวกรอง
+            </button>
+          }
         </div>
-        <div class="reg-filters__grid">
-          <app-prefix-field
-            class="block"
-            label="ประเภทผู้ลงทะเบียน"
-            [required]="false"
-            [includeBlank]="false"
-            [options]="kindOptions"
-            [value]="kindFilter()"
-            (valueChange)="setFilter('kind', $event)"
-          />
-          <app-prefix-field
-            class="block"
-            label="สถานะยืนยันตัวตน"
-            [required]="false"
-            [includeBlank]="false"
-            [options]="identityOptions"
-            [value]="identityFilter()"
-            (valueChange)="setFilter('identity', $event)"
-          />
-          <app-prefix-field
-            class="block"
-            label="สถานะบัญชี"
-            [required]="false"
-            [includeBlank]="false"
-            [options]="activeOptions"
-            [value]="activeFilter()"
-            (valueChange)="setFilter('active', $event)"
-          />
-          <app-prefix-field
-            class="block"
-            label="ช่องทางยืนยันตัวตน"
-            [required]="false"
-            [includeBlank]="false"
-            [options]="channelOptions"
-            [value]="channelFilter()"
-            (valueChange)="setFilter('channel', $event)"
-          />
-          <app-input-field
-            class="block"
-            kind="date"
-            label="วันที่สมัครตั้งแต่"
-            [editable]="true"
-            [calendar]="true"
-            [value]="dateFrom()"
-            (valueChange)="setDateFrom($event)"
-          />
-          <app-input-field
-            class="block"
-            kind="date"
-            label="ถึงวันที่"
-            [editable]="true"
-            [calendar]="true"
-            [value]="dateTo()"
-            (valueChange)="setDateTo($event)"
-          />
-        </div>
+        @if (filterOpen()) {
+          <div class="reg-filters__grid">
+            <app-prefix-field
+              class="block"
+              label="ประเภทผู้ลงทะเบียน"
+              [required]="false"
+              [includeBlank]="false"
+              [options]="kindOptions"
+              [value]="kindFilter()"
+              (valueChange)="setFilter('kind', $event)"
+            />
+            <app-prefix-field
+              class="block"
+              label="สถานะยืนยันตัวตน"
+              [required]="false"
+              [includeBlank]="false"
+              [options]="identityOptions"
+              [value]="identityFilter()"
+              (valueChange)="setFilter('identity', $event)"
+            />
+            <app-prefix-field
+              class="block"
+              label="สถานะบัญชี"
+              [required]="false"
+              [includeBlank]="false"
+              [options]="activeOptions"
+              [value]="activeFilter()"
+              (valueChange)="setFilter('active', $event)"
+            />
+            <app-prefix-field
+              class="block"
+              label="ช่องทางยืนยันตัวตน"
+              [required]="false"
+              [includeBlank]="false"
+              [options]="channelOptions"
+              [value]="channelFilter()"
+              (valueChange)="setFilter('channel', $event)"
+            />
+            <app-input-field
+              class="block"
+              kind="date"
+              label="วันที่สมัครตั้งแต่"
+              [editable]="true"
+              [calendar]="true"
+              [value]="dateFrom()"
+              (valueChange)="setDateFrom($event)"
+            />
+            <app-input-field
+              class="block"
+              kind="date"
+              label="ถึงวันที่"
+              [editable]="true"
+              [calendar]="true"
+              [value]="dateTo()"
+              (valueChange)="setDateTo($event)"
+            />
+          </div>
+        }
       </section>
 
       <section class="reg-table">
@@ -249,6 +270,98 @@
   </div>
 </div>
 
+@if (inviteOpen()) {
+  <div class="notice invite-notice" (click)="closeInvite()">
+    <section
+      class="invite-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="invite-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="invite-modal__head">
+        <div class="invite-modal__title-row">
+          <span class="invite-modal__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M19 8v6M22 11h-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div class="invite-modal__copy">
+            <h2 id="invite-modal-title">เชิญผู้ใช้งาน</h2>
+            <p>ผู้ดูแลระบบสามารถเชิญผู้ใช้งานหลายคนผ่านอีเมลได้</p>
+          </div>
+        </div>
+        <button type="button" class="invite-modal__close" aria-label="ปิด" (click)="closeInvite()">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="invite-field">
+        <span class="invite-field__label">อีเมลผู้ใช้งาน <span class="invite-field__required">*</span></span>
+        <div
+          class="invite-field__control"
+          [class.invite-field__control--error]="!!inviteError()"
+          (click)="focusInviteInput()"
+        >
+          @for (email of inviteEmails(); track email) {
+            <span class="invite-field__chip">
+              <span class="invite-field__chip-text">{{ email }}</span>
+              <button type="button" class="invite-field__chip-remove" [attr.aria-label]="'ลบ ' + email" (click)="removeInviteEmail(email, $event)">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.66 17.66L6.34 6.34M17.66 6.34L6.34 17.66" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </span>
+          }
+          <input
+            #inviteInput
+            class="invite-field__input"
+            type="text"
+            inputmode="email"
+            autocomplete="off"
+            [value]="inviteDraft()"
+            [placeholder]="inviteEmails().length ? '' : 'name@example.com'"
+            (input)="onInviteDraftInput($any($event.target).value)"
+            (keydown)="onInviteKeydown($event)"
+            (paste)="onInvitePaste($event)"
+            (blur)="commitInviteDraft()"
+          />
+        </div>
+        <div class="invite-field__meta">
+          @if (inviteError()) {
+            <span class="invite-field__error">{{ inviteError() }}</span>
+          } @else {
+            <span class="invite-field__hint">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+                <path d="M8 7v4M8 5.2h.01" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+              กด Enter หรือ , เพื่อเพิ่มอีเมลหลายรายการ
+            </span>
+          }
+          @if (inviteEmails().length) {
+            <span class="invite-field__count">ผู้รับทั้งหมด {{ inviteEmails().length }} รายการ</span>
+          }
+        </div>
+      </div>
+
+      <footer class="invite-modal__actions">
+        <app-button type="outline" label="ยกเลิก" (click)="closeInvite()" />
+        <app-button
+          type="primary"
+          label="เชิญ"
+          [state]="canInvite() ? 'default' : 'disabled'"
+          (click)="submitInvite()"
+        />
+      </footer>
+    </section>
+  </div>
+}
+
 @if (confirmKind()) {
   <div class="notice" (click)="onConfirm('ยกเลิก')">
     <app-modal
@@ -259,6 +372,18 @@
       [fields]="false"
       (click)="$event.stopPropagation()"
       (choose)="onConfirm($event)"
+    />
+  </div>
+}
+
+@if (inviteSuccessOpen()) {
+  <div class="notice" (click)="inviteSuccessOpen.set(false)">
+    <app-modal
+      kind="success"
+      heading="เชิญผู้ใช้งานสำเร็จ"
+      [detail]="'ระบบได้ส่งคำเชิญไปยังผู้ใช้งานจำนวน ' + inviteSentCount() + ' รายการเรียบร้อยแล้ว'"
+      (click)="$event.stopPropagation()"
+      (choose)="inviteSuccessOpen.set(false)"
     />
   </div>
 }

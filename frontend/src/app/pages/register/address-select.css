@@ -1,17 +1,6 @@
-:host {
-  display: block;
-  min-width: 0;
-}
-
-:host(.split),
-:host(.split) .address {
-  display: contents;
-}
-
-:host(.issue-place),
-:host(.issue-place) .address {
-  display: contents;
-}
+/* Default host box. Flattened hosts set display:contents via host binding —
+   `:host(.split)` / `:host(.issue-place)` stay literal under Angular 22 and never match. */
+/* host box → styles/host-bridge.css */
 
 .address {
   display: grid;
@@ -20,7 +9,25 @@
   row-gap: 16px;
 }
 
-label {
+.address--flush {
+  display: contents;
+}
+
+/* indiv-address 6-col parent: half = 3/6, third = 2/6 */
+.address__cell--half {
+  grid-column: span 3;
+  min-width: 0;
+}
+
+.address__cell--third {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+/* Scope under .address / .address__cell — bare `label` leaks page-wide when
+   Angular 22 leaves component styles unscoped. */
+.address label,
+.address__cell {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -31,7 +38,22 @@ label {
   line-height: 21px;
 }
 
-label span span {
+@media (max-width: 1024px) {
+  .address__cell--half,
+  .address__cell--third {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 800px) {
+  .address__cell--half,
+  .address__cell--third {
+    grid-column: auto;
+  }
+}
+
+.address label span span,
+.address__cell span span {
   color: var(--color-error-red);
 }
 
@@ -40,7 +62,8 @@ label span span {
   min-width: 0;
 }
 
-label:focus-within {
+.address label:focus-within,
+.address__cell:focus-within {
   position: relative;
   z-index: 3;
 }

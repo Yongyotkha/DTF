@@ -1,0 +1,375 @@
+/* Angular 22 emulated encapsulation emits literal `:host` / `:host(.x)` into CSSOM
+   without rewriting to [_nghost]. Those rules never match outside Shadow DOM.
+   This file restores the same host styles via element + class selectors (global). */
+
+/* —— app-button —— */
+app-button.wide {
+  display: block;
+}
+
+app-button.wide .btn {
+  width: 100%;
+}
+
+app-button.icon-before .btn {
+  flex-direction: row-reverse;
+}
+
+app-button.soft-shadow .btn {
+  box-shadow: var(--shadow-card);
+}
+
+app-button.ask-ai .btn {
+  height: 35px;
+  padding: 0 20px;
+  gap: 4px;
+  border: 1px solid #0093ff;
+  border-radius: 50px;
+  background: linear-gradient(90deg, #00c8ff, #00a1fe);
+  color: var(--color-white);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+app-button.ask-ai .btn:hover:not(:disabled),
+app-button.ask-ai .btn:active:not(:disabled),
+app-button.ask-ai .btn[data-state='hover'],
+app-button.ask-ai .btn[data-state='pressed'],
+app-button.ask-ai .btn[data-state='focus'] {
+  border-color: #0093ff;
+  background: linear-gradient(90deg, #00c8ff, #00a1fe);
+  color: var(--color-white);
+}
+
+app-button.login-submit .btn {
+  transition:
+    background-color var(--motion-state),
+    color var(--motion-state),
+    border-color var(--motion-state),
+    box-shadow var(--motion-state),
+    transform 180ms ease;
+}
+
+app-button.login-submit .btn--primary:hover:not(:disabled),
+app-button.login-submit .btn--primary[data-state='hover'] {
+  background: var(--color-primary-pressed);
+}
+
+app-button.login-submit .btn--primary:active:not(:disabled),
+app-button.login-submit .btn--primary[data-state='pressed'] {
+  background: var(--color-primary-pressed);
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-button.login-submit .btn--primary:active:not(:disabled),
+  app-button.login-submit .btn--primary[data-state='pressed'] {
+    transform: none;
+  }
+}
+
+/* —— app-data-table —— */
+app-data-table.fill {
+  display: block;
+  width: 100%;
+}
+
+app-data-table.fill .dft-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+app-data-table.fill .dft-table th,
+app-data-table.fill .dft-table td {
+  height: auto;
+  min-height: 45px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+app-data-table.fill.index .dft-table {
+  table-layout: auto;
+}
+
+app-data-table.fill.index .dft-table th:first-child,
+app-data-table.fill.index .dft-table td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+app-data-table.fill.index .dft-table th:nth-child(2),
+app-data-table.fill.index .dft-table td:nth-child(2),
+app-data-table.fill.index .dft-table th:nth-child(3),
+app-data-table.fill.index .dft-table td:nth-child(3) {
+  width: 18%;
+}
+
+/* —— app-top-header —— */
+app-top-header,
+app-top-header.top-header--sticky {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: var(--color-white);
+}
+
+app-top-header.top-header--hide-scroll {
+  transition: top var(--motion-state);
+}
+
+app-top-header.top-header--away {
+  top: -65px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-top-header.top-header--hide-scroll {
+    transition: none;
+  }
+}
+
+app-top-header.fluid {
+  width: 100%;
+}
+
+app-top-header.fluid .top-header {
+  width: 100%;
+}
+
+app-top-header.fluid .top-header__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* —— app-side-nav —— */
+app-side-nav {
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
+  align-self: flex-start;
+  position: sticky;
+  top: var(--top-header-offset, 65px);
+  z-index: 2;
+  width: 260px;
+  height: calc(100vh - var(--top-header-offset, 65px));
+  min-height: 0;
+  background: #2b3d5c;
+  transition:
+    width 180ms ease,
+    flex-basis 180ms ease,
+    top var(--motion-state),
+    height var(--motion-state);
+}
+
+app-side-nav.side-nav--collapsed {
+  flex-basis: 72px;
+  width: 72px;
+}
+
+app-side-nav.side-nav--quiet {
+  display: none;
+}
+
+app-side-nav .menu-group,
+app-side-nav .menu-group--compact {
+  width: 100%;
+}
+
+app-side-nav.side-nav--icons .side-nav__head {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+app-side-nav.side-nav--icons .side-nav__version {
+  padding: 0 4px 12px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  app-side-nav {
+    position: fixed;
+    z-index: 4;
+    top: var(--top-header-offset, 65px);
+    bottom: 0;
+    left: 0;
+    width: min(260px, 100vw);
+    height: auto;
+    flex: none;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 180ms ease,
+      visibility 0s linear 180ms;
+  }
+
+  app-side-nav.side-nav--open {
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 180ms ease,
+      visibility 0s;
+  }
+
+  app-side-nav.side-nav--quiet {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-side-nav {
+    transition: none;
+  }
+}
+
+/* —— app-stepper-1 —— */
+app-stepper-1.embedded .stepper-1 {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+}
+
+app-stepper-1.embedded .stepper-1__toggle {
+  display: none;
+}
+
+/* —— app-steps-menu —— */
+app-steps-menu.is-wide {
+  display: block;
+  width: 100%;
+}
+
+app-steps-menu.is-wide .steps-menu {
+  width: 100%;
+}
+
+/* —— app-steps-menu-item —— */
+app-steps-menu-item {
+  display: inline-flex;
+}
+
+app-steps-menu-item.is-fill {
+  display: flex;
+  width: 100%;
+}
+
+app-steps-menu-item.is-fill .steps-item {
+  width: 100%;
+}
+
+/* —— app-status-tag —— */
+.head__actions app-status-tag .status-tag {
+  height: 40px;
+  padding: 0 12px;
+}
+
+/* —— simple host display/width —— */
+app-login-page,
+app-forgot-page {
+  display: block;
+  width: 100%;
+}
+
+app-auth-shell {
+  display: block;
+  min-height: 100vh;
+}
+
+app-modal {
+  display: block;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+}
+
+app-loading {
+  display: contents;
+}
+
+app-otp-field,
+app-email-field,
+app-phone-field,
+app-id-number-field,
+app-thai-date-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+app-country-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+app-file-field,
+app-prefix-field {
+  display: block;
+  min-width: 0;
+}
+
+app-search-select {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+
+app-search-frame {
+  display: block;
+  width: 360px;
+  flex: none;
+}
+
+@media (max-width: 1100px) {
+  app-search-frame {
+    width: 100%;
+  }
+}
+
+app-ai-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+app-text-editor-toolbar {
+  display: block;
+}
+
+app-address-select {
+  display: block;
+  min-width: 0;
+}
+
+app-case-dossier,
+app-inquiry-panel,
+app-bureau-step-page {
+  display: block;
+}
+
+app-inquiry-dialog,
+app-filled-upload {
+  display: contents;
+}
+
+app-filing-tabs {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+app-filing-tabs:empty {
+  display: none;
+}
+
+app-filing-tabs:not(:empty) {
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--color-border);
+}

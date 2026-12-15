@@ -5,15 +5,12 @@ import { rememberJoined } from '../requests/interest-invite';
 import { acceptGrant, grantById } from '../requests/proxy-grant';
 import { caseKey, findListedCase } from '../requests/request-cases';
 import { DftButton } from '../../button/button';
-import { OtpField } from '../../fields/otp-field';
 import { InputField } from '../../input-field/input-field';
 import { DftModal } from '../../modal/modal';
 import { AuthShell } from '../auth-shell/auth-shell';
 import { OrgSettingsStore } from '../admin/org-settings-store';
 
 const api = 'http://127.0.0.1:4000';
-
-type GatePhase = 'off' | 'warn' | 'otp' | 'done';
 
 type GateResponse = {
   ok: boolean;
@@ -32,7 +29,7 @@ type GateResponse = {
 
 @Component({
   selector: 'app-login-page',
-  imports: [AuthShell, InputField, DftButton, RouterLink, DftModal, OtpField],
+  imports: [AuthShell, InputField, DftButton, RouterLink, DftModal],
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })
@@ -43,18 +40,14 @@ export class LoginPage implements OnDestroy {
   protected mail = '';
   protected submitted = false;
   protected accountNotice = '';
-  protected maskedEmail = '';
-  protected otp = '';
   protected readonly phase = signal<'form' | 'loading' | 'success'>('form');
-  protected readonly gate = signal<GatePhase>('off');
-  protected readonly gateError = signal('');
+  /** Unverified-email alert: Cancel / Confirm email → register OTP page. */
+  protected readonly emailGate = signal(false);
   protected readonly busy = signal(false);
-  protected readonly otpLeft = signal(0);
   protected readonly demoVerified = signal(false);
   protected readonly roleList = signal<DemoLogin[]>([]);
   private devUsername = '';
   private timer = 0;
-  private clock = 0;
   private readonly inviteCase: string;
   private readonly actGrant: string;
 
@@ -109,12 +102,6 @@ export class LoginPage implements OnDestroy {
     return !!this.devUsername && this.rolePick === this.devUsername && this.demoVerified();
   }
 
-  protected clockLabel(total: number): string {
-    const minute = Math.floor(Math.max(0, total) / 60);
-    const second = Math.max(0, total) % 60;
-    return `${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
-  }
-
   protected get taxState() {
     return this.submitted && this.taxId.trim().length !== 13 ? 'error' : 'default';
   }
@@ -133,14 +120,14 @@ export class LoginPage implements OnDestroy {
   }
 
   protected continueWithSso(): void {
-    if (this.phase() !== 'form') return;
+    if (this.phase() !== 'form' || this.emailGate()) return;
     const account = this.roles.find((item) => item.username === this.rolePick) ?? this.roles[0];
     if (!account) return;
     this.taxId = account.username;
     this.password = account.password;
     this.mail = account.email || this.mail;
     if (this.accounts.needsEmailVerification(account.username)) {
-      void this.start();
+      this.emailGate.set(true);
       return;
     }
     this.enter();
@@ -149,49 +136,23 @@ export class LoginPage implements OnDestroy {
   protected submit(): void {
     this.submitted = true;
     this.accountNotice = '';
-    if (this.taxState === 'error' || this.passwordState === 'error' || this.phase() !== 'form' || this.busy()) return;
+    if (this.taxState === 'error' || this.passwordState === 'error' || this.phase() !== 'form' || this.busy() || this.emailGate()) return;
     const email = this.accounts.emailOf(this.taxId);
     if (email) this.mail = email;
     void this.start();
   }
 
-  protected closeGate(): void {
-    this.gate.set('off');
-    this.gateError.set('');
-    this.otp = '';
-    this.stopClock();
-  }
-
-  protected async sendCode(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.gateError.set('');
-    const result = await this.post('/api/email-verify/request', { username: this.taxId.trim(), password: this.password });
-    this.busy.set(false);
-    if (!result.ok) {
-      this.gateError.set(this.failText(result.error));
+  protected onEmailGate(action: string): void {
+    if (action === 'ยกเลิก') {
+      this.emailGate.set(false);
       return;
     }
-    this.maskedEmail = result.maskedEmail || this.maskedEmail;
-    this.otp = '';
-    this.gate.set('otp');
-    this.startClock(result.expiresIn ?? 300);
-  }
-
-  protected async confirmCode(): Promise<void> {
-    if (this.busy() || this.otp.replace(/\D/g, '').length !== 6 || this.otpLeft() === 0) return;
-    this.busy.set(true);
-    this.gateError.set('');
-    const result = await this.post('/api/email-verify/confirm', { username: this.taxId.trim(), otp: this.otp });
-    this.busy.set(false);
-    if (!result.ok) {
-      this.gateError.set(this.failText(result.error));
-      return;
-    }
-    this.accounts.setEmailVerified(this.taxId, true);
-    this.demoVerified.set(true);
-    this.stopClock();
-    this.gate.set('done');
+    if (action !== 'ยืนยันอีเมล') return;
+    this.emailGate.set(false);
+    const email = (this.mail || this.accounts.emailOf(this.taxId)).trim();
+    void this.router.navigate(['/register', 'individual', 3], {
+      queryParams: { verifyEmail: '1', ...(email ? { email } : {}) },
+    });
   }
 
   protected async resetDemo(): Promise<void> {
@@ -206,7 +167,6 @@ export class LoginPage implements OnDestroy {
 
   ngOnDestroy(): void {
     window.clearTimeout(this.timer);
-    this.stopClock();
   }
 
   private async loadDevApplicant(): Promise<void> {
@@ -229,15 +189,13 @@ export class LoginPage implements OnDestroy {
   }
 
   private async start(): Promise<void> {
-    if (this.phase() !== 'form' || this.busy()) return;
+    if (this.phase() !== 'form' || this.busy() || this.emailGate()) return;
     this.busy.set(true);
     const result = await this.post('/api/auth/login', { username: this.taxId.trim(), password: this.password });
     this.busy.set(false);
     if (result.error === 'email-unverified') {
-      this.maskedEmail = result.maskedEmail || '';
-      this.gateError.set('');
-      this.otp = '';
-      this.gate.set('warn');
+      this.accountNotice = '';
+      this.emailGate.set(true);
       return;
     }
     if (result.error === 'inactive' || result.error === 'credentials') {
@@ -245,6 +203,10 @@ export class LoginPage implements OnDestroy {
       return;
     }
     if (!result.ok && this.accounts.needsEmailVerification(this.taxId)) {
+      this.emailGate.set(true);
+      return;
+    }
+    if (!result.ok) {
       this.accountNotice = this.failText(result.error);
       return;
     }
@@ -266,29 +228,9 @@ export class LoginPage implements OnDestroy {
   }
 
   private failText(error: string | undefined): string {
-    if (error === 'otp') return 'รหัส OTP ไม่ถูกต้อง';
-    if (error === 'expired') return 'รหัส OTP หมดอายุแล้ว กรุณาขอรหัสใหม่';
-    if (error === 'attempts') return 'ยืนยันรหัสเกินจำนวนครั้งที่กำหนด กรุณาขอรหัสใหม่';
-    if (error === 'rate') return 'ขอรหัสบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
-    if (error === 'mail') return 'ไม่สามารถส่งอีเมลได้ในขณะนี้ กรุณาลองใหม่';
     if (error === 'inactive') return 'บัญชีนี้ไม่สามารถเข้าใช้งานได้';
     if (error === 'credentials') return 'รหัสผ่านไม่ถูกต้อง';
     return 'ไม่สามารถเชื่อมต่อระบบได้ในขณะนี้';
-  }
-
-  private startClock(seconds: number): void {
-    this.stopClock();
-    this.otpLeft.set(Math.max(0, seconds));
-    this.clock = window.setInterval(() => {
-      const next = this.otpLeft() - 1;
-      this.otpLeft.set(next > 0 ? next : 0);
-      if (next <= 0) this.stopClock();
-    }, 1000);
-  }
-
-  private stopClock(): void {
-    window.clearInterval(this.clock);
-    this.clock = 0;
   }
 
   private enter(): void {

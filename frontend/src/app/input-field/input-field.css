@@ -1,25 +1,21 @@
-/* Input Fields 115:474. Columns are field=default | focus | disabled. */
-:host(.modal-field) {
-  display: block;
-  width: 100%;
-}
-
-:host(.modal-field) .field,
-:host(.block) .field {
-  width: 100%;
-}
-
-:host(.block) {
-  display: block;
-  width: 100%;
-}
+/* Input Fields 115:474. Columns are field=default | focus | disabled.
+   Angular 22 emulated encapsulation leaves `:host(...)` literal in CSSOM
+   (does not rewrite to [_nghost]), so host-based width rules never match.
+   Full-width uses `.field--fluid` from the template instead. */
 .field {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  box-sizing: border-box;
   width: 330px;
+  max-width: 100%;
   margin: 0;
+}
+
+.field.field--fluid {
+  width: 100%;
+  max-width: 100%;
 }
 
 .field__label {

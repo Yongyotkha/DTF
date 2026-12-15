@@ -1,7 +1,4 @@
-:host {
-  display: block;
-  width: 100%;
-}
+/* host box → styles/host-bridge.css */
 
 .reset {
   display: flex;
@@ -214,84 +211,95 @@ h1 {
   line-height: 18px;
 }
 
-.rules {
+/* Same password-requirements card as register access step. */
+.pass-check {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px 24px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-bg-page);
+  border-radius: 12px;
+  background: #f3f4f6;
 }
 
-.rules__head {
+.pass-check__head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.pass-check__title {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
   color: var(--color-primary);
   font-family: var(--font-sans-thai);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 22px;
 }
 
-.rules__head b {
+.pass-check__count {
   color: var(--color-text-muted);
-  font-weight: 500;
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: color var(--motion-state);
 }
 
-.rules__head b[data-done='true'] {
+.pass-check__count[data-complete='true'] {
   color: var(--color-success);
 }
 
-.rules ul {
+.pass-check__list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rules li {
+.pass-check__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
   color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 14px;
+  line-height: 22px;
+  transition: color var(--motion-state);
 }
 
-.rules li[data-pass='true'] {
+.pass-check__item[data-tone='fail'] {
+  color: var(--color-error-red);
+}
+
+.pass-check__item[data-tone='pass'] {
   color: var(--color-success);
 }
 
-.done {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0 4px;
-}
-
-.done__icon {
-  display: flex;
+.pass-check__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 999px;
-  background: var(--color-success-bg);
-  color: var(--color-success);
+  width: 18px;
+  height: 22px;
+  color: inherit;
 }
 
-.done__icon svg {
-  width: 40px;
-  height: 40px;
+.pass-check__mark svg {
+  display: block;
 }
 
-.done .wide,
-.done app-button {
-  align-self: stretch;
-}
+/* Success alerts use global `.notice` + app-modal (not an inline page). */
 
 @media (max-width: 480px) {
   h1 {

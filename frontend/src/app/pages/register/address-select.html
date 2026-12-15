@@ -1,5 +1,5 @@
-<div class="address">
-  <label [class.error]="provinceError">
+<div class="address" [class.address--flush]="flushLayout">
+  <label class="address__cell" [class.address__cell--half]="indivLayout" [class.error]="provinceError">
     <span>{{ provinceLabel }} <span>*</span></span>
     <span class="combo" #provinceCombo (focusout)="leave($event, 'province')">
       <button
@@ -39,7 +39,7 @@
     </span>
     @if (provinceError) { <span class="meta">{{ provinceMessage }}</span> }
   </label>
-  <label [class.error]="districtError">
+  <label class="address__cell" [class.address__cell--third]="indivLayout" [class.error]="districtError">
     <span>{{ districtLabel }} <span>*</span></span>
     <span class="combo" #districtCombo (focusout)="leave($event, 'district')">
       <button
@@ -80,7 +80,7 @@
     @if (districtError) { <span class="meta">{{ districtMessage }}</span> }
   </label>
   @if (!subdistrictHidden) {
-  <label [class.error]="subdistrictError">
+  <label class="address__cell" [class.address__cell--third]="indivLayout" [class.error]="subdistrictError">
     <span>ตำบล/แขวง <span>*</span></span>
     <span class="combo" #subdistrictCombo (focusout)="leave($event, 'subdistrict')">
       <button
@@ -122,7 +122,7 @@
   </label>
   }
   @if (!postcodeHidden) {
-  <label [class.error]="postcodeError">
+  <label class="address__cell" [class.address__cell--third]="indivLayout" [class.error]="postcodeError">
     <span>รหัสไปรษณีย์ <span>*</span></span>
     <span class="combo combo--readonly">
       <input [class.placeholder]="!postcode" [value]="postcode" disabled readonly placeholder="รหัสไปรษณีย์" tabindex="-1" />

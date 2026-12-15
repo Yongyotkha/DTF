@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -144,15 +144,17 @@ function markRequest(email, ip, now, scope = "") {
   }
 }
 
+/** Fixed demo OTP so forgot-password UI can prefill and continue. */
+const demoOtp = "256901";
+
 function newOtp() {
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+  return demoOtp;
 }
 
 export function requestReset(email, ip) {
   const normalized = normalizeEmail(email);
   if (!emailOk(normalized)) return { status: 400, body: { error: "email" } };
   const now = Date.now();
-  if (tooManyRequests(normalized, ip, now)) return { status: 429, body: { error: "rate" } };
   markRequest(normalized, ip, now);
 
   const matches = accounts().filter((account) => eligible(account, normalized));
@@ -199,6 +201,7 @@ export function requestReset(email, ip) {
       recovery: "otp",
       maskedEmail: maskEmail(normalized),
       expiresIn: Math.floor(otpTtlMs / 1000),
+      ...(otp ? { otp } : {}),
     },
   };
 }

@@ -1,4 +1,4 @@
-<label [class.error]="error">
+<label class="country-field" [class.error]="error">
   <span>{{ label }} @if (required) { <span>*</span> }</span>
   <span class="combo" #combo (focusout)="leave($event)">
     <button

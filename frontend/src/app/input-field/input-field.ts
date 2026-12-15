@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, Output, signal } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output, inject, signal } from '@angular/core';
 import { DateLimit, dateAllowed, parseThaiDate, startOfToday } from '../fields/field-rules';
 
 export type InputKind = 'text' | 'date' | 'search' | 'dropdown' | 'multi' | 'textarea';
@@ -27,8 +27,17 @@ const placeholders: Record<InputKind, string> = {
   selector: 'app-input-field',
   templateUrl: './input-field.html',
   styleUrl: './input-field.css',
+  host: {
+    '[style.display]': 'fluid ? "block" : null',
+    '[style.width]': 'fluid ? "100%" : null',
+    '[style.max-width]': 'fluid ? "100%" : null',
+    '[style.min-width]': 'fluid ? "0" : null',
+    '[style.box-sizing]': 'fluid ? "border-box" : null',
+  },
 })
 export class InputField {
+  private readonly host = inject(ElementRef<HTMLElement>);
+
   @Input() kind: InputKind = 'text';
   @Input() state: InputState = 'default';
   @Input() size: InputSize = 'md';
@@ -55,6 +64,12 @@ export class InputField {
   @Input() counter = '';
   @Input() font: 'thai' | 'inter' = 'thai';
 
+  /** Full width when host has `.block` / `.modal-field` — avoids broken `:host()` CSS. */
+  protected get fluid(): boolean {
+    const el = this.host.nativeElement;
+    return el.classList.contains('block') || el.classList.contains('modal-field');
+  }
+
   protected readonly calendarOpen = signal(false);
   protected readonly calendarMode = signal<'day' | 'month' | 'year'>('day');
   protected readonly viewMonth = signal(0);
@@ -66,8 +81,6 @@ export class InputField {
     'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
   ];
   protected readonly monthShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-
-  constructor(private readonly host: ElementRef<HTMLElement>) {}
 
   protected get shown(): string {
     if (this.value) return this.value;

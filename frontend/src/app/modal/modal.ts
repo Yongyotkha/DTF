@@ -183,12 +183,12 @@ export class DftModal {
     return this.email.trim() || 'support@datamining.co.th';
   }
 
-  /** ไอคอนหน้าปุ่มตามข้อความ — ตรงแนว Buttons icon-before */
+  /** ไอคอนหน้าปุ่มตามข้อความ — ตรงแนว Buttons icon-before (ยกเลิก / ตกลง เป็นข้อความอย่างเดียว) */
   protected actionIcon(label: string): 'cancel' | 'save' | 'confirm' | 'delete' | 'none' {
-    if (label === 'ยกเลิก' || label === 'ออกไม่บันทึก') return 'cancel';
+    if (label === 'ออกไม่บันทึก') return 'cancel';
     if (label === 'บันทึก' || label === 'บันทึกเป็นร่าง') return 'save';
     if (label === 'ลบข้อมูล') return 'delete';
-    if (label === 'ยืนยัน' || label === 'ตกลง') return 'confirm';
+    if (label === 'ยืนยัน') return 'confirm';
     return 'none';
   }
 }

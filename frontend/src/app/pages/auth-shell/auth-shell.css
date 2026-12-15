@@ -1,8 +1,5 @@
 /* Page-Login 67:1208. Desktop is a 50/50 split that fills the viewport. */
-:host {
-  display: block;
-  min-height: 100vh;
-}
+/* host box → styles/host-bridge.css */
 
 .stage {
   position: relative;

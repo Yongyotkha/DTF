@@ -1,7 +1,4 @@
-:host {
-  display: block;
-  width: 100%;
-}
+/* host box → styles/host-bridge.css */
 
 h1 {
   margin: 0;
@@ -272,158 +269,151 @@ h1 {
   background: var(--color-overlay);
 }
 
-.gate {
-  --otp-box: 40px;
-  --otp-gap: 8px;
+.demo-reset:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
+/* OTP verification — full page (same pattern as register) */
+.otp-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 8px;
+}
+
+.otp-page__card {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(420px, 100%);
-  margin: 0;
-  padding: 28px 24px 24px;
-  border-radius: 16px;
-  background: var(--color-white);
-  box-shadow: var(--shadow-card);
+  width: 100%;
+  max-width: 400px;
+  padding: 8px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
   color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
-  text-align: center;
 }
 
-.gate h2 {
-  margin: 14px 0 0;
+.otp-page__badge {
+  display: block;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+}
+
+.otp-page__card h2 {
+  margin: 0;
   color: var(--color-primary);
   font-size: 20px;
   font-weight: 700;
   line-height: 30px;
 }
 
-.gate p {
+.otp-page__message {
   margin: 8px 0 0;
+  color: var(--color-text-muted);
   font-size: 14px;
-  line-height: 22px;
+  font-weight: 400;
+  line-height: 21px;
 }
 
-.gate__badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 999px;
-}
-
-.gate__badge svg {
-  width: 32px;
-  height: 32px;
-}
-
-.gate__badge--warn {
-  background: var(--color-warning-bg);
-  color: var(--color-selected-orange);
-}
-
-.gate__badge--mail {
-  background: var(--color-info-bg);
+.otp-page__email {
+  margin: 4px 0 0;
   color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  word-break: break-all;
 }
 
-.gate__badge--ok {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.gate__mail {
-  color: var(--color-primary);
-  font-weight: 700;
-}
-
-.gate app-otp-field {
+.otp-page__card app-otp-field {
   display: block;
   width: 100%;
   margin-top: 16px;
 }
 
-.gate__timer {
+.otp-page__timer,
+.otp-page__sent {
+  margin: 12px 0 0;
   color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 21px;
 }
 
-.gate__timer--end,
-.gate__error {
+.otp-page__timer b {
+  color: var(--color-primary);
+  font-weight: 400;
+}
+
+.otp-page__timer--expired {
   color: var(--color-error-red);
 }
 
-.gate__resend button {
+.otp-page__sent {
+  margin-top: 4px;
+  color: var(--color-success);
+}
+
+.otp-page__resend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.otp-page__resend-hint {
+  color: var(--color-text-muted);
+}
+
+.otp-page__resend {
+  display: inline-flex;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-link);
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
   cursor: pointer;
 }
 
-.gate__resend button:disabled {
+.otp-page__resend:hover {
+  color: var(--color-link-hover);
+}
+
+.otp-page__resend:disabled {
   color: var(--color-disabled-text);
   cursor: default;
 }
 
-.gate__actions {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  margin-top: 20px;
-}
-
-.gate__btn {
-  box-sizing: border-box;
-  min-width: 132px;
-  height: 40px;
-  margin: 0;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--color-primary);
-  color: var(--color-text-on-primary);
-  font-family: var(--font-sans-thai);
-  font-size: 14px;
-  line-height: 21px;
-  cursor: pointer;
-}
-
-.gate__btn--ghost {
-  background: var(--color-white);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.gate__btn:disabled {
-  background: var(--color-disabled-bg);
-  border-color: transparent;
-  color: var(--color-disabled-text);
-  cursor: default;
-}
-
-.gate__btn:focus-visible,
-.demo-reset:focus-visible,
-.gate__resend button:focus-visible {
+.otp-page__resend:focus-visible {
   outline: none;
   box-shadow: var(--state-focus-ring);
+  border-radius: 4px;
 }
 
-@media (max-width: 400px) {
-  .gate {
-    --otp-box: 36px;
-    --otp-gap: 6px;
-    padding: 24px 16px 16px;
-  }
+.otp-page__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  margin-top: 24px;
+}
 
-  .gate__actions {
-    flex-direction: column-reverse;
-  }
-
-  .gate__btn {
-    width: 100%;
+@media (max-width: 480px) {
+  .otp-page__actions {
+    gap: 8px;
   }
 }

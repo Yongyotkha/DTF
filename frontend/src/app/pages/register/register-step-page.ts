@@ -12,6 +12,7 @@ import { EmailField } from '../../fields/email-field';
 import { FileField } from '../../fields/file-field';
 import { emailOk, englishPrefixes as englishPrefixOptions, fieldMessage, fileOk, latinNameOk, passwordOk, passwordRuleChecks, type PasswordRuleId, personNameOk, phoneOk, prefixOk, textOk, thaiDateOk, thaiIdOk, usernameOk } from '../../fields/field-rules';
 import { IdNumberField } from '../../fields/id-number-field';
+import { OtpField } from '../../fields/otp-field';
 import { PhoneField } from '../../fields/phone-field';
 import { PrefixField } from '../../fields/prefix-field';
 import { ThaiDateField } from '../../fields/thai-date-field';
@@ -256,7 +257,7 @@ const proxyFormDownloads = [
 
 @Component({
   selector: 'app-register-step',
-  imports: [TopHeader, Tabs, InputField, DftButton, DataTable, DftModal, AddressSelect, CountryField, EmailField, PhoneField, IdNumberField, ThaiDateField, FileField, PrefixField, StatusTag],
+  imports: [TopHeader, Tabs, InputField, DftButton, DataTable, DftModal, AddressSelect, CountryField, EmailField, PhoneField, IdNumberField, OtpField, ThaiDateField, FileField, PrefixField, StatusTag],
   templateUrl: './register-step-page.html',
   styleUrl: './register-step-page.css',
 })
@@ -381,6 +382,18 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       }
       if (step >= 3) this.assignUsername();
       if (step === 4 && !this.mailboxVerified && !this.otpDone() && !this.otpAlert()) this.ensureOtpClock();
+      // From login (unverified email): open OTP page directly, skip agreement gate.
+      if (step === 3 && this.route.snapshot.queryParamMap.get('verifyEmail') === '1') {
+        const email = this.route.snapshot.queryParamMap.get('email')?.trim();
+        if (email) this.draft.values['email'] = email;
+        this.draft.accepted[kind] = true;
+        this.readToEnd = true;
+        this.agreeChecked.set(false);
+        this.otpAlert.set(false);
+        this.otpEntry.set(true);
+        this.otpTried.set(false);
+        this.ensureOtpClock();
+      }
     });
   }
 
@@ -666,6 +679,13 @@ export class RegisterStepPage implements OnInit, OnDestroy {
 
   protected get isAccessForm(): boolean {
     return this.step === 3;
+  }
+
+  /** Full-page OTP verification (replaces OTP modal overlay). */
+  protected get showOtpPage(): boolean {
+    if (this.step === 3 && this.otpEntry()) return true;
+    if (this.step === 4 && !this.registered() && this.kind !== 'individual') return true;
+    return false;
   }
 
   protected get showFormChrome(): boolean {
@@ -1322,6 +1342,19 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   protected confirmOtp(event: Event): void {
     const target = event.target as HTMLElement;
     if (!target.closest('.modal__button')) return;
+    this.submitOtp();
+  }
+
+  /** Cancel OTP page → return to account setup without resending OTP. */
+  protected cancelOtp(): void {
+    this.otpEntry.set(false);
+    this.otpTried.set(false);
+    if (this.step === 4 && this.kind !== 'individual') {
+      void this.router.navigate(['/register', this.kind, 3]);
+    }
+  }
+
+  protected submitOtp(): void {
     this.otpTried.set(true);
     if (this.otpLeft() === 0) return;
     if (this.otp().trim() === this.sampleOtp) {

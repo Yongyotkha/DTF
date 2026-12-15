@@ -5,41 +5,7 @@
   width: max-content;
 }
 
-:host(.fill) {
-  display: block;
-  width: 100%;
-}
-
-:host(.fill) .dft-table {
-  width: 100%;
-  table-layout: fixed;
-}
-
-:host(.fill) .dft-table th,
-:host(.fill) .dft-table td {
-  height: auto;
-  min-height: 45px;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-
-/* ลำดับ stays as wide as its label. Name columns stay moderate. กระทำ takes the rest. */
-:host(.fill.index) .dft-table {
-  table-layout: auto;
-}
-
-:host(.fill.index) .dft-table th:first-child,
-:host(.fill.index) .dft-table td:first-child {
-  width: 1%;
-  white-space: nowrap;
-}
-
-:host(.fill.index) .dft-table th:nth-child(2),
-:host(.fill.index) .dft-table td:nth-child(2),
-:host(.fill.index) .dft-table th:nth-child(3),
-:host(.fill.index) .dft-table td:nth-child(3) {
-  width: 18%;
-}
+/* .fill / .fill.index host modifiers → styles/host-bridge.css */
 
 .dft-table th,
 .dft-table td {

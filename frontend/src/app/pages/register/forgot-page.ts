@@ -5,6 +5,7 @@ import { DftButton } from '../../button/button';
 import { emailOk, passwordOk, passwordRuleChecks, type PasswordRuleId } from '../../fields/field-rules';
 import { InputField } from '../../input-field/input-field';
 import { OtpField } from '../../fields/otp-field';
+import { DftModal } from '../../modal/modal';
 import { AuthShell } from '../auth-shell/auth-shell';
 
 type ResetAccount = { handle: string; masked: string; label: string };
@@ -18,26 +19,32 @@ type ResetResponse = {
   resetToken?: string;
   username?: string;
   accounts?: ResetAccount[];
+  /** Demo OTP from API — prefilled so verify can continue. */
+  otp?: string;
 };
-type Step = 1 | 2 | 3 | 4;
+
+const demoOtp = '256901';
+type Step = 1 | 2 | 3;
+type Notice = 'otp-ok' | 'password-ok' | null;
 
 const api = 'http://127.0.0.1:4000';
-const rules: { id: PasswordRuleId; label: string }[] = [
-  { id: 'length', label: 'ความยาว 8–16 ตัวอักษร' },
-  { id: 'upper', label: 'ตัวอักษรภาษาอังกฤษพิมพ์ใหญ่' },
-  { id: 'lower', label: 'ตัวอักษรภาษาอังกฤษพิมพ์เล็ก' },
-  { id: 'digit', label: 'ตัวเลข' },
-  { id: 'special', label: 'อักขระพิเศษ' },
-];
+const passwordRuleOrder: PasswordRuleId[] = ['length', 'upper', 'lower', 'digit', 'special'];
+const passwordRuleLabels: Record<PasswordRuleId, string> = {
+  length: 'ความยาว 8–16 ตัวอักษร',
+  upper: 'ตัวอักษรพิมพ์ใหญ่ (A-Z)',
+  lower: 'ตัวอักษรพิมพ์เล็ก (a-z)',
+  digit: 'ตัวเลข (0-9)',
+  special: 'อักขระพิเศษ',
+};
 
 @Component({
   selector: 'app-forgot-page',
-  imports: [AuthShell, InputField, DftButton, RouterLink, OtpField],
+  imports: [AuthShell, InputField, DftButton, RouterLink, OtpField, DftModal],
   templateUrl: './forgot-page.html',
   styleUrl: './forgot-page.css',
 })
 export class ForgotPage implements OnDestroy {
-  protected email = '';
+  protected email = 'support@datamining.co.th';
   protected otp = '';
   protected password = '';
   protected confirm = '';
@@ -52,6 +59,8 @@ export class ForgotPage implements OnDestroy {
   protected readonly otpLeft = signal(0);
   protected readonly resetLeft = signal(0);
   protected readonly tried = signal(false);
+  /** Success alerts only — form steps stay on the full page. */
+  protected readonly notice = signal<Notice>(null);
   private resetToken = '';
   private clock = 0;
 
@@ -79,13 +88,18 @@ export class ForgotPage implements OnDestroy {
     return this.tried() && !emailOk(this.email) ? 'error' : 'default';
   }
 
-  protected get checks() {
-    const result = passwordRuleChecks(this.password);
-    return rules.map((rule) => ({ ...rule, pass: result[rule.id] }));
+  protected get passwordChecklist(): { id: PasswordRuleId; label: string; tone: 'idle' | 'fail' | 'pass' }[] {
+    const checks = passwordRuleChecks(this.password);
+    const idle = this.password.length === 0;
+    return passwordRuleOrder.map((id) => ({
+      id,
+      label: passwordRuleLabels[id],
+      tone: idle ? 'idle' : checks[id] ? 'pass' : 'fail',
+    }));
   }
 
-  protected get passedCount(): number {
-    return this.checks.filter((rule) => rule.pass).length;
+  protected get passwordPassedCount(): number {
+    return this.passwordChecklist.filter((item) => item.tone === 'pass').length;
   }
 
   protected get passwordsMatch(): boolean {
@@ -120,7 +134,7 @@ export class ForgotPage implements OnDestroy {
       return;
     }
     this.maskedEmail = result.maskedEmail || this.mask(this.email);
-    this.otp = '';
+    this.otp = (result.otp || demoOtp).replace(/\D/g, '').slice(0, 6);
     this.step.set(2);
     this.startClock('otp', Number(result.expiresIn) || 300);
   }
@@ -137,11 +151,12 @@ export class ForgotPage implements OnDestroy {
     }
     this.resetToken = result.resetToken;
     this.accounts = result.accounts;
-    this.chosen = result.accounts.length === 1 ? result.accounts[0].handle : '';
+    this.chosen = result.accounts[0]?.handle || '';
     this.password = '';
     this.confirm = '';
     this.step.set(3);
     this.startClock('reset', Number(result.expiresIn) || 600);
+    this.notice.set('otp-ok');
   }
 
   protected async save(): Promise<void> {
@@ -165,12 +180,21 @@ export class ForgotPage implements OnDestroy {
     this.password = '';
     this.confirm = '';
     window.clearInterval(this.clock);
-    this.step.set(4);
+    this.notice.set('password-ok');
+  }
+
+  protected closeNotice(): void {
+    const kind = this.notice();
+    this.notice.set(null);
+    if (kind === 'password-ok') {
+      void this.router.navigateByUrl('/login');
+    }
   }
 
   protected back(): void {
     this.error.set('');
     this.sso.set(false);
+    this.notice.set(null);
     if (this.step() === 2) {
       this.step.set(1);
       this.otp = '';
@@ -182,10 +206,6 @@ export class ForgotPage implements OnDestroy {
       this.accounts = [];
       this.chosen = '';
     }
-  }
-
-  protected login(): void {
-    void this.router.navigateByUrl('/login');
   }
 
   private startClock(kind: 'otp' | 'reset', seconds: number): void {
@@ -215,7 +235,6 @@ export class ForgotPage implements OnDestroy {
 
   private failText(error: unknown): string {
     if (error === 'email') return 'รูปแบบอีเมลไม่ถูกต้อง';
-    if (error === 'rate') return 'มีการขอรหัสมากเกินไป กรุณาลองใหม่ภายหลัง';
     return 'ไม่สามารถเชื่อมต่อระบบได้ในขณะนี้';
   }
 

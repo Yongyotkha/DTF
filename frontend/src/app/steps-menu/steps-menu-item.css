@@ -1,12 +1,4 @@
-/* steps-menu 3520:80966. default, onclick, and success. */
-:host {
-  display: inline-flex;
-}
-
-:host(.is-fill) {
-  display: flex;
-  width: 100%;
-}
+/* steps-menu 3520:80966. Host / .is-fill → styles/host-bridge.css */
 
 .steps-item {
   display: inline-flex;
@@ -22,10 +14,6 @@
   font-weight: 400;
   line-height: 21px;
   white-space: nowrap;
-}
-
-:host(.is-fill) .steps-item {
-  width: 100%;
 }
 
 .steps-item__dot {

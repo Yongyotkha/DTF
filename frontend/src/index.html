@@ -10,6 +10,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- FOUC: undimensioned icons paint full-viewport before Angular CSS. Badge SVGs stay uncapped. -->
+  <style>
+    svg:not([width]):not([height]) {
+      max-width: 48px;
+      max-height: 48px;
+    }
+    svg[class*="badge"] {
+      max-width: none;
+      max-height: none;
+    }
+    img[src*="assets/icons/"]:not([width]) {
+      max-width: 48px;
+      max-height: 48px;
+    }
+  </style>
 </head>
 <body>
   <app-root></app-root>

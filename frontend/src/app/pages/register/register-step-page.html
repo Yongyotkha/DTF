@@ -27,6 +27,51 @@
     </nav>
   }
 
+  @if (showOtpPage) {
+    <section class="otp-page" aria-labelledby="otp-page-title">
+      <div class="otp-page__card">
+        <svg class="otp-page__badge" viewBox="0 0 54 54" width="54" height="54" aria-hidden="true">
+          <circle cx="27" cy="27" r="27" fill="var(--color-info-bg)" />
+          <rect x="15" y="19" width="24" height="16" rx="2" fill="var(--color-primary)" />
+          <path d="M16 21l11 8 11-8" fill="none" stroke="var(--color-info-bg)" stroke-width="1.5" />
+        </svg>
+        <h2 id="otp-page-title">ยืนยันอีเมลด้วย OTP</h2>
+        <p class="otp-page__message">กรุณากรอกรหัส OTP 6 หลัก ที่ส่งไปยังอีเมล</p>
+        <p class="otp-page__email">{{ value('email') }}</p>
+        <app-otp-field
+          [required]="false"
+          [state]="otpFieldState()"
+          [helper]="otpFieldHelper()"
+          [value]="otp()"
+          (valueChange)="otp.set($event)"
+        />
+        <p class="otp-page__timer" [class.otp-page__timer--expired]="otpLeft() === 0">
+          @if (otpLeft() > 0) {
+            รหัสหมดอายุใน <b>{{ otpClockLabel() }}</b>
+          } @else {
+            รหัสหมดอายุแล้ว
+          }
+        </p>
+        @if (otpResent()) {
+          <p class="otp-page__sent">ส่งรหัสใหม่แล้ว</p>
+        }
+        <p class="otp-page__resend-row">
+          <span class="otp-page__resend-hint">ไม่ได้รับรหัส OTP ?</span>
+          <button type="button" class="otp-page__resend" (click)="resendOtp()">ส่งรหัสใหม่</button>
+        </p>
+        <div class="otp-page__actions">
+          <app-button type="outline" label="ยกเลิก" [full]="true" (click)="cancelOtp()" />
+          <app-button
+            type="primary"
+            label="ยืนยัน"
+            [full]="true"
+            [state]="otpLeft() === 0 ? 'disabled' : 'default'"
+            (click)="submitOtp()"
+          />
+        </div>
+      </div>
+    </section>
+  } @else {
   <section class="sheet" [class.sheet--form]="showFormChrome" [class.sheet--done]="registered()">
     @if (registered()) {
       <div class="done">
@@ -171,7 +216,6 @@
               <span class="id-pick__copy">
                 <span class="id-pick__name">บัตรประจำตัวประชาชน</span>
                 <span class="id-pick__name-en">Thai National ID Card</span>
-                <span class="id-pick__desc">ใช้เลขประจำตัวประชาชน 13 หลัก และรหัสหลังบัตรในการลงทะเบียน</span>
               </span>
             </button>
             <button
@@ -191,7 +235,6 @@
               <span class="id-pick__copy">
                 <span class="id-pick__name">หนังสือเดินทาง</span>
                 <span class="id-pick__name-en">Passport</span>
-                <span class="id-pick__desc">สำหรับชาวต่างชาติหรือผู้ถือหนังสือเดินทางในการลงทะเบียน</span>
               </span>
             </button>
           </div>
@@ -257,27 +300,29 @@
           <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
         }
         <h3 class="part span-2">{{ addressPartTitle }}</h3>
-        <app-input-field class="block span-2" label="ที่อยู่" [required]="true" [editable]="true" placeholder="เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน" [state]="stateOf(fieldBy('address'))" [helper]="message('address')" [value]="value('address')" (valueChange)="setValue('address', $event)" (blurred)="touch('address')" />
-        <app-address-select
-          class="span-2"
-          [province]="value('province')"
-          [district]="value('district')"
-          [subdistrict]="value('subdistrict')"
-          [postcode]="value('postcode')"
-          [provinceError]="stateOf(fieldBy('province')) === 'error'"
-          [districtError]="stateOf(fieldBy('district')) === 'error'"
-          [subdistrictError]="stateOf(fieldBy('subdistrict')) === 'error'"
-          [postcodeError]="stateOf(fieldBy('postcode')) === 'error'"
-          [provinceMessage]="message('province')"
-          [districtMessage]="message('district')"
-          [subdistrictMessage]="message('subdistrict')"
-          [postcodeMessage]="message('postcode')"
-          (provinceChange)="setValue('province', $event)"
-          (districtChange)="setValue('district', $event)"
-          (subdistrictChange)="setValue('subdistrict', $event)"
-          (postcodeChange)="setValue('postcode', $event)"
-          (fieldBlur)="touch($event)"
-        />
+        <div class="indiv-address span-2">
+          <app-input-field class="block" label="ที่อยู่" [required]="true" [editable]="true" placeholder="เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน" [state]="stateOf(fieldBy('address'))" [helper]="message('address')" [value]="value('address')" (valueChange)="setValue('address', $event)" (blurred)="touch('address')" />
+          <app-address-select
+            class="indiv-split"
+            [province]="value('province')"
+            [district]="value('district')"
+            [subdistrict]="value('subdistrict')"
+            [postcode]="value('postcode')"
+            [provinceError]="stateOf(fieldBy('province')) === 'error'"
+            [districtError]="stateOf(fieldBy('district')) === 'error'"
+            [subdistrictError]="stateOf(fieldBy('subdistrict')) === 'error'"
+            [postcodeError]="stateOf(fieldBy('postcode')) === 'error'"
+            [provinceMessage]="message('province')"
+            [districtMessage]="message('district')"
+            [subdistrictMessage]="message('subdistrict')"
+            [postcodeMessage]="message('postcode')"
+            (provinceChange)="setValue('province', $event)"
+            (districtChange)="setValue('district', $event)"
+            (subdistrictChange)="setValue('subdistrict', $event)"
+            (postcodeChange)="setValue('postcode', $event)"
+            (fieldBlur)="touch($event)"
+          />
+        </div>
         <h3 class="part span-2">3. ประเภทผู้ลงทะเบียนและเอกสารประกอบ</h3>
         <div class="type-row span-2">
           <fieldset class="choice">
@@ -573,9 +618,11 @@
         </app-button>
       }
       @if (step < 4) {
-        <app-button class="icon-before" type="outline" [label]="t('backLogin')" (click)="goLogin()">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12H3" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M9 6L3 12L9 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-        </app-button>
+        @if (!(kind === 'individual' && step === 3)) {
+          <app-button class="icon-before" type="outline" [label]="t('backLogin')" (click)="goLogin()">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12H3" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M9 6L3 12L9 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+          </app-button>
+        }
         <app-button [label]="nextLabel" [state]="proceedState" (click)="next()">
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
         </app-button>
@@ -589,6 +636,7 @@
       <span>{{ t('doneOrgLine1') }}</span>
       <span>{{ t('doneOrgLine2') }}</span>
     </p>
+  }
   }
 </div>
 
@@ -653,16 +701,6 @@
 @if (step === 3 && otpAlert()) {
   <div class="notice" (click)="acceptOtpAlert($event)">
     <app-modal kind="email" heading="ส่งรหัส OTP เรียบร้อยแล้ว" detail="otp" [email]="value('email')" />
-  </div>
-}
-@if (step === 3 && otpEntry()) {
-  <div class="notice" (click)="confirmOtp($event)">
-    <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
-  </div>
-}
-@if (step === 4 && !registered() && kind !== 'individual') {
-  <div class="notice" (click)="confirmOtp($event)">
-    <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
   </div>
 }
 @if (showAgreementPopup) {

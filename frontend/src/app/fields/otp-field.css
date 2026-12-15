@@ -1,8 +1,5 @@
 /* Digit boxes use Input Fields 115:474: height 40, radius 8, focus ring, error border. */
-:host {
-  display: block;
-  width: 100%;
-}
+/* host box → styles/host-bridge.css */
 
 .otp {
   display: flex;

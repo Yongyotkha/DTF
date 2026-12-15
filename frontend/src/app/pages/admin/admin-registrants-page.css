@@ -31,8 +31,9 @@ main {
 
 .admin__head {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   margin: 0;
 }
 
@@ -46,12 +47,280 @@ main {
 }
 
 .admin__head p {
-  margin: 0;
+  margin: 4px 0 0;
   max-width: 52rem;
   color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
   font-size: 14px;
   line-height: 21px;
+}
+
+.reg-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.reg-head-actions app-button.icon-before ::ng-deep svg {
+  flex-shrink: 0;
+}
+
+.invite-notice {
+  z-index: 60;
+}
+
+.invite-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  margin: 0;
+  padding: 24px;
+  overflow: auto;
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+}
+
+.invite-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.invite-modal__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.invite-modal__badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-info-bg);
+  color: var(--color-secondary);
+}
+
+.invite-modal__copy {
+  min-width: 0;
+}
+
+.invite-modal__copy h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.invite-modal__copy p {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.invite-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.invite-modal__close:hover {
+  background: var(--color-disabled-bg);
+}
+
+.invite-modal__close:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
+.invite-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.invite-field__label {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.invite-field__required {
+  color: var(--color-error-red);
+}
+
+.invite-field__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  max-height: none;
+  padding: 10px 12px;
+  overflow: visible;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  cursor: text;
+}
+
+.invite-field__control:focus-within {
+  border-color: var(--color-secondary);
+  box-shadow: var(--state-focus-ring);
+}
+
+.invite-field__control--error {
+  border-color: var(--color-error-red);
+}
+
+.invite-field__chip {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border-radius: 8px;
+  background: var(--color-info-bg);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.invite-field__chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invite-field__chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.invite-field__chip-remove:hover {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-primary);
+}
+
+.invite-field__chip-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.invite-field__input {
+  flex: 1 1 120px;
+  min-width: 120px;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.invite-field__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.invite-field__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.invite-field__hint svg {
+  flex: none;
+  color: var(--color-secondary);
+}
+
+.invite-field__error {
+  color: var(--color-error-red);
+}
+
+.invite-field__count {
+  margin-left: auto;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.invite-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .invite-modal {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .invite-modal__actions {
+    width: 100%;
+  }
+
+  .invite-modal__actions app-button {
+    flex: 1 1 auto;
+  }
 }
 
 /* Summary cards — compact with icon */
@@ -146,13 +415,46 @@ main {
   gap: 12px;
 }
 
-.reg-filters__head h2 {
+.reg-filters__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--reg-primary);
   font-family: var(--font-sans-thai);
   font-size: 15px;
   font-weight: 700;
   line-height: 22px;
+  cursor: pointer;
+}
+
+.reg-filters__toggle img {
+  transition: transform 0.15s ease;
+  transform: rotate(-90deg);
+}
+
+.reg-filters__toggle img.reg-filters__chevron--open {
+  transform: rotate(0deg);
+}
+
+.reg-filters__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+  border-radius: 6px;
+}
+
+.reg-filters__hint {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.reg-filters--collapsed {
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
 .reg-filters__reset {
@@ -188,7 +490,6 @@ main {
   align-items: end;
 }
 
-.reg-filters__grid :host-context(.block),
 .reg-filters__grid .block {
   min-width: 0;
 }
@@ -582,7 +883,8 @@ main {
 
 .notice > app-modal {
   display: block;
-  width: min(480px, 100%);
+  width: min(702px, 100%);
+  max-width: 100%;
 }
 
 @media (max-width: 1100px) {
@@ -605,6 +907,15 @@ main {
   main {
     gap: 16px;
     padding: 16px 16px 96px;
+  }
+
+  .admin__head {
+    flex-direction: column;
+  }
+
+  .reg-head-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .reg-filters__grid {

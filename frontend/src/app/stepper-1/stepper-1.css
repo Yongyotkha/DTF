@@ -17,15 +17,7 @@
   width: 244px;
 }
 
-:host(.embedded) .stepper-1 {
-  height: 100%;
-  border-radius: 0;
-  background: transparent;
-}
-
-:host(.embedded) .stepper-1__toggle {
-  display: none;
-}
+/* .embedded host modifier → styles/host-bridge.css */
 
 .stepper-1__head {
   display: flex;

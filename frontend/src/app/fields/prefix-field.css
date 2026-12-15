@@ -1,9 +1,7 @@
-:host {
-  display: block;
-  min-width: 0;
-}
+/* host box → styles/host-bridge.css */
 
-label {
+/* Classed root — bare `label` leaks page-wide when encapsulation is off. */
+.prefix-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -14,7 +12,7 @@ label {
   line-height: 21px;
 }
 
-label span span {
+.prefix-field span span {
   color: var(--color-error-red);
 }
 

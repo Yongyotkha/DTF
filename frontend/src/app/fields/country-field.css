@@ -1,10 +1,7 @@
-:host {
-  display: block;
-  width: 100%;
-  min-width: 0;
-}
+/* host box → styles/host-bridge.css */
 
-label {
+/* Classed root — bare `label` leaks page-wide when encapsulation is off. */
+.country-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -15,12 +12,12 @@ label {
   line-height: 21px;
 }
 
-label:focus-within {
+.country-field:focus-within {
   position: relative;
   z-index: 3;
 }
 
-label > span > span {
+.country-field > span > span {
   color: var(--color-error-red);
 }
 

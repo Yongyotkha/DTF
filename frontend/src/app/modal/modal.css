@@ -1,9 +1,5 @@
 /* Modal 214:4558. Card is 371px, form is 702px. Shadow is black 25% blur 10. */
-:host {
-  display: block;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
-}
+/* host box → styles/host-bridge.css */
 
 .modal {
   box-sizing: border-box;

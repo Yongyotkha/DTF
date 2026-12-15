@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnInit, Output, EventEmitter, ViewChild, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, Input, OnInit, Output, EventEmitter, ViewChild, inject, signal } from '@angular/core';
 import { ThaiAddress } from './thai-address';
 
 type Field = 'province' | 'district' | 'subdistrict' | 'postcode';
@@ -9,9 +9,14 @@ let nextAddressList = 0;
   selector: 'app-address-select',
   templateUrl: './address-select.html',
   styleUrl: './address-select.css',
-  host: { '[class.split]': 'postcodeHidden' },
+  host: {
+    '[class.split]': 'postcodeHidden',
+    '[style.display]': 'flushLayout ? "contents" : null',
+  },
 })
-export class AddressSelect implements OnInit {
+export class AddressSelect implements OnInit, AfterViewInit {
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
+
   @Input() province = '';
   @Input() district = '';
   @Input() subdistrict = '';
@@ -34,6 +39,18 @@ export class AddressSelect implements OnInit {
   @Output() subdistrictChange = new EventEmitter<string>();
   @Output() postcodeChange = new EventEmitter<string>();
   @Output() fieldBlur = new EventEmitter<Field>();
+
+  /** Flatten into parent grid for split / issue-place / indiv-split (avoids broken `:host()` CSS). */
+  protected get flushLayout(): boolean {
+    if (this.postcodeHidden) return true;
+    const c = this.hostEl.nativeElement.classList;
+    return c.contains('split') || c.contains('issue-place') || c.contains('indiv-split');
+  }
+
+  /** 6-column indiv-address cells: province half-row, others thirds. */
+  protected get indivLayout(): boolean {
+    return this.hostEl.nativeElement.classList.contains('indiv-split');
+  }
 
   protected readonly failed = signal(false);
   protected readonly open = signal<Field | null>(null);
@@ -59,6 +76,10 @@ export class AddressSelect implements OnInit {
       () => undefined,
       () => this.failed.set(true),
     );
+  }
+
+  ngAfterViewInit(): void {
+    if (this.flushLayout) this.hostEl.nativeElement.style.display = 'contents';
   }
 
   protected provinceNames(): string[] {
