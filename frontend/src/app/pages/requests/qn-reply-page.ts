@@ -8,6 +8,7 @@ import { InputField } from '../../input-field/input-field';
 import { SideNav } from '../../menu-bar/side-nav';
 import { StatusTag } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
+import { auditAction } from '../../audit/audit-log';
 import { qnAct, qnAddDays, qnForUser, qnFormRoot, qnPartyLabel, qnState, qnStateLabel, qnStateTone, qnStepLabel, qnToday, qnViaLabel, qnWho, type QnEvent, type QnState, type QnThread } from './qn-exchange';
 
 /** มุมมองผู้มีส่วนได้เสีย: รับแจ้ง ตอบกลับ และขอขยายเวลาแบบสอบถามในระบบ */
@@ -115,6 +116,15 @@ export class QnReplyPage {
       return;
     }
     qnAct(row.id, { step: 'reply', by: 'stakeholder', via: 'system', at: this.on, note: this.note.trim() || 'ส่งคำตอบแบบสอบถาม', files: this.files });
+    auditAction({
+      category: 'inquiry',
+      action: 'ตอบแบบสอบถาม',
+      target: row.caseId,
+      detail: `${row.name} · ไฟล์ ${this.files.length} รายการ`,
+      username: this.accounts.username,
+      name: this.accounts.displayName,
+      role: this.accounts.role,
+    });
     this.afterAct();
   }
 
@@ -133,6 +143,15 @@ export class QnReplyPage {
       return;
     }
     qnAct(row.id, { step: 'extend-ask', by: 'stakeholder', via: 'system', at: this.on, note: this.note.trim(), due: this.due });
+    auditAction({
+      category: 'inquiry',
+      action: 'ขอขยายเวลาแบบสอบถาม',
+      target: row.caseId,
+      detail: `ขอถึง ${this.due}`,
+      username: this.accounts.username,
+      name: this.accounts.displayName,
+      role: this.accounts.role,
+    });
     this.afterAct();
   }
 

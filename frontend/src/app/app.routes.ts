@@ -44,6 +44,7 @@ import { AdminStaffPage } from './pages/admin/admin-staff-page';
 import { AdminStaffDetailPage } from './pages/admin/admin-staff-detail-page';
 import { AdminStaffFormPage } from './pages/admin/admin-staff-form-page';
 import { AdminSystemSettingsPage } from './pages/admin/admin-system-settings-page';
+import { AdminAuditLogPage } from './pages/admin/admin-audit-log-page';
 import { StaffPasswordPage } from './pages/admin/staff-password-page';
 
 export const routes: Routes = [
@@ -126,7 +127,9 @@ export const routes: Routes = [
   { path: 'admin/staff/new', component: AdminStaffFormPage },
   { path: 'admin/staff/:id', component: AdminStaffDetailPage },
   { path: 'admin/staff/:id/edit', component: AdminStaffFormPage },
-  { path: 'admin/system/s3', component: AdminSystemSettingsPage, data: { kind: 's3' } },
-  { path: 'admin/system/smtp', component: AdminSystemSettingsPage, data: { kind: 'smtp' } },
+  { path: 'admin/system', component: AdminSystemSettingsPage },
+  { path: 'admin/system/s3', component: AdminSystemSettingsPage, data: { tab: 's3' } },
+  { path: 'admin/system/smtp', component: AdminSystemSettingsPage, data: { tab: 'smtp' } },
+  { path: 'admin/system/audit-log', component: AdminAuditLogPage },
   { path: 'design-system', component: DesignSystemPage },
 ];

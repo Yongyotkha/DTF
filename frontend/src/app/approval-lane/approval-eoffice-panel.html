@@ -50,15 +50,15 @@
   @if (showSend || showSync) {
     <div class="eo-panel__acts doc-tools">
       @if (showSend) {
-        <app-button class="icon-before" type="primary" label="ส่ง Auto เข้า e-Office" (click)="sendAuto.emit()">
+        <app-button class="icon-before" type="primary" label="ส่ง Auto เข้า e-Office" (click)="sendToEoffice()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </app-button>
-        <app-button class="icon-before" type="outline" label="จำลองเชื่อมไม่ได้" (click)="sendFail.emit()">
+        <app-button class="icon-before" type="outline" label="จำลองเชื่อมไม่ได้" (click)="failEoffice()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16h.01M10.3 4.3 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z" /></svg>
         </app-button>
       }
       @if (showSync) {
-        <app-button class="icon-before" type="outline" label="ดึงเลข / sync จาก e-Office" (click)="syncPull.emit()">
+        <app-button class="icon-before" type="outline" label="ดึงเลข / sync จาก e-Office" (click)="syncFromEoffice()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M16 3v4h4M8 21v-4H4" /></svg>
         </app-button>
       }

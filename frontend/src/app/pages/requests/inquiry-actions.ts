@@ -1,3 +1,4 @@
+import { auditAction } from '../../audit/audit-log';
 import { ListedCase, caseKey } from './request-cases';
 
 /**
@@ -110,6 +111,13 @@ export function saveInquiry(item: ListedCase | string, record: InquiryRecord): v
   const all = readInquiries(item);
   all[record.id] = record;
   sessionStorage.setItem(storeKey(item), JSON.stringify(all));
+  const def = inquiryDef(record.id);
+  auditAction({
+    category: 'inquiry',
+    action: record.state === 'sent' ? `ส่ง${def?.label || record.id}` : `บันทึกร่าง${def?.label || record.id}`,
+    target: typeof item === 'string' ? item : item.code,
+    detail: record.by,
+  });
 }
 
 export type InquiryRow = {

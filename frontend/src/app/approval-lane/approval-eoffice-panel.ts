@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { integrateCall } from '../audit/integration-log';
 import { DftButton } from '../button/button';
 import { InputField } from '../input-field/input-field';
 import { StatusTag } from '../status-tag/status-tag';
@@ -150,5 +151,68 @@ export class ApprovalEofficePanel {
   protected onNoInput(value: string): void {
     this.draftNo = value;
     this.letterNoChange.emit(value);
+  }
+
+  protected async sendToEoffice(): Promise<void> {
+    const result = await integrateCall({
+      system: 'e-office',
+      method: 'POST',
+      endpoint: '/api/e-office/v1/letters',
+      summary: `ส่งหนังสือเข้า e-Office · ${this.payload.caseRef || this.payload.subject}`,
+      request: {
+        ...this.payload,
+        speed: this.speedShown,
+        docType: this.docTypeShown,
+      },
+      mock: () => ({
+        statusCode: 201,
+        body: {
+          letterNo: `อว ${Math.floor(1000 + Math.random() * 9000)}/2569`,
+          status: 'accepted',
+          queueId: `EO-${Date.now().toString().slice(-6)}`,
+        },
+      }),
+    });
+    if (result.ok) this.sendAuto.emit();
+    else this.sendFail.emit();
+  }
+
+  protected async failEoffice(): Promise<void> {
+    await integrateCall({
+      system: 'e-office',
+      method: 'POST',
+      endpoint: '/api/e-office/v1/letters',
+      summary: `จำลองเชื่อม e-Office ไม่ได้ · ${this.payload.caseRef || this.payload.subject}`,
+      request: { ...this.payload, speed: this.speedShown, docType: this.docTypeShown },
+      mock: () => ({
+        statusCode: 503,
+        body: { message: 'e-Office unavailable' },
+        error: 'Service Unavailable',
+      }),
+    });
+    this.sendFail.emit();
+  }
+
+  protected async syncFromEoffice(): Promise<void> {
+    const no = (this.letterNo || this.draftNo || 'pending').trim();
+    await integrateCall({
+      system: 'e-office',
+      direction: 'inbound',
+      method: 'GET',
+      endpoint: `/api/e-office/v1/letters/${encodeURIComponent(no)}`,
+      summary: `ดึงสถานะ / sync จาก e-Office · ${no}`,
+      request: undefined,
+      query: { include: 'files' },
+      mock: () => ({
+        statusCode: 200,
+        body: {
+          letterNo: no === 'pending' ? `อว ${Math.floor(1000 + Math.random() * 9000)}/2569` : no,
+          status: 'signed',
+          signedAt: new Date().toISOString(),
+          files: ['signed.pdf'],
+        },
+      }),
+    });
+    this.syncPull.emit();
   }
 }

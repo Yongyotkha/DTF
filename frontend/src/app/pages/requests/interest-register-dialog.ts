@@ -5,6 +5,7 @@ import { FileField } from '../../fields/file-field';
 import { ThaiDateField } from '../../fields/thai-date-field';
 import { InputField } from '../../input-field/input-field';
 import { DftModal } from '../../modal/modal';
+import { auditAction } from '../../audit/audit-log';
 import { InterestKind, partyTypeChoices, saveInterestFiling } from './interest-invite';
 import { thaiToday } from './inquiry-actions';
 import { ListedCase, caseNumberLabel } from './request-cases';
@@ -174,6 +175,15 @@ export class InterestRegisterDialog implements OnInit {
       partyTypes: this.picked,
       p12: this.p12.map((row) => row.renamed || row.name),
       verifyCode,
+    });
+    auditAction({
+      category: 'interest',
+      action: this.late ? 'ยื่นคำร้องขอลงทะเบียนผู้มีส่วนได้เสีย' : 'ลงทะเบียนผู้มีส่วนได้เสีย',
+      target: this.item.id,
+      detail: `ใบนำส่ง ${this.receipt} · ${this.picked.join(', ')}`,
+      username: this.accounts.username,
+      name: this.accounts.displayName,
+      role: this.accounts.role,
     });
     this.sentOpen = true;
   }

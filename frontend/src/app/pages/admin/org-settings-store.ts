@@ -1,4 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { auditAction } from '../../audit/audit-log';
+import { logIntegration } from '../../audit/integration-log';
 import {
   BodyType,
   DemoAccount,
@@ -134,6 +136,11 @@ export class OrgSettingsStore {
     window.setTimeout(() => {
       if (this.notice() === message) this.notice.set('');
     }, 2400);
+    auditAction({
+      category: 'admin',
+      action: message,
+      detail: 'บันทึกการตั้งค่าองค์กร / บุคลากร / บทบาท',
+    });
   }
 
   resetToSeed(): void {
@@ -230,7 +237,24 @@ export class OrgSettingsStore {
         : item,
     );
     this.persist({ ...this.state(), staff }, `ส่งอีเมลเปิดใช้งานไปที่ ${row.email}`);
-    return { link: `/staff-password?mode=activate&token=${encodeURIComponent(inviteToken)}`, email: row.email };
+    const link = `/staff-password?mode=activate&token=${encodeURIComponent(inviteToken)}`;
+    logIntegration({
+      system: 'smtp',
+      method: 'POST',
+      endpoint: '/api/smtp/v1/send',
+      summary: `ส่งอีเมลเปิดใช้งาน · ${row.email}`,
+      request: {
+        headers: { 'Content-Type': 'application/json' },
+        body: { to: row.email, subject: 'เปิดใช้งานบัญชี DTF', template: 'staff-activate', link },
+      },
+      response: {
+        body: { messageId: `<activate-${inviteToken.slice(-8)}@dft.go.th>`, accepted: [row.email] },
+      },
+      statusCode: 200,
+      ok: true,
+      durationMs: 240,
+    });
+    return { link, email: row.email };
   }
 
   /** ส่ง (จำลอง) ลิงก์รีเซ็ตรหัสผ่าน */
@@ -252,7 +276,24 @@ export class OrgSettingsStore {
         : item,
     );
     this.persist({ ...this.state(), staff }, `ส่งลิงก์รีเซ็ตรหัสผ่านไปที่ ${row.email}`);
-    return { link: `/staff-password?mode=reset&token=${encodeURIComponent(resetToken)}`, email: row.email };
+    const link = `/staff-password?mode=reset&token=${encodeURIComponent(resetToken)}`;
+    logIntegration({
+      system: 'smtp',
+      method: 'POST',
+      endpoint: '/api/smtp/v1/send',
+      summary: `ส่งอีเมลรีเซ็ตรหัสผ่าน · ${row.email}`,
+      request: {
+        headers: { 'Content-Type': 'application/json' },
+        body: { to: row.email, subject: 'รีเซ็ตรหัสผ่าน DTF', template: 'staff-reset', link },
+      },
+      response: {
+        body: { messageId: `<reset-${resetToken.slice(-8)}@dft.go.th>`, accepted: [row.email] },
+      },
+      statusCode: 200,
+      ok: true,
+      durationMs: 220,
+    });
+    return { link, email: row.email };
   }
 
   /** ตั้งรหัสผ่านจากลิงก์เปิดใช้งาน / รีเซ็ต */
