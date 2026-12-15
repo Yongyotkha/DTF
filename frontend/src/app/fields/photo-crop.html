@@ -1,0 +1,64 @@
+<div class="photo-crop">
+  <div class="photo-crop__preview" aria-hidden="true">
+    @if (value) {
+      <img [src]="value" alt="" />
+    } @else {
+      <span>+</span>
+    }
+  </div>
+  <div class="photo-crop__actions">
+    <label class="photo-crop__pick">
+      <span>{{ label }}</span>
+      <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onFile($event)" />
+    </label>
+    @if (value) {
+      <button type="button" class="photo-crop__clear" (click)="clear()">ลบรูป</button>
+    }
+    <p>{{ hint }}</p>
+    @if (error()) {
+      <p class="photo-crop__error" role="alert">{{ error() }}</p>
+    }
+  </div>
+</div>
+
+@if (open()) {
+  <div class="photo-crop__backdrop" (click)="cancel()">
+    <section class="photo-crop__modal" role="dialog" aria-label="ครอปรูปโปรไฟล์" (click)="$event.stopPropagation()">
+      <header class="photo-crop__modal-head">
+        <h2>ครอปรูปโปรไฟล์</h2>
+        <button type="button" class="photo-crop__close" aria-label="ปิด" (click)="cancel()">✕</button>
+      </header>
+      <p class="photo-crop__modal-lead">ลากเพื่อจัดตำแหน่ง ใช้สเกลเพื่อซูม — พื้นที่วงกลมคือส่วนที่จะบันทึก</p>
+
+      <div
+        #stage
+        class="photo-crop__stage"
+        (wheel)="onWheel($event)"
+        (pointerdown)="startDrag($event)"
+        (pointermove)="moveDrag($event)"
+        (pointerup)="endDrag()"
+        (pointercancel)="endDrag()"
+      >
+        <img
+          #source
+          class="photo-crop__source"
+          [src]="sourceUrl()"
+          alt=""
+          draggable="false"
+          [style.transform]="'translate(calc(-50% + ' + offsetX() + 'px), calc(-50% + ' + offsetY() + 'px)) scale(' + zoom() + ')'"
+        />
+        <div class="photo-crop__mask" aria-hidden="true"></div>
+      </div>
+
+      <label class="photo-crop__zoom">
+        <span>ซูม</span>
+        <input type="range" min="1" max="3" step="0.01" [value]="zoom()" (input)="setZoom($any($event.target).value)" />
+      </label>
+
+      <div class="photo-crop__modal-acts">
+        <app-button type="outline" label="ยกเลิก" (click)="cancel()" />
+        <app-button type="primary" label="ตัดรูปและใช้" (click)="confirm()" />
+      </div>
+    </section>
+  </div>
+}

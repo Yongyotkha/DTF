@@ -8,13 +8,20 @@ import { DftModal } from '../../modal/modal';
 import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 import { TopHeader } from '../../top-header/top-header';
 import {
+  ariaSortState,
+  DEFAULT_TABLE_PAGE_SIZE,
+  nextSortState,
+  sortRows,
+  TABLE_PAGE_SIZE_OPTIONS,
+  TableSortDir,
+} from '../../shared/table-sort';
+import {
   channelLabel,
   identityStatusLabel,
   kindLabel,
   Registrant,
   Registrants,
 } from './registrants';
-
 const filterKey = 'dft-admin-registrants-filters';
 
 type ConfirmKind = 'active' | '';
@@ -51,7 +58,10 @@ export class AdminRegistrantsPage implements OnInit {
   protected readonly dateFrom = signal('');
   protected readonly dateTo = signal('');
   protected readonly page = signal(1);
-  protected readonly pageSize = 8;
+  protected readonly pageSize = signal(DEFAULT_TABLE_PAGE_SIZE);
+  protected readonly pageSizeOptions = [...TABLE_PAGE_SIZE_OPTIONS];
+  protected readonly sortKey = signal('registeredAt');
+  protected readonly sortDir = signal<TableSortDir>('desc');
   protected readonly tick = signal(0);
 
   protected readonly confirmKind = signal<ConfirmKind>('');
@@ -81,7 +91,7 @@ export class AdminRegistrantsPage implements OnInit {
 
   protected readonly filtered = computed(() => {
     this.tick();
-    return this.store.list().filter((row) => {
+    const rows = this.store.list().filter((row) => {
       if (this.kindFilter() !== 'ทั้งหมด' && kindLabel[row.kind] !== this.kindFilter()) return false;
       if (this.identityFilter() === 'ยังไม่ยืนยัน' && row.identityStatus !== 'none') return false;
       if (this.identityFilter() === 'ยืนยันแล้ว' && row.identityStatus === 'none') return false;
@@ -91,17 +101,49 @@ export class AdminRegistrantsPage implements OnInit {
       if (!this.inDateRange(row.registeredAt, this.dateFrom(), this.dateTo())) return false;
       return true;
     });
+    return sortRows(rows, this.sortKey(), this.sortDir(), {
+      id: (row) => row.id,
+      name: (row) => row.personName || row.displayName || '',
+      kind: (row) => kindLabel[row.kind],
+      email: (row) => row.email || '',
+      emailStatus: (row) => (row.emailVerified ? 1 : 0),
+      identity: (row) => identityStatusLabel[row.identityStatus],
+      registeredAt: (row) => row.registeredAt,
+      active: (row) => (row.active ? 1 : 0),
+    });
   });
 
   protected readonly pages = computed(() => {
-    const total = Math.max(1, Math.ceil(this.filtered().length / this.pageSize));
+    const total = Math.max(1, Math.ceil(this.filtered().length / this.pageSize()));
     return Array.from({ length: total }, (_, i) => i + 1);
   });
 
   protected readonly pageRows = computed(() => {
-    const start = (this.page() - 1) * this.pageSize;
-    return this.filtered().slice(start, start + this.pageSize);
+    const start = (this.page() - 1) * this.pageSize();
+    return this.filtered().slice(start, start + this.pageSize());
   });
+
+  protected setPageSize(value: string): void {
+    this.pageSize.set(Number(value) || DEFAULT_TABLE_PAGE_SIZE);
+    this.page.set(1);
+    this.persistFilters();
+  }
+
+  protected toggleSort(key: string): void {
+    const next = nextSortState(this.sortKey(), this.sortDir(), key);
+    this.sortKey.set(next.key);
+    this.sortDir.set(next.dir);
+    this.page.set(1);
+  }
+
+  protected ariaSort(key: string): 'none' | 'ascending' | 'descending' {
+    return ariaSortState(this.sortKey(), this.sortDir(), key);
+  }
+
+  protected sortClass(key: string): string {
+    if (this.sortKey() !== key) return 'th-sort';
+    return this.sortDir() === 'asc' ? 'th-sort th-sort--asc' : 'th-sort th-sort--desc';
+  }
 
   ngOnInit(): void {
     this.restoreFilters();
@@ -191,7 +233,7 @@ export class AdminRegistrantsPage implements OnInit {
   }
 
   protected rowIndex(i: number): number {
-    return (this.page() - 1) * this.pageSize + i + 1;
+    return (this.page() - 1) * this.pageSize() + i + 1;
   }
 
   protected confirmHeading(): string {

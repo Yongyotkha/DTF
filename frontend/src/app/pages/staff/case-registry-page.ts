@@ -125,7 +125,7 @@ export class CaseRegistryPage {
   protected sort = 'ref-new';
   protected filtersOpen = false;
   protected page = 1;
-  protected pageSize = 10;
+  protected pageSize = 20;
   protected picked = new Set<string>();
   protected readonly pageSizes = [10, 20, 50];
   protected readonly measures = measureCodes;
@@ -186,12 +186,25 @@ export class CaseRegistryPage {
     return [...rows].sort((a, b) => {
       if (a.live !== b.live) return a.live ? -1 : 1;
       if (a.internal !== b.internal) return a.internal ? -1 : 1;
+      const newest = this.sort.endsWith('new');
+      const sign = newest ? -1 : 1;
       if (this.sort.startsWith('date')) {
-        const diff = stamp(a.date) - stamp(b.date);
-        return this.sort.endsWith('new') ? -diff : diff;
+        return (stamp(a.date) - stamp(b.date)) * (newest ? -1 : 1);
       }
-      const diff = a.code.localeCompare(b.code, 'en', { numeric: true });
-      return this.sort.endsWith('new') ? -diff : diff;
+      if (this.sort.startsWith('goods')) {
+        return a.goods.localeCompare(b.goods, 'th') * sign;
+      }
+      if (this.sort.startsWith('measure')) {
+        return a.measure.localeCompare(b.measure, 'th') * sign;
+      }
+      if (this.sort.startsWith('status')) {
+        return a.status.localeCompare(b.status, 'th') * sign;
+      }
+      if (this.sort.startsWith('case')) {
+        return a.code.localeCompare(b.code, 'en', { numeric: true }) * sign;
+      }
+      const diff = a.ref.localeCompare(b.ref, 'en', { numeric: true });
+      return newest ? -diff : diff;
     });
   }
 
@@ -252,7 +265,7 @@ export class CaseRegistryPage {
     this.page = 1;
   }
 
-  protected sortBy(kind: 'ref' | 'date'): void {
+  protected sortBy(kind: 'ref' | 'date' | 'case' | 'goods' | 'measure' | 'status'): void {
     const newest = `${kind}-new`;
     this.pickSort(this.sort === newest ? `${kind}-old` : newest);
   }
@@ -262,7 +275,7 @@ export class CaseRegistryPage {
   }
 
   protected setPageSize(value: string): void {
-    this.pageSize = Number(value) || 10;
+    this.pageSize = Number(value) || 20;
     this.page = 1;
   }
 

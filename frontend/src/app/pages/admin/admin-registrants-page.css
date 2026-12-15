@@ -356,12 +356,79 @@ main {
   border-top: 1px solid var(--reg-border);
 }
 
+.reg-table__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.reg-page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.reg-page-size select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--reg-border);
+  border-radius: 4px;
+  background: var(--reg-card);
+  color: var(--reg-primary);
+  font: inherit;
+}
+
 .reg-table__count {
   margin: 0;
   color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
   font-size: 13px;
   line-height: 20px;
+}
+
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.th-sort:focus-visible {
+  box-shadow: var(--state-focus-ring);
+}
+
+.th-sort__icon {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 5px solid color-mix(in srgb, currentColor 35%, transparent);
+  opacity: 0.55;
+}
+
+.th-sort--asc .th-sort__icon {
+  border-bottom-color: currentColor;
+  opacity: 1;
+}
+
+.th-sort--desc .th-sort__icon {
+  border-bottom: 0;
+  border-top: 5px solid currentColor;
+  opacity: 1;
 }
 
 /* Compact status badges in this page */

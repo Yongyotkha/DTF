@@ -18,7 +18,7 @@ export class AskAi {
   protected readonly shown = computed(() => {
     const path = this.path();
     if (path === '/requests' || path === '/requests/chat' || path.startsWith('/ai-workspace')) return false;
-    return !/^\/(login|forgot-password|register|design-system)(\/|$)/.test(path);
+    return !/^\/(login|forgot-password|staff-password|register|design-system)(\/|$)/.test(path);
   });
   constructor(
     private readonly router: Router,

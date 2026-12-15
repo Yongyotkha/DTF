@@ -110,7 +110,18 @@ const externalMenus: NavMenu[] = [
 ];
 
 const adminMenus: NavMenu[] = [
-  { title: 'ตั้งค่าระบบ', items: ['ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน', 'จัดการผู้ลงทะเบียน'] },
+  {
+    title: 'จัดการผู้ใช้งาน',
+    items: [
+      'ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ',
+      'จัดการบุคลากร',
+      'จัดการผู้ลงทะเบียน',
+    ],
+  },
+  {
+    title: 'ตั้งค่าระบบ',
+    items: ['ตั้งค่าที่เก็บไฟล์ (S3)', 'ตั้งค่าอีเมล (SMTP)'],
+  },
 ];
 
 function agentMenus(powers: ProxyPower[]): NavMenu[] {
@@ -312,10 +323,16 @@ export class SideNav implements OnInit, OnDestroy {
     } else if (label === 'ยื่นคำร้องขอข้อมูลข่าวสาร' || label === 'คำร้องขอข้อมูลข่าวสาร' || label === 'ขอข้อมูลข่าวสาร' || label === 'รายการยื่นคำร้องขอข้อมูลข่าวสาร') {
       if (internal) void this.router.navigateByUrl(filing);
       else void this.router.navigateByUrl('/requests/info');
-    } else if (label === 'ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน') {
-      void this.router.navigateByUrl('/admin/users');
+    } else if (label === 'ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ') {
+      void this.router.navigateByUrl('/admin/org-settings');
+    } else if (label === 'จัดการบุคลากร') {
+      void this.router.navigateByUrl('/admin/staff');
     } else if (label === 'จัดการผู้ลงทะเบียน') {
       void this.router.navigateByUrl('/admin/registrants');
+    } else if (label === 'ตั้งค่าที่เก็บไฟล์ (S3)') {
+      void this.router.navigateByUrl('/admin/system/s3');
+    } else if (label === 'ตั้งค่าอีเมล (SMTP)') {
+      void this.router.navigateByUrl('/admin/system/smtp');
     }
     this.chosen.emit(label);
     this.submenu.set(null);

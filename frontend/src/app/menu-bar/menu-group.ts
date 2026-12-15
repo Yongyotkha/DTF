@@ -28,6 +28,7 @@ export class MenuGroup {
     if (this.title === 'ระบบ Task Management') return 'tasks';
     if (this.title === 'จัดเก็บเอกสารอิเล็กทรอนิกส์') return 'archive';
     if (this.title === 'ตั้งค่าระบบ') return 'settings';
+    if (this.title === 'จัดการผู้ใช้งาน') return 'tasks';
     return '';
   }
 

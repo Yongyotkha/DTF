@@ -77,7 +77,32 @@
   @if (content.actions.length) {
     <div class="modal__actions">
       @for (action of content.actions; track action.label) {
-        <button type="button" class="modal__button" [class]="'modal__button modal__button--' + action.tone" [disabled]="kind === 'otp' && otpLeft === 0" (click)="choose.emit(action.label)">{{ action.label }}</button>
+        <button type="button" class="modal__button" [class]="'modal__button modal__button--' + action.tone" [disabled]="kind === 'otp' && otpLeft === 0" (click)="choose.emit(action.label)">
+          @switch (actionIcon(action.label)) {
+            @case ('cancel') {
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            }
+            @case ('save') {
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M16.6 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V7.4L16.6 3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M7 21v-8h10v8M8 3v5h8V3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+              </svg>
+            }
+            @case ('confirm') {
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M5 12.5l5 5L19 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            }
+            @case ('delete') {
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M4 7h16M9 7V5h6v2M10 11v6M14 11v6M6 7l1 12h10l1-12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            }
+          }
+          <span>{{ action.label }}</span>
+        </button>
       }
     </div>
   }

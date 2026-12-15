@@ -141,11 +141,31 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V18M8 18L5 15M8 18L11 15M16 18V6M16 6L13 9M16 6L19 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
                 </th>
-                <th>เลขคดี (Case ID)</th>
-                <th>สินค้า</th>
+                <th>
+                  <button type="button" class="sort-head" (click)="sortBy('case')">
+                    เลขคดี (Case ID)
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V18M8 18L5 15M8 18L11 15M16 18V6M16 6L13 9M16 6L19 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-head" (click)="sortBy('goods')">
+                    สินค้า
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V18M8 18L5 15M8 18L11 15M16 18V6M16 6L13 9M16 6L19 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </th>
                 <th>ประเทศแหล่งกำเนิด</th>
-                <th>มาตรการ</th>
-                <th>สถานะคำขอ</th>
+                <th>
+                  <button type="button" class="sort-head" (click)="sortBy('measure')">
+                    มาตรการ
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V18M8 18L5 15M8 18L11 15M16 18V6M16 6L13 9M16 6L19 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-head" (click)="sortBy('status')">
+                    สถานะคำขอ
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V18M8 18L5 15M8 18L11 15M16 18V6M16 6L13 9M16 6L19 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </th>
                 <th>
                   <button type="button" class="sort-head" (click)="sortBy('date')">
                     วันที่ยื่นคำขอ

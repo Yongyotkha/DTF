@@ -1,0 +1,137 @@
+@if (row(); as staff) {
+  <div class="admin-form">
+    <app-top-header class="fluid" />
+    <div class="admin-form__body">
+      <app-side-nav open="จัดการผู้ใช้งาน" active="จัดการบุคลากร" />
+      <main>
+        <header class="admin-form__head staff-detail-head">
+          <p class="staff-crumb">
+            <button type="button" class="staff-crumb__link" (click)="goBack()">จัดการบุคลากร</button>
+            <span aria-hidden="true">/</span>
+            <span>รายละเอียด</span>
+          </p>
+          <div class="staff-detail-head__row">
+            <div>
+              <h1>{{ displayName() }}</h1>
+              <p>{{ staff.title }} · {{ store.orgName(staff.orgCode) }}</p>
+            </div>
+            <div class="staff-detail-head__acts">
+              <app-status-tag variant="soft" [tone]="statusTone()" [label]="statusLabel()" />
+              <app-button type="outline" label="แก้ไข" (click)="goEdit()" />
+              @if (staff.accountStatus === 'pending_activation') {
+                <app-button type="outline" label="ส่งอีเมลเปิดใช้งาน" (click)="resendInvite()" />
+              } @else if (staff.email) {
+                <app-button type="outline" label="รีเซ็ตรหัสผ่าน" (click)="resetPassword()" />
+              }
+              <app-button type="primary" [label]="staff.active ? 'ระงับการใช้งาน' : 'เปิดใช้งาน'" (click)="toggleActive()" />
+            </div>
+          </div>
+        </header>
+
+        @if (store.flash()) {
+          <p class="org-flash" role="status">{{ store.flash() }}</p>
+        }
+
+        <section class="admin-form__card staff-detail-card">
+          <div class="staff-detail-hero">
+            <app-photo-crop
+              label="เปลี่ยนรูป / ครอป"
+              [value]="staff.photoUrl || ''"
+              (valueChange)="savePhoto($event)"
+            />
+            <div class="staff-detail-hero__meta">
+              <p><strong>รหัสบุคลากร</strong> {{ staff.employeeCode || '—' }}</p>
+              <p><strong>ชื่อผู้ใช้</strong> {{ staff.username || '—' }}</p>
+              <p><strong>บทบาท</strong> {{ roleLabel() }}</p>
+            </div>
+          </div>
+
+          <div class="admin-form__section">
+            <h2>ข้อมูลส่วนบุคคล</h2>
+            <dl class="staff-dl">
+              <div><dt>คำนำหน้า</dt><dd>{{ staff.prefix || '—' }}</dd></div>
+              <div><dt>ชื่อ-นามสกุล</dt><dd>{{ staff.name }}</dd></div>
+              <div><dt>เลขประจำตัวประชาชน</dt><dd>{{ staff.nationalId || '—' }}</dd></div>
+              <div><dt>ตำแหน่ง</dt><dd>{{ staff.title }}</dd></div>
+              <div><dt>วันเริ่มปฏิบัติงาน</dt><dd>{{ staff.startDate || '—' }}</dd></div>
+              <div><dt>หัวหน้ากลุ่ม</dt><dd>{{ staff.isGroupLead ? 'ใช่' : 'ไม่' }}</dd></div>
+            </dl>
+          </div>
+
+          <div class="admin-form__section">
+            <h2>สังกัด</h2>
+            <dl class="staff-dl">
+              <div><dt>หน่วยงาน</dt><dd>{{ store.orgName(staff.orgCode) }}</dd></div>
+              <div><dt>กลุ่มงาน</dt><dd>{{ staff.workGroupCode ? store.orgName(staff.workGroupCode) : '—' }}</dd></div>
+            </dl>
+          </div>
+
+          <div class="admin-form__section">
+            <h2>การติดต่อ</h2>
+            <dl class="staff-dl">
+              <div><dt>อีเมล</dt><dd>{{ staff.email || '—' }}</dd></div>
+              <div><dt>โทรศัพท์สำนักงาน</dt><dd>{{ staff.phone || '—' }}</dd></div>
+              <div><dt>มือถือ</dt><dd>{{ staff.mobile || '—' }}</dd></div>
+              <div><dt>เบอร์ภายใน</dt><dd>{{ staff.extension || '—' }}</dd></div>
+            </dl>
+          </div>
+
+          <div class="admin-form__section">
+            <h2>สถานะบัญชีเข้าใช้งาน</h2>
+            <dl class="staff-dl">
+              <div><dt>สถานะ</dt><dd>{{ statusLabel() }}</dd></div>
+              <div><dt>บังคับตั้งรหัสผ่าน</dt><dd>{{ staff.mustChangePassword ? 'ใช่' : 'ไม่' }}</dd></div>
+              <div><dt>ส่งคำเชิญล่าสุด</dt><dd>{{ formatWhen(staff.lastInviteMailAt || staff.invitedAt) }}</dd></div>
+              <div><dt>เปิดใช้งานเมื่อ</dt><dd>{{ formatWhen(staff.activatedAt) }}</dd></div>
+              <div><dt>รีเซ็ตรหัสล่าสุด</dt><dd>{{ formatWhen(staff.lastResetMailAt) }}</dd></div>
+              <div><dt>เข้าใช้ล่าสุด</dt><dd>{{ formatWhen(staff.lastLoginAt) }}</dd></div>
+            </dl>
+            <p class="staff-form-hint">แอดมินไม่เห็นรหัสผ่าน — ส่งลิงก์ทางอีเมลให้ผู้ใช้ตั้งหรือเปลี่ยนรหัสเองเท่านั้น</p>
+          </div>
+
+          @if (staff.note) {
+            <div class="admin-form__section">
+              <h2>หมายเหตุภายใน</h2>
+              <p class="staff-note">{{ staff.note }}</p>
+            </div>
+          }
+
+          <div class="admin-form__actions">
+            <app-button type="outline" label="กลับรายการ" (click)="goBack()" />
+            @if (canDelete()) {
+              <app-button type="outline" label="ลบบุคลากร" (click)="askDelete()" />
+            }
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+}
+
+@if (deleteOpen()) {
+  <div class="notice" (click)="onDeleteModal('ยกเลิก')">
+    <app-modal
+      kind="delete"
+      heading="ยืนยันการลบข้อมูล"
+      [detail]="'ต้องการลบ “' + displayName() + '” ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้'"
+      (click)="$event.stopPropagation()"
+      (choose)="onDeleteModal($event)"
+    />
+  </div>
+}
+
+@if (mailOpen()) {
+  <div class="notice" (click)="closeMail()">
+    <div class="staff-mail-panel" (click)="$event.stopPropagation()">
+      <app-modal kind="email" [email]="mailEmail()" (choose)="closeMail()" />
+      <div class="staff-mail-demo">
+        <p>{{ mailKind() === 'reset' ? 'ลิงก์รีเซ็ตรหัสผ่าน (จำลองอีเมล)' : 'ลิงก์เปิดใช้งาน (จำลองอีเมล)' }}</p>
+        <code>{{ mailLink() }}</code>
+        <div class="staff-mail-demo__acts">
+          <app-button type="outline" label="คัดออกลิงก์" (click)="copyLink()" />
+          <app-button type="primary" label="เปิดลิงก์" (click)="openLink()" />
+        </div>
+      </div>
+    </div>
+  </div>
+}

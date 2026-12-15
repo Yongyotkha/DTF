@@ -1,7 +1,7 @@
 <div class="admin">
   <app-top-header class="fluid" />
   <div class="admin__body">
-    <app-side-nav open="ตั้งค่าระบบ" active="จัดการผู้ลงทะเบียน" />
+    <app-side-nav open="จัดการผู้ใช้งาน" active="จัดการผู้ลงทะเบียน" />
     <main>
       <header class="admin__head">
         <h1>จัดการผู้ลงทะเบียน</h1>
@@ -123,14 +123,46 @@
             <thead>
               <tr>
                 <th scope="col" class="col-no">ลำดับ</th>
-                <th scope="col" class="col-user">รหัสผู้ใช้งาน</th>
-                <th scope="col" class="col-name">ชื่อ-นามสกุล</th>
-                <th scope="col" class="col-kind">ประเภท</th>
-                <th scope="col" class="col-email">อีเมล</th>
-                <th scope="col" class="col-status">สถานะอีเมล</th>
-                <th scope="col" class="col-status">ยืนยันตัวตน</th>
-                <th scope="col" class="col-date">วันที่สมัคร</th>
-                <th scope="col" class="col-account">สถานะบัญชี</th>
+                <th scope="col" class="col-user">
+                  <button type="button" [class]="sortClass('id')" [attr.aria-sort]="ariaSort('id')" (click)="toggleSort('id')">
+                    รหัสผู้ใช้งาน<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-name">
+                  <button type="button" [class]="sortClass('name')" [attr.aria-sort]="ariaSort('name')" (click)="toggleSort('name')">
+                    ชื่อ-นามสกุล<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-kind">
+                  <button type="button" [class]="sortClass('kind')" [attr.aria-sort]="ariaSort('kind')" (click)="toggleSort('kind')">
+                    ประเภท<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-email">
+                  <button type="button" [class]="sortClass('email')" [attr.aria-sort]="ariaSort('email')" (click)="toggleSort('email')">
+                    อีเมล<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-status">
+                  <button type="button" [class]="sortClass('emailStatus')" [attr.aria-sort]="ariaSort('emailStatus')" (click)="toggleSort('emailStatus')">
+                    สถานะอีเมล<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-status">
+                  <button type="button" [class]="sortClass('identity')" [attr.aria-sort]="ariaSort('identity')" (click)="toggleSort('identity')">
+                    ยืนยันตัวตน<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-date">
+                  <button type="button" [class]="sortClass('registeredAt')" [attr.aria-sort]="ariaSort('registeredAt')" (click)="toggleSort('registeredAt')">
+                    วันที่สมัคร<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-account">
+                  <button type="button" [class]="sortClass('active')" [attr.aria-sort]="ariaSort('active')" (click)="toggleSort('active')">
+                    สถานะบัญชี<span class="th-sort__icon" aria-hidden="true"></span>
+                  </button>
+                </th>
                 <th scope="col" class="col-action">Action</th>
               </tr>
             </thead>
@@ -189,7 +221,17 @@
         </div>
 
         <footer class="reg-table__foot">
-          <p class="reg-table__count">ทั้งหมด {{ filtered().length }} รายการ</p>
+          <div class="reg-table__meta">
+            <label class="reg-page-size">
+              <span>หน้าละ</span>
+              <select [value]="'' + pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size" [selected]="'' + pageSize() === size">{{ size }}</option>
+                }
+              </select>
+            </label>
+            <p class="reg-table__count">ทั้งหมด {{ filtered().length }} รายการ</p>
+          </div>
           <nav class="admin__pages" aria-label="หน้า">
             <button type="button" class="admin__page-arrow" aria-label="ก่อนหน้า" [disabled]="page() <= 1" (click)="setPage(page() - 1)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
