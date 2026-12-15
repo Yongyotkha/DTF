@@ -110,7 +110,7 @@
             }
               <app-status-tag [tone]="caseTone" [label]="caseLabel" />
             <span class="case-line__goods">{{ caseGoods }}</span>
-            <span class="case-line__who">ผู้ยื่นคำขอ: <strong>{{ company }}</strong></span>
+            <span class="case-line__who">ผู้ยื่นคำขอ: <strong>{{ caseApplicant }}</strong></span>
             </div>
         }
         @if (showStatus) {
@@ -124,7 +124,7 @@
               <app-status-tag variant="soft" [tone]="consultOptionTone" [label]="consultOptionLabel" />
             }
             <span class="case-line__goods"><span>สินค้าที่ร้อง</span> {{ caseGoods }}</span>
-            <span class="case-line__who">ผู้ยื่นคำขอ: <strong>{{ company }}</strong></span>
+            <span class="case-line__who">ผู้ยื่นคำขอ: <strong>{{ caseApplicant }}</strong></span>
           </div>
         }
         @if (!reviewRole && caseClock; as clock) {
@@ -2225,22 +2225,22 @@
                         <span><strong>รายงานการประชุม</strong></span>
                       </button>
                     }
-                    <p class="toc__sub">ประชุม ทตอ.</p>
+                    <p class="toc__sub">ประชุม {{ committeeBodyName }}</p>
                     <button type="button" class="toc__child" [class.toc__on]="sampleKey === 'tdcAgenda'" [attr.aria-current]="sampleKey === 'tdcAgenda' ? 'true' : null" (click)="pickSample('tdcAgenda')">
                       <img [src]="sampleDot('tdcAgenda', inquiryAgendaDone)" width="11" height="11" alt="" aria-hidden="true" />
-                      <span><strong>วาระ ทตอ. เปิดไต่สวน</strong></span>
+                      <span><strong>{{ committeeLabel('วาระ ทตอ. เปิดไต่สวน') }}</strong></span>
                     </button>
                     <button type="button" class="toc__child" [class.toc__on]="sampleKey === 'tdcResolution'" [attr.aria-current]="sampleKey === 'tdcResolution' ? 'true' : null" (click)="pickSample('tdcResolution')">
                       <img [src]="sampleDot('tdcResolution', committeeFormDone('มติที่ประชุม ทตอ. เปิดไต่สวน'))" width="11" height="11" alt="" aria-hidden="true" />
-                      <span><strong>มติคณะกรรมการ ทตอ.</strong></span>
+                      <span><strong>{{ committeeLabel('มติคณะกรรมการ ทตอ.') }}</strong></span>
                     </button>
                     <button type="button" class="toc__child" [class.toc__on]="sampleKey === 'tdcMinutes'" [attr.aria-current]="sampleKey === 'tdcMinutes' ? 'true' : null" (click)="pickSample('tdcMinutes')">
                       <img [src]="sampleDot('tdcMinutes', committeeFormDone('รายงานการประชุม ทตอ. เปิดไต่สวน'))" width="11" height="11" alt="" aria-hidden="true" />
-                      <span><strong>รายงานการประชุม ทตอ.</strong></span>
+                      <span><strong>{{ committeeLabel('รายงานการประชุม ทตอ.') }}</strong></span>
                     </button>
                   }
                   @if (meetingPostNavShown.length) {
-                    <p class="toc__group">หลัง ทตอ. รับคำขอ</p>
+                    <p class="toc__group">{{ committeeLabel('หลัง ทตอ. รับคำขอ') }}</p>
                     @for (item of meetingPostNavShown; track item.key) {
                       <button type="button" class="toc__child" [class.toc__on]="meetingPostKey === item.key" [attr.aria-current]="meetingPostKey === item.key ? 'true' : null" (click)="pickMeetingPost(item.key)">
                         <img [src]="meetingPostDot(item.key, item.done)" width="11" height="11" alt="" aria-hidden="true" />
@@ -4920,13 +4920,13 @@
                             />
                           }
                           @if (meetingAccept === 'accept') {
-                            <app-status-tag variant="soft" tone="success" label="ทตอ. รับคำขอ" />
+                            <app-status-tag variant="soft" tone="success" [label]="committeeLabel('ทตอ. รับคำขอ')" />
                           } @else if (meetingAccept === 'return') {
-                            <app-status-tag variant="soft" tone="danger" label="ทตอ. ไม่รับคำขอ" />
+                            <app-status-tag variant="soft" tone="danger" [label]="committeeLabel('ทตอ. ไม่รับคำขอ')" />
                           } @else if (meetingOpinion === 'approve') {
-                            <app-status-tag variant="soft" tone="info" label="อนุเห็นชอบ · รอ ทตอ." />
+                            <app-status-tag variant="soft" tone="info" [label]="committeeLabel('อนุเห็นชอบ · รอ ทตอ.')" />
                           } @else if (meetingOpinion === 'more') {
-                            <app-status-tag variant="soft" tone="warning" label="อนุขอข้อมูลเพิ่มเติม · ไม่เสนอ ทตอ." />
+                            <app-status-tag variant="soft" tone="warning" [label]="committeeLabel('อนุขอข้อมูลเพิ่มเติม · ไม่เสนอ ทตอ.')" />
                           }
                         </div>
                       </header>
@@ -5049,12 +5049,12 @@
                               </table>
                             </div>
                           }
-                          <p class="link-detail">คณะอนุฯ เห็นชอบได้หรือให้ขอข้อมูลเพิ่มเติมได้เท่านั้น ไม่ตัดสินรับหรือไม่รับคำขอ — ถ้าเห็นชอบจึงเสนอ ทตอ. ถ้าขอข้อมูลเพิ่มจะไม่เสนอ ทตอ. ในรอบนี้ ให้แก้ไขแล้วเสนอวาระใหม่เป็นครั้งถัดไปใต้หัวข้อเดิม พร้อมแนบมติรอบก่อน</p>
+                          <p class="link-detail">คณะอนุฯ เห็นชอบได้หรือให้ขอข้อมูลเพิ่มเติมได้เท่านั้น ไม่ตัดสินรับหรือไม่รับคำขอ — ถ้าเห็นชอบจึงเสนอ {{ committeeBodyName }} ถ้าขอข้อมูลเพิ่มจะไม่เสนอ {{ committeeBodyName }} ในรอบนี้ ให้แก้ไขแล้วเสนอวาระใหม่เป็นครั้งถัดไปใต้หัวข้อเดิม พร้อมแนบมติรอบก่อน</p>
                           <div class="doc-tools">
                             <app-button type="primary" label="เห็นชอบ" [state]="meetingAcceptLocked || meetingOpinion === 'approve' ? 'disabled' : 'default'" (click)="setMeetingOpinion('approve')" />
                             <app-button type="outline" label="ขอข้อมูลเพิ่มเติม" [state]="meetingAcceptLocked || meetingOpinion === 'more' ? 'disabled' : 'default'" (click)="setMeetingOpinion('more')" />
                             @if (meetingOpinion === 'approve') {
-                              <app-button type="primary" label="เสนอ ทตอ. ดำเนินการต่อ" (click)="openInquiryFromDocs('agenda')" />
+                              <app-button type="primary" [label]="committeeLabel('เสนอ ทตอ. ดำเนินการต่อ')" (click)="openInquiryFromDocs('agenda')" />
                             } @else if (meetingOpinion === 'more') {
                               <app-button type="primary" label="ไปขอข้อมูลเพิ่มเติม" (click)="openInquiryFromDocs('prepare')" />
                               <app-button type="outline" [label]="'เสนอวาระอนุครั้งที่ ' + (subRoundNo + 1)" (click)="startNextSubRound()" />
@@ -5539,7 +5539,7 @@
                           }
                         }
                       } @else if (meetingPostKey === 'prenotify') {
-                        <p class="link-detail">ส่งเรื่องทาง e-Office ให้แจ้งรัฐบาลที่เกี่ยวข้องกับคำขอ แล้วบันทึกผล pre-notify ไว้ในระบบ</p>
+                        <p class="link-detail">{{ staffSgCase ? 'ส่ง e-Office แจ้งรัฐบาลที่เกี่ยวข้องตาม WTO Agreement on Safeguards (ทุกแหล่งกำเนิด · ไม่ใช่ ADA 5.5 / ไม่เจาะประเทศแบบ AD) แล้วบันทึกผล pre-notify' : 'ส่งเรื่องทาง e-Office ให้แจ้งรัฐบาลที่เกี่ยวข้องกับคำขอ แล้วบันทึกผล pre-notify ไว้ในระบบ' }}</p>
                         @if (!openPrep.prenotify) {
                           <footer class="doc-foot">
                             <app-button type="primary" label="ส่ง e-Office และบันทึก pre-notify" (click)="savePrenotify()" />
@@ -5553,7 +5553,7 @@
                           </footer>
                         }
                       } @else if (meetingPostKey === 'fee') {
-                        <p class="link-detail">เรียกเก็บหรือไม่ก็ได้ — ถ้าเรียกเก็บ ให้ส่งขออนุมัติทาง e-Office แล้วแจ้งอีเมลผู้ยื่น ค่านี้เป็นค่าธรรมเนียมคำขอ ไม่ใช่อากร AD</p>
+                        <p class="link-detail">{{ staffSgCase ? 'เรียกเก็บหรือไม่ก็ได้ — ค่านี้เป็นค่าธรรมเนียมคำขอมาตรการปกป้อง ไม่ใช่อากรปกป้องและไม่ใช่อากร AD' : 'เรียกเก็บหรือไม่ก็ได้ — ถ้าเรียกเก็บ ให้ส่งขออนุมัติทาง e-Office แล้วแจ้งอีเมลผู้ยื่น ค่านี้เป็นค่าธรรมเนียมคำขอ ไม่ใช่อากร AD' }}</p>
                         <p class="link-detail">ผู้ยื่นต้องแจ้งวันชำระล่วงหน้า และมาชำระก่อน 15:00 น. เพราะกองคลังต้องออกใบเสร็จภายในวัน ผู้ยื่นที่ไม่ใช้ระบบ ให้ส่งหนังสือแยกแล้วแนบหลักฐานการส่งไว้ · ต้องได้ใบเสร็จก่อนจึงเปิดไต่สวนได้</p>
                         <div class="draft-form">
                           <app-input-field class="block" kind="text" label="ยอดค่าธรรมเนียม (บาท)" [required]="true" [editable]="!inquiryFeeSent" [state]="inquiryFeeSent ? 'readonly' : 'default'" [value]="inquiryFeeAmount" (valueChange)="inquiryFeeAmount = $event" />
@@ -5677,7 +5677,7 @@
                         <p class="link-detail">รอบที่ผู้ยื่นขอขยายกำหนดส่งเอกสารหลังแจ้งผลการตรวจ — ดูเหตุผล วันครบกำหนดใหม่ และไฟล์แนบ</p>
                       </div>
                       @if (extendRoundCount) {
-                        <app-status-tag variant="soft" tone="warning" [label]="extendStatusLabel" />
+                        <app-status-tag variant="soft" [tone]="selectedExtendRound?.tone || 'warning'" [label]="extendRoundCount + ' รอบ · ' + extendStatusLabel" />
                       }
                     </header>
                     @if (!extendRounds.length) {
@@ -5696,7 +5696,7 @@
                           </thead>
                           <tbody>
                             @for (row of extendRounds; track row.at + row.due; let n = $index) {
-                              <tr>
+                              <tr [class.on]="selectedExtendIndex === n" (click)="pickExtendRound(n)" style="cursor:pointer">
                                 <td class="col-no">{{ n + 1 }}</td>
                                 <td>{{ row.at || '—' }}</td>
                                 <td class="col-fit">{{ row.due || '—' }}</td>
@@ -5707,6 +5707,20 @@
                           </tbody>
                         </table>
                       </div>
+                      @if (selectedExtendRound; as ext) {
+                        <section class="slip" aria-label="หนังสือขอขยายเวลา">
+                          <h3>หนังสือขอขยายเวลา ครั้งที่ {{ selectedExtendIndex + 1 }}</h3>
+                          <article class="official-sheet letter-sheet" aria-label="ตัวอย่างหนังสือขอขยายเวลา">
+                            <p><strong>ที่</strong> {{ ext.letterNo || '—' }}</p>
+                            <p><strong>วันที่</strong> {{ ext.letterDate || ext.at || '—' }}</p>
+                            <p><strong>เรื่อง</strong> {{ ext.letterSubject || 'ขอขยายกำหนดเวลาส่งเอกสารแก้ไขคำขอ' }}</p>
+                            <p><strong>เรียน</strong> {{ ext.letterTo || 'อธิบดีกรมการค้าต่างประเทศ' }}</p>
+                            <p class="letter__body" style="white-space:pre-wrap">{{ ext.letterBody || ext.reason }}</p>
+                            <p><strong>กำหนดที่ขอขยายถึง</strong> {{ ext.due || '—' }}</p>
+                            <p><strong>สถานะ</strong> {{ ext.status }}</p>
+                          </article>
+                        </section>
+                      }
                       @if (extendFiles.length) {
                         <section class="slip" aria-label="ไฟล์ประกอบการขอขยายเวลา">
                           <h3>ไฟล์ประกอบการขอขยายเวลา</h3>
@@ -6014,7 +6028,7 @@
               <header class="assign-head">
                 <div>
                   <h2>เปิดไต่สวน</h2>
-                  <p>มาตรา 39{{ filingSaraban ? ' · เลขสารบรรณ ' + filingSaraban : '' }}</p>
+                  <p>{{ inquiryPhaseLaw }}{{ filingSaraban ? ' · เลขสารบรรณ ' + filingSaraban : '' }}</p>
                 </div>
                 @if (inquiryOpen === 'open') {
                   <app-status-tag tone="success" label="เปิดการไต่สวน" />
@@ -6415,14 +6429,6 @@
                       </section>
                     } @else if (inquiryDocStep) {
                       <section class="notice-form" [attr.aria-label]="inquiryStepTitle()">
-                        <dl class="job__detail">
-                          @for (fact of inquiryFacts; track fact.label) {
-                            <div [class.wide]="fact.wide">
-                              <dt>{{ fact.label }}</dt>
-                              <dd>{{ fact.value }}</dd>
-                            </div>
-                          }
-                        </dl>
                         @if (inquiryAgendaLane) {
                           <div class="notice-date">
                             <app-thai-date-field [label]="inquiryAgendaDateLabel()" [required]="true" [value]="inquiryAgendaDateValue" [state]="inquiryAgendaStepDone ? 'readonly' : 'default'" (valueChange)="setInquiryAgendaDate($event)" />
@@ -6508,7 +6514,7 @@
                         <footer class="doc-foot">
                           <app-button type="outline" label="ใส่ข้อมูลเคส" (click)="fillInquiryPack()" />
                           @if (inquiryAgendaLane && !inquiryAgendaStepDone) {
-                            <app-button type="primary" [label]="inquiryPart === 'draftAgenda' ? 'บันทึกวาระพิจารณาคำขอเปิดไต่สวน' : inquiryPart === 'subAgenda' ? 'บันทึกวาระอนุ' : 'บันทึกวาระ ทตอ.'" [state]="inquiryPart === 'agenda' && !agendaReady ? 'disabled' : 'default'" (click)="saveInquiryAgenda()" />
+                            <app-button type="primary" [label]="inquiryPart === 'draftAgenda' ? 'บันทึกวาระพิจารณาคำขอเปิดไต่สวน' : inquiryPart === 'subAgenda' ? 'บันทึกวาระอนุ' : committeeLabel('บันทึกวาระ ทตอ.')" [state]="inquiryPart === 'agenda' && !agendaReady ? 'disabled' : 'default'" (click)="saveInquiryAgenda()" />
                           }
                         </footer>
                       </section>
@@ -7879,7 +7885,7 @@
               <header class="assign-head">
                 <div>
                   <h2>ผลขั้นต้น</h2>
-                  <p>{{ prelimHold === 'no' ? 'เคสนี้ไม่จัดผลขั้นต้น ไปร่างผลสิ้นสุดได้เลย' : 'วาระอนุ วาระ ทตอ. ประกาศหลักประกันอากร ประกาศกรม หนังสือแจ้ง และแถลงการณ์ภายใน 30 วัน' }}</p>
+                  <p>{{ prelimHold === 'no' ? 'เคสนี้ไม่จัดผลขั้นต้น ไปร่างผลสิ้นสุดได้เลย' : (staffSgCase ? ('วาระอนุ วาระ ' + committeeBodyName + (staffSgCase.status.includes('ยุติ') ? ' ประกาศกรม หนังสือแจ้ง และแถลงการณ์ (ไม่กำหนดมาตรการชั่วคราว)' : ' ประกาศกรม หนังสือแจ้ง และแถลงการณ์')) : 'วาระอนุ วาระ ทตอ. ประกาศหลักประกันอากร ประกาศกรม หนังสือแจ้ง และแถลงการณ์ภายใน 30 วัน') }}</p>
                 </div>
                 @if (prelimHold === 'no') {
                   <app-status-tag tone="success" label="ไม่จัดผลขั้นต้น" />
@@ -7902,14 +7908,12 @@
                 <p class="link-detail">ไม่จัดผลขั้นต้น จึงไม่เรียกเก็บหลักประกันอากรชั่วคราว และไม่เปิดรับความเห็นรอบผลขั้นต้น ไปร่างผลสิ้นสุดได้ทันที</p>
               }
               @if (prelimHold === 'yes') {
-              <dl class="job__detail">
-                @for (fact of inquiryFacts; track fact.label) {
-                  <div [class.wide]="fact.wide">
-                    <dt>{{ fact.label }}</dt>
-                    <dd>{{ fact.value }}</dd>
-                  </div>
-                }
-              </dl>
+              @if (staffSgCase && (staffSgCase.status.includes('ยุติ') || staffSgCase.note?.includes('ไม่ต่ออายุ'))) {
+                <section class="notice-form" aria-label="มาตรการชั่วคราว SG">
+                  <h3>มาตรการปกป้องชั่วคราว</h3>
+                  <p class="link-detail">{{ staffSgCase.status.includes('ยุติ') ? 'เคสนี้ยุติการไต่สวนตามแฟ้ม — ไม่กำหนดมาตรการปกป้องชั่วคราวและไม่เรียกเก็บอากรปกป้อง' : 'เคสทบทวนนี้ผลชั้นที่สุดคือไม่ต่ออายุมาตรการ — ไม่เรียกเก็บอากรปกป้องเพิ่มในขั้นชั่วคราว' }}</p>
+                </section>
+              } @else if (!staffSgCase) {
               <section class="notice-form" aria-label="มาตรการชั่วคราว">
                 <h3>มาตรการชั่วคราว (ใช้ได้ 4 เดือน ขยายได้ไม่เกิน 2 เดือน)</h3>
                 <p class="link-detail">นับจากวันที่ ทตอ. มีมติและออกประกาศเรียกเก็บอากรชั่วคราว ระบบคำนวณวันสิ้นสุดให้ และต้องบันทึกสถิติอากรที่เก็บได้ระหว่างมาตรการ ข้อมูลรายสัปดาห์ผ่านการกรองรหัสอากรที่เกี่ยวข้องและตัดรายการซ้ำแล้ว (ทีม Data Mining)</p>
@@ -7972,6 +7976,7 @@
                   <app-button type="outline" label="บันทึกสถิติอากร" [state]="provStatAmount.trim() && provStatCount.trim() ? 'default' : 'disabled'" (click)="saveProvStat()" />
                 </footer>
               </section>
+              }
               <div class="sheet__split">
                 <nav class="toc" aria-label="ผลขั้นต้น">
                   @for (step of prelimNav; track step.id; let i = $index) {
@@ -7980,7 +7985,7 @@
                     }
                     <button type="button" class="toc__child" [class.toc__on]="prelimPart === step.id" [attr.aria-current]="prelimPart === step.id ? 'true' : null" (click)="prelimPart = step.id">
                       <img [src]="step.id === 'close' ? (laterPhase.prelim ? 'assets/icons/por1-dot-done.svg' : prelimPart === 'close' ? 'assets/icons/por1-dot-wait.svg' : 'assets/icons/por1-dot.svg') : prelimPackDone(step.id) ? 'assets/icons/por1-dot-done.svg' : prelimPart === step.id ? 'assets/icons/por1-dot-wait.svg' : 'assets/icons/por1-dot.svg'" width="11" height="11" alt="" />
-                      {{ step.label }}
+                      {{ committeeLabel(step.label) }}
                     </button>
                   }
                 </nav>
@@ -7989,12 +7994,27 @@
                     <section class="notice-form" aria-label="ไปร่างผลสิ้นสุด">
                       <h3>ไปร่างผลสิ้นสุด</h3>
                       <p class="link-detail">ผู้มีส่วนได้เสียขอแถลงการณ์หรือส่งความเห็นได้ภายใน 30 วันนับจากวันประกาศ ถ้าไม่ส่งกลับคณะกรรมการจึงไปร่างผลสิ้นสุด</p>
-                      <dl class="job__detail">
-                        <div><dt>ประกาศผลขั้นต้น (ราชกิจจานุเบกษา)</dt><dd>{{ prelimAnnounced }}</dd></div>
-                        <div><dt>ครบกำหนดส่งความเห็น 30 วัน</dt><dd>{{ prelimDue }}</dd></div>
-                        <div><dt>แจ้งผู้เกี่ยวข้องทุกกลุ่ม</dt><dd>06/09/2564</dd></div>
-                        <div><dt>แถลงการณ์ผลขั้นต้น</dt><dd>20/10/2564 (2 รอบ)</dd></div>
-                      </dl>
+                      <div class="table-wrap consult-table pack-table">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th class="col-no">ลำดับ</th>
+                              <th>ขั้นตอน</th>
+                              <th class="col-fit">วันที่</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr><td class="col-no">1</td><td>ประกาศผลขั้นต้น (ราชกิจจานุเบกษา)</td><td class="col-fit">{{ prelimAnnounced || '—' }}</td></tr>
+                            <tr><td class="col-no">2</td><td>ครบกำหนดส่งความเห็น 30 วัน</td><td class="col-fit">{{ prelimDue || '—' }}</td></tr>
+                            @if (!staffSgCase) {
+                              <tr><td class="col-no">3</td><td>แจ้งผู้เกี่ยวข้องทุกกลุ่ม</td><td class="col-fit">06/09/2564</td></tr>
+                              <tr><td class="col-no">4</td><td>แถลงการณ์ผลขั้นต้น</td><td class="col-fit">20/10/2564 (2 รอบ)</td></tr>
+                            } @else {
+                              <tr><td class="col-no">3</td><td>แถลงการณ์ / รับความเห็นรอบผลขั้นต้น</td><td class="col-fit">{{ prelimAnnounced || '—' }}</td></tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
                       <p class="slip-file-label">ความเห็นและคำขอที่ได้รับหลังประกาศ ({{ prelimComments.length }} ฉบับ)</p>
                       <div class="table-wrap consult-table pack-table">
                         <table>
@@ -8112,7 +8132,12 @@
                         </div>
                       </div>
                       <ng-container [ngTemplateOutlet]="packDesk" />
-                      @if (prelimPart === 'analyse') {
+                      @if (prelimPart === 'analyse' && staffSgCase) {
+                        <p class="slip-file-label">สรุปข้อเท็จจริงขั้นต้นมาตรการปกป้อง (SG)</p>
+                        <p class="link-detail">ปริมาณและราคา: {{ injuryVolume }}</p>
+                        <p class="link-detail">ผลประกอบการ: {{ injuryPerformance }}</p>
+                        <p class="link-detail">เหตุสัมพันธ์: {{ injuryLink }}</p>
+                      } @else if (prelimPart === 'analyse') {
                         <p class="slip-file-label">ผลคำนวณส่วนเหลื่อมการทุ่มตลาดขั้นต้น (ต่อจากขั้นตรวจสถานประกอบการ)</p>
                         <div class="table-wrap consult-table pack-table">
                           <table>
@@ -8239,7 +8264,7 @@
               <header class="assign-head">
                 <div>
                   <h2>ร่างผลสิ้นสุด</h2>
-                  <p>วาระอนุ วาระ ทตอ. แจ้งร่างให้ผู้มีส่วนได้เสีย Disclosures และแถลงการณ์</p>
+                  <p>{{ sgDraftBlurb }}</p>
                 </div>
                 @if (laterPhase.draftFinal) {
                   <app-status-tag tone="success" label="ไปผลสิ้นสุดแล้ว" />
@@ -8247,69 +8272,6 @@
                   <app-status-tag tone="warning" label="กำลังดำเนินการ" />
                 }
               </header>
-              <dl class="job__detail">
-                @for (fact of inquiryFacts; track fact.label) {
-                  <div [class.wide]="fact.wide">
-                    <dt>{{ fact.label }}</dt>
-                    <dd>{{ fact.value }}</dd>
-              </div>
-                }
-              </dl>
-              <section class="notice-form" aria-label="การโพสต์และการถอนคำขอ">
-                <h3>การโพสต์ร่างผลบนเว็บไซต์รายกลุ่ม</h3>
-                <p class="link-detail">แต่ละกลุ่มเลือกเองว่าจะโพสต์ร่างผลหรือไม่ (ยังรอ ผอ. ยืนยันว่าจะบังคับทุกเคสหรือไม่)</p>
-                <div class="table-wrap consult-table pack-table">
-                  <table>
-                    <thead><tr><th class="col-no">ลำดับ</th><th>กลุ่มผู้มีส่วนได้เสีย</th><th class="col-fit">สถานะ</th><th class="col-act">เลือก</th></tr></thead>
-                    <tbody>
-                      @for (group of postGroups; track group.id; let n = $index) {
-                        <tr>
-                          <td class="col-no">{{ n + 1 }}</td>
-                          <td>{{ group.label }}</td>
-                          <td class="col-fit"><app-status-tag variant="soft" [tone]="postChoiceOf(group.id) === 'post' ? 'success' : postChoiceOf(group.id) === 'skip' ? 'neutral' : 'warning'" [label]="postChoiceOf(group.id) === 'post' ? 'โพสต์' : postChoiceOf(group.id) === 'skip' ? 'ไม่โพสต์' : 'ยังไม่เลือก'" /></td>
-                          <td class="col-act">
-                            <div class="made-actions">
-                              <button type="button" class="office-view" [disabled]="laterPhase.draftFinal" (click)="setPostChoice(group.id, 'post')">โพสต์</button>
-                              <button type="button" class="office-view" [disabled]="laterPhase.draftFinal" (click)="setPostChoice(group.id, 'skip')">ไม่โพสต์</button>
-                            </div>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-                <p class="slip-file-label">ขอถอนคำขอหลังเปิดไต่สวน (ก่อนออกร่างผลสิ้นสุด ต้องเสนอวาระ ทตอ. ลงมติ)</p>
-                <p class="link-detail">หลังเปิดไต่สวนแล้ว ผู้ยื่นขอถอนได้จนถึงก่อนออกร่างผล แต่ต้องเข้าวาระให้ ทตอ. ลงมติก่อน ทตอ. อาจไม่ให้ถอนและไต่สวนต่อได้ เมื่อได้มติแล้วจึงทำหนังสือแจ้งผลถึงผู้ยื่น</p>
-                @if (applicantCancelOn && applicantCancelStage === 'during') {
-                  <p class="link-detail">ผู้ยื่นส่งคำขอยกเลิกมาแล้วเมื่อ {{ applicantCancelOn }} เหตุผล {{ applicantCancelReason }}</p>
-                }
-                @if (draftWithdrawInfo; as wd) {
-                  @if (wd.vote === 'allow') {
-                    <p class="link-detail">ทตอ. มีมติให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ยุติการไต่สวน ไม่ออกร่างผลสิ้นสุด</p>
-                  } @else {
-                    <p class="link-detail">ทตอ. มีมติไม่ให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ไต่สวนต่อตามปกติ</p>
-                  }
-                  @if (wd.doc; as doc) {
-                    <div class="made-actions">
-                      <button type="button" class="office-view office-view--text" (click)="openEmbassyFile(doc)">ดูหนังสือแจ้งผลถึงผู้ยื่น</button>
-                    </div>
-                  }
-                } @else {
-                  <div class="slip-choices" role="radiogroup" aria-label="มติ ทตอ. เรื่องขอถอนคำขอ">
-                    <app-button type="pill" label="ทตอ. ให้ถอน" [state]="draftWithdrawVote === 'allow' ? 'pressed' : 'default'" (click)="draftWithdrawVote = 'allow'" />
-                    <app-button type="pill" label="ทตอ. ไม่ให้ถอน (ไต่สวนต่อ)" [state]="draftWithdrawVote === 'refuse' ? 'pressed' : 'default'" (click)="draftWithdrawVote = 'refuse'" />
-                  </div>
-                  <div class="draft-form">
-                    <app-input-field class="block wide" kind="textarea" label="อ้างอิงมติ ทตอ. (ครั้งที่ / วันที่ประชุม / สาระ)" [required]="false" [value]="draftWithdrawMotion" (valueChange)="draftWithdrawMotion = $event" />
-                  </div>
-                  @if (provError) {
-                    <p class="qn-error" role="alert">{{ provError }}</p>
-                  }
-                  <footer class="doc-foot">
-                    <app-button type="outline" label="บันทึกมติและออกหนังสือแจ้งผู้ยื่น" [state]="draftWithdrawMotion.trim() && draftWithdrawVote && !laterPhase.draftFinal ? 'default' : 'disabled'" (click)="withdrawDraft()" />
-                  </footer>
-                }
-              </section>
               <div class="sheet__split">
                 <nav class="toc" aria-label="ร่างผลสิ้นสุด">
                   @for (step of draftNav; track step.id; let i = $index) {
@@ -8326,13 +8288,29 @@
                   @if (draftPart === 'close') {
                     <section class="notice-form" aria-label="ไปผลสิ้นสุด">
                       <h3>ไปผลสิ้นสุด</h3>
-                      <p class="link-detail">ถ้าความเห็นเปลี่ยนสาระสำคัญ ให้ปรับร่างและเปิดรับฟังอีกครั้ง ถ้าไม่เปลี่ยนจึงไปผลสิ้นสุด</p>
-                      <dl class="job__detail">
-                        @for (item of draftTimeline; track item.label) {
-                          <div><dt>{{ item.label }}</dt><dd>{{ item.on }}</dd></div>
-                        }
-                      </dl>
-                      <p class="slip-file-label">ความเห็นเป็นลายลักษณ์อักษรที่ได้รับ ({{ draftComments.length }} ราย) และประเด็นที่โต้แย้ง</p>
+                      <p class="link-detail">{{ staffSgCase ? 'ถ้าความเห็นเปลี่ยนสาระสำคัญ ให้ปรับร่างและเปิดรับฟังอีกครั้ง ถ้าไม่เปลี่ยนจึงไปผลสิ้นสุดตามมติ คปป.' : 'ถ้าความเห็นเปลี่ยนสาระสำคัญ ให้ปรับร่างและเปิดรับฟังอีกครั้ง ถ้าไม่เปลี่ยนจึงไปผลสิ้นสุด' }}</p>
+                      <p class="slip-file-label">ไทม์ไลน์ร่างผล</p>
+                      <div class="table-wrap consult-table pack-table">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th class="col-no">ลำดับ</th>
+                              <th>ขั้นตอน</th>
+                              <th class="col-fit">วันที่</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (item of draftTimeline; track item.label; let n = $index) {
+                              <tr>
+                                <td class="col-no">{{ n + 1 }}</td>
+                                <td>{{ item.label }}</td>
+                                <td class="col-fit">{{ item.on }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                      <p class="slip-file-label">ความเห็นเป็นลายลักษณ์อักษรที่ได้รับ ({{ draftComments.length }} ราย)</p>
                       <div class="table-wrap consult-table pack-table">
                         <table>
                           <thead>
@@ -8351,20 +8329,24 @@
                                 <td>{{ row.side }}</td>
                                 <td>{{ row.point }}</td>
                               </tr>
+                            } @empty {
+                              <tr><td colspan="4">ยังไม่มีความเห็นเป็นลายลักษณ์อักษร</td></tr>
                             }
                           </tbody>
                         </table>
                       </div>
-                      <label class="trust">
-                        <input type="checkbox" [checked]="factorBasisOk('draft')" [disabled]="laterPhase.draftFinal" (change)="setFactorBasis('draft', $any($event.target).checked)" />
-                        <span>ยืนยันว่าข้อมูลความเสียหาย 15 ปัจจัยของทุกบริษัทมาจากฐานเดียวกัน (เช่น กระบวนการผลิตเดียวกัน) ไม่ได้รวมแล้วหารเฉลี่ยเฉยๆ</span>
-                      </label>
+                      @if (!staffSgCase) {
+                        <label class="trust">
+                          <input type="checkbox" [checked]="factorBasisOk('draft')" [disabled]="laterPhase.draftFinal" (change)="setFactorBasis('draft', $any($event.target).checked)" />
+                          <span>ยืนยันว่าข้อมูลความเสียหาย 15 ปัจจัยของทุกบริษัทมาจากฐานเดียวกัน (เช่น กระบวนการผลิตเดียวกัน) ไม่ได้รวมแล้วหารเฉลี่ยเฉยๆ</span>
+                        </label>
+                      }
                       <div class="slip-line">
                         <span>สาระสำคัญของร่าง<span class="req">*</span></span>
                         <div class="slip-choices">
                           <button type="button" (click)="draftSubstance = 'yes'"><img [src]="draftSubstance === 'yes' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />เปลี่ยนสาระสำคัญ</button>
                           <button type="button" (click)="draftSubstance = 'no'"><img [src]="draftSubstance === 'no' ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไปผลสิ้นสุด</button>
-                  </div>
+                        </div>
                       </div>
                       <footer class="doc-foot">
                         <app-button type="primary" label="บันทึกการส่งต่อ" [state]="draftSubstance && !draftWithdrawn && factorBasisOk('draft') ? 'default' : 'disabled'" (click)="closeDraft()" />
@@ -8390,7 +8372,7 @@
                 </div>
               </div>
                       <ng-container [ngTemplateOutlet]="packDesk" />
-                      @if (draftPart === 'sub' || draftPart === 'tdc') {
+                      @if (!staffSgCase && (draftPart === 'sub' || draftPart === 'tdc')) {
                         <p class="slip-file-label">อัตราอากรตอบโต้การทุ่มตลาดตามร่างผลสิ้นสุด (เรียกเก็บ 5 ปี · มติอนุและ ทตอ.)</p>
                         <div class="table-wrap consult-table pack-table">
                           <table>
@@ -8529,16 +8511,16 @@
                                 <td class="col-no">{{ n + 1 }}</td>
                                 <td>
                                   <div class="approval-list__doc">
-                                    <strong>{{ item.kind }}</strong>
-                                    <small>{{ draftFileCount(item.kind) ? 'ไฟล์จริงของเคส ' + draftFileCount(item.kind) + ' ไฟล์ + ร่าง AI' : 'ร่าง AI (ไม่มีไฟล์จริงในแฟ้มเคส)' }}</small>
+                                    <strong>{{ committeeLabel(item.kind) }}</strong>
+                                    <small>{{ staffSgCase ? 'แบบฟอร์มตาม concept (บันทึกข้อความ / หนังสือราชการ)' : (draftFileCount(item.kind) ? 'ไฟล์จริงของเคส ' + draftFileCount(item.kind) + ' ไฟล์ + ร่าง AI' : 'ร่าง AI (ไม่มีไฟล์จริงในแฟ้มเคส)') }}</small>
                                   </div>
                                 </td>
                                 <td class="col-fit"><app-status-tag variant="soft" [tone]="committeeFormDone(item.kind) ? 'success' : 'warning'" [label]="committeeFormDone(item.kind) ? 'บันทึก' : 'ยังไม่ทำ'" /></td>
                                 <td class="col-act">
                                   <div class="made-actions">
-                                    <button type="button" class="office-view" (click)="viewDraftForm(item.kind)">ดู</button>
+                                    <button type="button" class="office-view" (click)="openPackFormConcept(item.kind)">ดู</button>
                                     <button type="button" class="office-view" (click)="downloadDraftForm(item.kind)">โหลด</button>
-                                    <button type="button" class="office-view" aria-label="ทำแบบฟอร์ม" (click)="openCommitteeForm(item.kind)">
+                                    <button type="button" class="office-view" aria-label="ทำแบบฟอร์ม" (click)="openPackFormConcept(item.kind)">
                                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4zM13 7l4 4" /></svg>
                                     </button>
                                   </div>
@@ -8577,6 +8559,65 @@
                       </footer>
                     </section>
                   }
+                  @if (draftPart === 'letters' || draftPart === 'close') {
+                    <section class="notice-form" aria-label="การโพสต์ร่างผล">
+                      <h3>การโพสต์ร่างผลบนเว็บไซต์รายกลุ่ม</h3>
+                      <p class="link-detail">หลังจัดทำแบบฟอร์มแล้ว เลือกโพสต์ร่างผลให้ผู้มีส่วนได้เสียรายกลุ่ม (ขั้นตอนเสริม)</p>
+                      <div class="table-wrap consult-table pack-table">
+                        <table>
+                          <thead><tr><th class="col-no">ลำดับ</th><th>กลุ่มผู้มีส่วนได้เสีย</th><th class="col-fit">สถานะ</th><th class="col-act">เลือก</th></tr></thead>
+                          <tbody>
+                            @for (group of postGroups; track group.id; let n = $index) {
+                              <tr>
+                                <td class="col-no">{{ n + 1 }}</td>
+                                <td>{{ group.label }}</td>
+                                <td class="col-fit"><app-status-tag variant="soft" [tone]="postChoiceOf(group.id) === 'post' ? 'success' : postChoiceOf(group.id) === 'skip' ? 'neutral' : 'warning'" [label]="postChoiceOf(group.id) === 'post' ? 'โพสต์' : postChoiceOf(group.id) === 'skip' ? 'ไม่โพสต์' : 'ยังไม่เลือก'" /></td>
+                                <td class="col-act">
+                                  <div class="made-actions">
+                                    <button type="button" class="office-view" [disabled]="laterPhase.draftFinal" (click)="setPostChoice(group.id, 'post')">โพสต์</button>
+                                    <button type="button" class="office-view" [disabled]="laterPhase.draftFinal" (click)="setPostChoice(group.id, 'skip')">ไม่โพสต์</button>
+                                  </div>
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                      @if (!staffSgCase) {
+                        <p class="slip-file-label">ขอถอนคำขอหลังเปิดไต่สวน (ก่อนออกร่างผลสิ้นสุด ต้องเสนอวาระ ทตอ. ลงมติ)</p>
+                        <p class="link-detail">หลังเปิดไต่สวนแล้ว ผู้ยื่นขอถอนได้จนถึงก่อนออกร่างผล แต่ต้องเข้าวาระให้ ทตอ. ลงมติก่อน อาจไม่ให้ถอนและไต่สวนต่อได้ เมื่อได้มติแล้วจึงทำหนังสือแจ้งผลถึงผู้ยื่น</p>
+                        @if (applicantCancelOn && applicantCancelStage === 'during') {
+                          <p class="link-detail">ผู้ยื่นส่งคำขอยกเลิกมาแล้วเมื่อ {{ applicantCancelOn }} เหตุผล {{ applicantCancelReason }}</p>
+                        }
+                        @if (draftWithdrawInfo; as wd) {
+                          @if (wd.vote === 'allow') {
+                            <p class="link-detail">ทตอ. มีมติให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ยุติการไต่สวน ไม่ออกร่างผลสิ้นสุด</p>
+                          } @else {
+                            <p class="link-detail">ทตอ. มีมติไม่ให้ถอน วันที่ {{ wd.on }} ({{ wd.motion }}) ไต่สวนต่อตามปกติ</p>
+                          }
+                          @if (wd.doc; as doc) {
+                            <div class="made-actions">
+                              <button type="button" class="office-view office-view--text" (click)="openEmbassyFile(doc)">ดูหนังสือแจ้งผลถึงผู้ยื่น</button>
+                            </div>
+                          }
+                        } @else {
+                          <div class="slip-choices" role="radiogroup" aria-label="มติ ทตอ. เรื่องขอถอนคำขอ">
+                            <app-button type="pill" label="ทตอ. ให้ถอน" [state]="draftWithdrawVote === 'allow' ? 'pressed' : 'default'" (click)="draftWithdrawVote = 'allow'" />
+                            <app-button type="pill" label="ทตอ. ไม่ให้ถอน (ไต่สวนต่อ)" [state]="draftWithdrawVote === 'refuse' ? 'pressed' : 'default'" (click)="draftWithdrawVote = 'refuse'" />
+                          </div>
+                          <div class="draft-form">
+                            <app-input-field class="block wide" kind="textarea" label="อ้างอิงมติ ทตอ. (ครั้งที่ / วันที่ประชุม / สาระ)" [required]="false" [value]="draftWithdrawMotion" (valueChange)="draftWithdrawMotion = $event" />
+                          </div>
+                          @if (provError) {
+                            <p class="qn-error" role="alert">{{ provError }}</p>
+                          }
+                          <footer class="doc-foot">
+                            <app-button type="outline" label="บันทึกมติและออกหนังสือแจ้งผู้ยื่น" [state]="draftWithdrawMotion.trim() && draftWithdrawVote && !laterPhase.draftFinal ? 'default' : 'disabled'" (click)="withdrawDraft()" />
+                          </footer>
+                        }
+                      }
+                    </section>
+                  }
                 </div>
               </div>
             </div>
@@ -8585,7 +8626,7 @@
               <header class="assign-head">
                 <div>
                   <h2>ผลสิ้นสุด</h2>
-                  <p>วาระอนุ วาระ ทตอ. ประกาศเรียกเก็บอากร ประกาศกรม หนังสือแจ้ง และ Disclosures</p>
+                  <p>{{ staffSgCase ? sgFinalBlurb : 'วาระอนุ วาระ ทตอ. ประกาศเรียกเก็บอากร ประกาศกรม หนังสือแจ้ง และ Disclosures' }}</p>
                 </div>
                 @if (laterPhase.finalResult) {
                   <app-status-tag tone="success" label="ปิดงานแล้ว" />
@@ -8593,25 +8634,17 @@
                   <app-status-tag tone="warning" label="กำลังดำเนินการ" />
                 }
               </header>
-              <dl class="job__detail">
-                @for (fact of inquiryFacts; track fact.label) {
-                  <div [class.wide]="fact.wide">
-                    <dt>{{ fact.label }}</dt>
-                    <dd>{{ fact.value }}</dd>
-                  </div>
-                }
-              </dl>
               <section class="notice-form" aria-label="มติการใช้มาตรการ">
                 <h3>มติการใช้มาตรการ</h3>
                 <div class="slip-line">
-                  <span>มติ ทตอ.<span class="req">*</span></span>
+                  <span>มติ {{ staffSgCase ? committeeBodyName : 'ทตอ.' }}<span class="req">*</span></span>
                   <div class="slip-choices">
-                    <button type="button" [disabled]="laterPhase.finalResult" (click)="setFinalMeasure('yes')"><img [src]="!finalNoMeasure ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ใช้มาตรการ เรียกเก็บอากร</button>
-                    <button type="button" [disabled]="laterPhase.finalResult" (click)="setFinalMeasure('no')"><img [src]="finalNoMeasure ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />ไม่ใช้มาตรการ</button>
+                    <button type="button" [disabled]="laterPhase.finalResult || sgStopsDuty" (click)="setFinalMeasure('yes')"><img [src]="!finalNoMeasure ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />{{ staffSgCase ? 'ใช้ / ต่ออายุมาตรการปกป้อง' : 'ใช้มาตรการ เรียกเก็บอากร' }}</button>
+                    <button type="button" [disabled]="laterPhase.finalResult || sgStopsDuty" (click)="setFinalMeasure('no')"><img [src]="finalNoMeasure ? 'assets/icons/por1-radio-on.svg' : 'assets/icons/por1-radio-off.svg'" width="24" height="24" alt="" />{{ staffSgCase ? 'ไม่ใช้ / ไม่ต่ออายุ / ยุติ' : 'ไม่ใช้มาตรการ' }}</button>
                   </div>
                 </div>
                 @if (finalNoMeasure) {
-                  <p class="link-detail">ไม่ใช้มาตรการ: ไม่ต้องออกประกาศเรียกเก็บอากร แต่ต้องแจ้งผลให้ผู้มีส่วนได้เสียทุกคน ไม่ต้องทำขั้นทบทวนและคืนอากร</p>
+                  <p class="link-detail">{{ staffSgCase ? (sgStopsDuty ? 'ผลชั้นที่สุดตามแฟ้ม: ไม่เรียกเก็บอากรปกป้อง — ต้องแจ้งผลให้ผู้มีส่วนได้เสียทุกคน' : 'ไม่ใช้มาตรการปกป้อง: ไม่เรียกเก็บอากร แต่ต้องแจ้งผลให้ผู้มีส่วนได้เสียทุกคน') : 'ไม่ใช้มาตรการ: ไม่ต้องออกประกาศเรียกเก็บอากร แต่ต้องแจ้งผลให้ผู้มีส่วนได้เสียทุกคน ไม่ต้องทำขั้นทบทวนและคืนอากร' }}</p>
                 }
               </section>
               <div class="sheet__split">
@@ -8654,12 +8687,27 @@
                           </tbody>
                         </table>
                       </div>
-                      <p class="slip-file-label">ลำดับเหตุการณ์ตั้งแต่ ทตอ. วินิจฉัยจนประกาศมีผล</p>
-                      <dl class="job__detail">
-                        @for (item of finalTimeline; track item.label) {
-                          <div><dt>{{ item.label }}</dt><dd>{{ item.on }}</dd></div>
-                        }
-                      </dl>
+                      <p class="slip-file-label">ลำดับเหตุการณ์ตั้งแต่ {{ staffSgCase ? committeeBodyName : 'ทตอ.' }} วินิจฉัยจนประกาศมีผล</p>
+                      <div class="table-wrap consult-table pack-table">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th class="col-no">ลำดับ</th>
+                              <th>ขั้นตอน</th>
+                              <th class="col-fit">วันที่</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (item of finalTimeline; track item.label; let n = $index) {
+                              <tr>
+                                <td class="col-no">{{ n + 1 }}</td>
+                                <td>{{ item.label }}</td>
+                                <td class="col-fit">{{ item.on }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
                       <p class="slip-file-label">บันทึกขออนุมัติเผยแพร่ฉบับเปิดเผย (แก้ไขแล้ว) บนเว็บไซต์</p>
                       @if (webPostMemo; as memo) {
                         <p>บันทึกแล้วเมื่อ {{ memo.sentOn }}</p>
@@ -8699,6 +8747,7 @@
                           </app-button>
                         </div>
                       </div>
+                      <ng-container [ngTemplateOutlet]="packDesk" />
                       <div class="table-wrap consult-table pack-table">
                         <table>
                           <thead>
@@ -8715,16 +8764,16 @@
                                 <td class="col-no">{{ n + 1 }}</td>
                                 <td>
                                   <div class="approval-list__doc">
-                                    <strong>{{ item.kind }}</strong>
-                                    <small>{{ finalFileCount(item.kind) ? 'ไฟล์จริงของเคส ' + finalFileCount(item.kind) + ' ไฟล์ + ร่าง AI' : 'ร่าง AI (ไม่มีไฟล์จริงในแฟ้มเคส)' }}</small>
+                                    <strong>{{ committeeLabel(item.kind) }}</strong>
+                                    <small>{{ staffSgCase ? 'แบบฟอร์มตาม concept (บันทึกข้อความ / หนังสือราชการ)' : (finalFileCount(item.kind) ? 'ไฟล์จริงของเคส ' + finalFileCount(item.kind) + ' ไฟล์ + ร่าง AI' : 'ร่าง AI (ไม่มีไฟล์จริงในแฟ้มเคส)') }}</small>
                                   </div>
                                 </td>
                                 <td class="col-fit"><app-status-tag variant="soft" [tone]="committeeFormDone(item.kind) ? 'success' : 'warning'" [label]="committeeFormDone(item.kind) ? 'บันทึก' : 'ยังไม่ทำ'" /></td>
                                 <td class="col-act">
                                   <div class="made-actions">
-                                    <button type="button" class="office-view" (click)="viewFinalForm(item.kind)">ดู</button>
+                                    <button type="button" class="office-view" (click)="openPackFormConcept(item.kind)">ดู</button>
                                     <button type="button" class="office-view" (click)="downloadFinalForm(item.kind)">โหลด</button>
-                                    <button type="button" class="office-view" aria-label="ทำแบบฟอร์ม" (click)="openCommitteeForm(item.kind)">
+                                    <button type="button" class="office-view" aria-label="ทำแบบฟอร์ม" (click)="openPackFormConcept(item.kind)">
                                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4zM13 7l4 4" /></svg>
                                     </button>
                                   </div>
@@ -8758,8 +8807,7 @@
                           </tbody>
                         </table>
                       </div>
-                      <ng-container [ngTemplateOutlet]="packDesk" />
-                      @if (finalPart === 'sub' || finalPart === 'tdc' || finalPart === 'duty' || finalPart === 'dept') {
+                      @if (!staffSgCase && (finalPart === 'sub' || finalPart === 'tdc' || finalPart === 'duty' || finalPart === 'dept')) {
                         <p class="slip-file-label">อัตราอากรตอบโต้การทุ่มตลาดตามผลสิ้นสุด (ทตอ. ครั้งที่ 9/2564 · 12/11/2564 · เรียกเก็บ 5 ปี · มีผล 01/12/2564)</p>
                         <div class="table-wrap consult-table pack-table">
                           <table>
@@ -8784,7 +8832,7 @@
                           </table>
                         </div>
                       }
-                      @if (finalPart === 'sub' || finalPart === 'tdc') {
+                      @if (!staffSgCase && (finalPart === 'sub' || finalPart === 'tdc')) {
                         <p class="slip-file-label">ผลกระทบจากมาตรการ (สำนักงานนโยบายและยุทธศาสตร์การค้า นำเสนอต่อที่ประชุม)</p>
                         <div class="table-wrap consult-table pack-table">
                           <table>
@@ -8992,7 +9040,9 @@
           }
         </section>
       }
-      @if (dossierItem && reviewTab === 'form') {
+      @if (staffSgCase && reviewTab === 'form') {
+        <app-sg-page />
+      } @else if (dossierItem && reviewTab === 'form') {
         @if (dossierItem.id === 'ad102256') {
           <app-por2-page />
         } @else if (dossierItem.id === 'ad102257' || dossierItem.id === 'ad1005') {
@@ -9002,7 +9052,7 @@
         } @else {
           <app-case-dossier [item]="dossierItem" tab="form" />
         }
-      } @else if (showForm && !dossierItem) {
+      } @else if (showForm && !dossierItem && !staffSgCase) {
       <section class="sheet" [class.sheet--view]="formLocked">
         <app-filing-tabs />
         <div class="sheet__bar">

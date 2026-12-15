@@ -6,6 +6,14 @@ import { SideNav } from '../../menu-bar/side-nav';
 import { DftModal } from '../../modal/modal';
 import { Tabs } from '../../tabs/tabs';
 import { TopHeader } from '../../top-header/top-header';
+import {
+  ariaSortState,
+  DEFAULT_TABLE_PAGE_SIZE,
+  nextSortState,
+  sortRows,
+  TABLE_PAGE_SIZE_OPTIONS,
+  TableSortDir,
+} from '../../shared/table-sort';
 
 type GroupUser = {
   code: string;
@@ -41,6 +49,10 @@ export class AdminUsersPage implements AfterViewInit, OnDestroy {
   protected readonly panelLabels = ['ผู้ใช้งานในกลุ่ม', 'ตั้งค่ากลุ่มและสิทธิ์'];
   protected readonly query = signal('');
   protected readonly page = signal(1);
+  protected readonly pageSize = signal(DEFAULT_TABLE_PAGE_SIZE);
+  protected readonly pageSizeOptions = [...TABLE_PAGE_SIZE_OPTIONS];
+  protected readonly sortKey = signal('name');
+  protected readonly sortDir = signal<TableSortDir>('asc');
   protected readonly usersTick = signal(0);
   protected readonly pickedMenus = signal<ReadonlySet<string>>(new Set());
   protected readonly permissionMenus = [
@@ -98,8 +110,12 @@ export class AdminUsersPage implements AfterViewInit, OnDestroy {
         'มติและรายงานการประชุม',
         'เบี้ยประชุมและเคลียร์เบรก',
         'ส่งราชกิจจานุเบกษา',
-        'ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน',
+        'ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ',
+        'จัดการบุคลากร',
         'จัดการผู้ลงทะเบียน',
+        'จัดการผู้ใช้งาน',
+        'ตั้งค่าที่เก็บไฟล์ (S3)',
+        'ตั้งค่าอีเมล (SMTP)',
         'ตั้งค่าระบบ',
         'พื้นที่จัดการความลับ',
         'Case ID',
@@ -158,16 +174,52 @@ export class AdminUsersPage implements AfterViewInit, OnDestroy {
     const group = this.groups()[this.activeGroup()] ?? '';
     const q = this.query().trim().toLowerCase();
     const rows = this.usersByGroup[group] ?? [];
-    if (!q) return rows;
-    return rows.filter((row) =>
-      [row.code, row.name, row.title, row.unit].join(' ').toLowerCase().includes(q),
-    );
+    const filtered = !q
+      ? rows
+      : rows.filter((row) => [row.code, row.name, row.title, row.unit].join(' ').toLowerCase().includes(q));
+    return sortRows(filtered, this.sortKey(), this.sortDir(), {
+      code: (row) => row.code,
+      name: (row) => row.name,
+      title: (row) => row.title,
+      unit: (row) => row.unit,
+      lastSeen: (row) => row.lastSeen,
+    });
+  });
+
+  protected readonly pageRows = computed(() => {
+    const start = (this.page() - 1) * this.pageSize();
+    return this.groupUsers().slice(start, start + this.pageSize());
   });
 
   protected readonly pages = computed(() => {
-    const total = Math.max(1, Math.ceil(this.groupUsers().length / 10) || 1);
-    return Array.from({ length: Math.max(total, 2) }, (_, i) => i + 1);
+    const total = Math.max(1, Math.ceil(this.groupUsers().length / this.pageSize()));
+    return Array.from({ length: total }, (_, i) => i + 1);
   });
+
+  protected setPageSize(value: string): void {
+    this.pageSize.set(Number(value) || DEFAULT_TABLE_PAGE_SIZE);
+    this.page.set(1);
+  }
+
+  protected toggleSort(key: string): void {
+    const next = nextSortState(this.sortKey(), this.sortDir(), key);
+    this.sortKey.set(next.key);
+    this.sortDir.set(next.dir);
+    this.page.set(1);
+  }
+
+  protected ariaSort(key: string): 'none' | 'ascending' | 'descending' {
+    return ariaSortState(this.sortKey(), this.sortDir(), key);
+  }
+
+  protected sortClass(key: string): string {
+    if (this.sortKey() !== key) return 'th-sort';
+    return this.sortDir() === 'asc' ? 'th-sort th-sort--asc' : 'th-sort th-sort--desc';
+  }
+
+  protected rowIndex(i: number): number {
+    return (this.page() - 1) * this.pageSize() + i + 1;
+  }
 
   constructor(private readonly router: Router) {}
 

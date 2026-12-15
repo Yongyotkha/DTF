@@ -1,0 +1,142 @@
+<div class="admin-form">
+  <app-top-header class="fluid" />
+  <div class="admin-form__body">
+    <app-side-nav open="จัดการผู้ใช้งาน" active="จัดการบุคลากร" />
+    <main>
+      <header class="admin-form__head">
+        <p class="staff-crumb">
+          <button type="button" class="staff-crumb__link" (click)="cancel()">จัดการบุคลากร</button>
+          <span aria-hidden="true">/</span>
+          <span>{{ pageTitle }}</span>
+        </p>
+        <h1>{{ pageTitle }}</h1>
+        <p>กรอกข้อมูลบุคคลและสิทธิ์เข้าใช้ — ระบบจะส่งอีเมลให้บุคลากรเปิดใช้งานและตั้งรหัสผ่านครั้งแรก</p>
+      </header>
+
+      @if (formError()) {
+        <p class="staff-form-error" role="alert">{{ formError() }}</p>
+      }
+
+      <section class="admin-form__card">
+        <div class="admin-form__section">
+          <h2>รูปโปรไฟล์</h2>
+          <app-photo-crop label="อัปโหลดและครอปรูป" [value]="photoUrl" (valueChange)="photoUrl = $event" />
+        </div>
+
+        <div class="admin-form__section">
+          <h2>ข้อมูลส่วนบุคคล</h2>
+          <div class="admin-form__grid">
+            <label class="admin-form__pick">
+              <span>คำนำหน้าชื่อ <span class="req">*</span></span>
+              <app-prefix-field [bare]="true" [includeBlank]="false" [options]="prefixes" [value]="prefix" (valueChange)="prefix = $event" />
+            </label>
+            <app-input-field class="block" kind="text" label="ชื่อ-นามสกุล" [required]="true" [editable]="true" [value]="name" (valueChange)="name = $event" />
+            <app-input-field class="block" kind="text" label="รหัสบุคลากร" placeholder="เช่น DFT-024" [editable]="true" [value]="employeeCode" (valueChange)="employeeCode = $event" />
+            <app-input-field class="block" kind="text" label="เลขประจำตัวประชาชน" placeholder="13 หลัก" [editable]="true" [value]="nationalId" (valueChange)="onNationalId($event)" />
+            <app-input-field class="block" kind="text" label="ตำแหน่ง" [required]="true" [editable]="true" [value]="title" (valueChange)="title = $event" />
+            <app-input-field class="block" kind="text" label="วันเริ่มปฏิบัติงาน" placeholder="YYYY-MM-DD" [editable]="true" [value]="startDate" (valueChange)="startDate = $event" />
+          </div>
+        </div>
+
+        <div class="admin-form__section">
+          <h2>สังกัดและบทบาท</h2>
+          <div class="admin-form__grid">
+            <label class="admin-form__pick">
+              <span>หน่วยงาน</span>
+              <app-search-select
+                [bare]="true"
+                placeholder="ค้นหาหน่วยงาน…"
+                [options]="orgOptions()"
+                [fetchOptions]="fetchOrgs"
+                [value]="orgCode"
+                (valueChange)="orgCode = $event"
+              />
+            </label>
+            <label class="admin-form__pick">
+              <span>กลุ่มงาน</span>
+              <app-search-select
+                [bare]="true"
+                placeholder="ค้นหากลุ่มงาน…"
+                [options]="workOptions()"
+                [fetchOptions]="fetchWorks"
+                [value]="workGroupCode"
+                (valueChange)="workGroupCode = $event"
+              />
+            </label>
+            <label class="admin-form__pick">
+              <span>บทบาทในระบบ</span>
+              <app-search-select
+                [bare]="true"
+                placeholder="ค้นหาบทบาท…"
+                [options]="roleSelectOptions()"
+                [fetchOptions]="fetchRoles"
+                [value]="systemRole"
+                (valueChange)="systemRole = $event"
+              />
+            </label>
+            <label class="admin-form__pick">
+              <span>หัวหน้ากลุ่ม</span>
+              <app-prefix-field [bare]="true" [includeBlank]="false" [options]="yesNo" [value]="isGroupLead" (valueChange)="isGroupLead = $event" />
+            </label>
+          </div>
+        </div>
+
+        <div class="admin-form__section">
+          <h2>การติดต่อ</h2>
+          <div class="admin-form__grid">
+            <app-input-field class="block" kind="text" label="อีเมลราชการ" [required]="true" placeholder="name@dft.moc.go.th" [editable]="true" [value]="email" (valueChange)="email = $event" />
+            <app-input-field class="block" kind="text" label="โทรศัพท์สำนักงาน" placeholder="02-xxx-xxxx" [editable]="true" [value]="phone" (valueChange)="phone = $event" />
+            <app-input-field class="block" kind="text" label="มือถือ" placeholder="08x-xxx-xxxx" [editable]="true" [value]="mobile" (valueChange)="mobile = $event" />
+            <app-input-field class="block" kind="text" label="เบอร์ภายใน" placeholder="เช่น 5110" [editable]="true" [value]="extension" (valueChange)="extension = $event" />
+          </div>
+        </div>
+
+        <div class="admin-form__section">
+          <h2>บัญชีเข้าใช้งาน</h2>
+          <div class="admin-form__grid">
+            <app-input-field class="block" kind="text" label="ชื่อผู้ใช้" [required]="true" placeholder="ใช้เลขประจำตัวประชาชนหรือรหัสเจ้าหน้าที่" [editable]="true" [value]="username" (valueChange)="username = $event" />
+            @if (!isEdit()) {
+              <label class="admin-form__pick">
+                <span>ส่งอีเมลเปิดใช้งานทันที</span>
+                <app-prefix-field [bare]="true" [includeBlank]="false" [options]="yesNo" [value]="sendInvite" (valueChange)="sendInvite = $event" />
+              </label>
+            }
+          </div>
+          <p class="staff-form-hint">
+            @if (isEdit()) {
+              การรีเซ็ตรหัสผ่านและส่งคำเชิญใหม่ทำได้จากหน้ารายละเอียดบุคลากร
+            } @else {
+              ระบบไม่ให้แอดมินตั้งรหัสผ่านแทน — ผู้ใช้ต้องเปิดลิงก์ในอีเมลแล้วตั้งรหัสผ่านเองครั้งแรก
+            }
+          </p>
+        </div>
+
+        <div class="admin-form__section">
+          <h2>หมายเหตุภายใน</h2>
+          <app-input-field class="block" kind="text" label="หมายเหตุ" placeholder="ข้อมูลเพิ่มเติมสำหรับผู้ดูแลระบบ" [editable]="true" [value]="note" (valueChange)="note = $event" />
+        </div>
+
+        <div class="admin-form__actions">
+          <app-button type="outline" label="ยกเลิก" (click)="cancel()" />
+          <app-button type="primary" [label]="isEdit() ? 'บันทึกการแก้ไข' : 'สร้างและส่งคำเชิญ'" (click)="save()" />
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+@if (mailOpen()) {
+  <div class="notice" (click)="finishMail()">
+    <div class="staff-mail-panel" (click)="$event.stopPropagation()">
+      <app-modal kind="email" [email]="mailEmail()" (choose)="finishMail()" />
+      <div class="staff-mail-demo">
+        <p>ลิงก์ทดสอบในต้นแบบ (จำลองอีเมล)</p>
+        <code>{{ mailLink() }}</code>
+        <div class="staff-mail-demo__acts">
+          <app-button type="outline" label="คัดออกลิงก์" (click)="copyLink()" />
+          <app-button type="primary" label="เปิดลิงก์" (click)="openLink()" />
+        </div>
+      </div>
+    </div>
+  </div>
+}

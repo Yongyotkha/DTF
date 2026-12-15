@@ -182,4 +182,13 @@ export class DftModal {
   protected get emailAddress(): string {
     return this.email.trim() || 'support@datamining.co.th';
   }
+
+  /** ไอคอนหน้าปุ่มตามข้อความ — ตรงแนว Buttons icon-before */
+  protected actionIcon(label: string): 'cancel' | 'save' | 'confirm' | 'delete' | 'none' {
+    if (label === 'ยกเลิก' || label === 'ออกไม่บันทึก') return 'cancel';
+    if (label === 'บันทึก' || label === 'บันทึกเป็นร่าง') return 'save';
+    if (label === 'ลบข้อมูล') return 'delete';
+    if (label === 'ยืนยัน' || label === 'ตกลง') return 'confirm';
+    return 'none';
+  }
 }

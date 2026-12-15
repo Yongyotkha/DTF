@@ -300,11 +300,20 @@ export class StaffHomePage implements OnDestroy {
     return this.reviewSource ? `ยื่นคำขอทบทวนแบบ ${intent?.codes[0] ?? ''}`.trim() : 'ยื่นคำขอแบบ ปร.1';
   }
 
-  /** ตัวอย่างเคสจริงที่แยกกัน (AD1022 ทบทวน 56/57 และ AD1046 เมื่อยังไม่ได้เริ่มยื่นเอง) แสดงเป็นงานออก */
+  /** ตัวอย่างเคสจริงที่แยกกันตามมาตรการ — กลุ่ม SG เห็นเฉพาะ SG, กลุ่ม AD เห็น AD/มาตรา */
   private showcaseTasks(): TaskCase[] {
     if (this.role !== 'director' && this.role !== 'head' && this.role !== 'officer') return [];
-    if (this.role !== 'director' && !this.myGroup().includes('(AD)')) return [];
+    const group = this.myGroup();
+    const sgDesk = group.includes('(SG)');
+    const adDesk = group.includes('(AD)');
+    if (this.role !== 'director' && !sgDesk && !adDesk) return [];
     return showcaseCases
+      .filter((item) => {
+        if (this.role === 'director') return true;
+        if (sgDesk) return item.measure.startsWith('SG');
+        if (adDesk) return item.measure.startsWith('AD') || /มาตรา\s*5[6-9]/.test(item.measure) || item.measure.startsWith('AC');
+        return false;
+      })
       .map((item) => ({
         code: item.code,
         caseId: caseKey(item),
@@ -313,7 +322,11 @@ export class StaffHomePage implements OnDestroy {
         bucket: 'out' as const,
         product: item.goods,
         sender: item.applicant || 'ผู้ยื่นคำขอ',
-        group: 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
+        group: item.measure.startsWith('SG')
+          ? 'กลุ่มงานมาตรการป้องกัน (SG)'
+          : item.measure.startsWith('AC')
+            ? 'บร./AC1'
+            : 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)',
         at: item.created,
         status: item.status,
         due: '',

@@ -39,8 +39,12 @@ import { AdminUsersPage } from './pages/admin/admin-users-page';
 import { AdminUserFormPage } from './pages/admin/admin-user-form-page';
 import { AdminRegistrantDetailPage } from './pages/admin/admin-registrant-detail-page';
 import { AdminRegistrantsPage } from './pages/admin/admin-registrants-page';
-import { AdminSettingsPage, settingsLeaveGuard } from './pages/admin/admin-settings-page';
-import { adminGuard } from './pages/admin/admin-guard';
+import { AdminOrgSettingsPage } from './pages/admin/admin-org-settings-page';
+import { AdminStaffPage } from './pages/admin/admin-staff-page';
+import { AdminStaffDetailPage } from './pages/admin/admin-staff-detail-page';
+import { AdminStaffFormPage } from './pages/admin/admin-staff-form-page';
+import { AdminSystemSettingsPage } from './pages/admin/admin-system-settings-page';
+import { StaffPasswordPage } from './pages/admin/staff-password-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -49,6 +53,7 @@ export const routes: Routes = [
   { path: 'act/:id', component: ProxyJoinPage },
   { path: 'cofile/:id', component: CofilerJoinPage },
   { path: 'forgot-password', component: ForgotPage },
+  { path: 'staff-password', component: StaffPasswordPage },
   { path: 'register', pathMatch: 'full', redirectTo: 'register/individual/2' },
   { path: 'register/:kind/:step', component: RegisterStepPage },
   { path: 'home', component: HomePage },
@@ -116,7 +121,12 @@ export const routes: Routes = [
   { path: 'admin/users/new', component: AdminUserFormPage },
   { path: 'admin/registrants', component: AdminRegistrantsPage },
   { path: 'admin/registrants/:id', component: AdminRegistrantDetailPage },
-  { path: 'admin/settings/s3', component: AdminSettingsPage, canActivate: [adminGuard], canDeactivate: [settingsLeaveGuard], data: { area: 's3' } },
-  { path: 'admin/settings/smtp', component: AdminSettingsPage, canActivate: [adminGuard], canDeactivate: [settingsLeaveGuard], data: { area: 'smtp' } },
+  { path: 'admin/org-settings', component: AdminOrgSettingsPage },
+  { path: 'admin/staff', component: AdminStaffPage },
+  { path: 'admin/staff/new', component: AdminStaffFormPage },
+  { path: 'admin/staff/:id', component: AdminStaffDetailPage },
+  { path: 'admin/staff/:id/edit', component: AdminStaffFormPage },
+  { path: 'admin/system/s3', component: AdminSystemSettingsPage, data: { kind: 's3' } },
+  { path: 'admin/system/smtp', component: AdminSystemSettingsPage, data: { kind: 'smtp' } },
   { path: 'design-system', component: DesignSystemPage },
 ];

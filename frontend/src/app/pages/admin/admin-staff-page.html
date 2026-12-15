@@ -1,0 +1,215 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="จัดการผู้ใช้งาน" active="จัดการบุคลากร" />
+    <main>
+      <app-loading mode="page" [open]="pageLoading()" label="กำลังโหลดข้อมูลบุคลากร…" detail="เตรียมรายชื่อและตำแหน่งเจ้าหน้าที่" />
+
+      <header class="admin__head">
+        <div>
+          <h1>จัดการบุคลากร</h1>
+          <p>รายชื่อเจ้าหน้าที่ สังกัด บทบาท และสถานะบัญชี — เปิดรายละเอียดเพื่อดูข้อมูลครบ อัปโหลดรูป ส่งคำเชิญ และรีเซ็ตรหัสผ่าน</p>
+        </div>
+        <div class="org-head-actions">
+          <app-button class="icon-before" type="outline" label="โครงสร้างองค์กร" (click)="goOrgSettings()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M4 6h16M4 12h10M4 18h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </app-button>
+          <app-button class="icon-before" type="outline" label="ส่งออกไฟล์ CSV" (click)="exportCsv()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 4v10M8 11l4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </app-button>
+          <app-button class="icon-before" type="primary" label="เพิ่มบุคลากร" (click)="openAdd()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </app-button>
+        </div>
+      </header>
+
+      @if (store.flash()) {
+        <p class="org-flash" role="status">{{ store.flash() }}</p>
+      }
+
+      <div class="org-content loading-host">
+        <app-loading mode="section" [open]="sectionLoading()" label="กำลังโหลดตาราง…" />
+
+        <section class="org-filters" [class.org-filters--collapsed]="!filterOpen()" aria-label="ตัวกรองข้อมูล">
+          <div class="org-filters__head">
+            <button type="button" class="org-filters__toggle" [attr.aria-expanded]="filterOpen()" (click)="toggleFilter()">
+              <img src="assets/icons/chevron-down.svg" width="20" height="20" alt="" [class.org-rot]="filterOpen()" />
+              <span>ตัวกรองข้อมูล</span>
+              @if (!filterOpen()) {
+                <span class="org-filters__hint">กดเพื่อแสดง</span>
+              }
+            </button>
+          </div>
+          @if (filterOpen()) {
+            <div class="org-filters__row" (keydown)="onFilterKeydown($event)">
+              <div class="org-filters__fields">
+                <app-input-field class="org-filters__search block" kind="search" label="คำค้นหา" [labelled]="true" placeholder="ชื่อ รหัส กลุ่ม อีเมล หรือชื่อผู้ใช้" [editable]="true" [value]="queryDraft()" (valueChange)="setQueryDraft($event)" />
+                <app-prefix-field class="org-filters__status block" label="สถานะบัญชี" [required]="false" [includeBlank]="false" [options]="statusOptions" [value]="statusDraft()" (valueChange)="setStatusDraft($event)" />
+              </div>
+              <div class="org-filters__actions">
+                <app-button class="icon-before" type="outline" label="ล้างตัวกรอง" (click)="clearFilters()">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                </app-button>
+                <app-button class="icon-before" type="primary" label="ค้นหา" (click)="applyFilters()">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M9.6 14.4L4 20" fill="none" stroke="currentColor" stroke-linecap="round" />
+                    <path d="M14 16a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z" fill="none" stroke="currentColor" />
+                  </svg>
+                </app-button>
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="admin__card org-table-card">
+          <div class="org-table-head">
+            <h2>บุคลากร</h2>
+            <span>ทั้งหมด {{ staffFiltered().length }} รายการ</span>
+          </div>
+          <div class="admin__table-wrap">
+            <table class="admin__table">
+              <thead>
+                <tr>
+                  <th>ลำดับ</th>
+                  <th>
+                    <button type="button" [class]="sortClass('code')" [attr.aria-sort]="ariaSort('code')" (click)="toggleSort('code')">
+                      รหัส<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" [class]="sortClass('name')" [attr.aria-sort]="ariaSort('name')" (click)="toggleSort('name')">
+                      ชื่อ<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" [class]="sortClass('title')" [attr.aria-sort]="ariaSort('title')" (click)="toggleSort('title')">
+                      ตำแหน่ง<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" [class]="sortClass('org')" [attr.aria-sort]="ariaSort('org')" (click)="toggleSort('org')">
+                      หน่วยงาน<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" [class]="sortClass('work')" [attr.aria-sort]="ariaSort('work')" (click)="toggleSort('work')">
+                      กลุ่มงาน<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" [class]="sortClass('role')" [attr.aria-sort]="ariaSort('role')" (click)="toggleSort('role')">
+                      บทบาท<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>ติดต่อ</th>
+                  <th>
+                    <button type="button" [class]="sortClass('status')" [attr.aria-sort]="ariaSort('status')" (click)="toggleSort('status')">
+                      สถานะบัญชี<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of staffPage(); track row.id; let i = $index) {
+                  <tr class="staff-row" (click)="openDetail(row.id)">
+                    <td>{{ rowIndex(i) }}</td>
+                    <td>{{ row.employeeCode || '—' }}</td>
+                    <td>
+                      <div class="staff-name">
+                        <div class="staff-name__with-photo">
+                          <span class="staff-avatar" aria-hidden="true">
+                            @if (row.photoUrl) {
+                              <img [src]="row.photoUrl" alt="" />
+                            } @else {
+                              <span>{{ displayName(row).trim().slice(0, 1) || 'บ' }}</span>
+                            }
+                          </span>
+                          <div>
+                            <strong>{{ displayName(row) }}</strong>
+                            @if (row.username) {
+                              <span class="staff-meta">{{ row.username }}</span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ row.title }}</td>
+                    <td>{{ store.orgName(row.orgCode) }}</td>
+                    <td>{{ row.workGroupCode ? store.orgName(row.workGroupCode) : '—' }}</td>
+                    <td>{{ roleLabel(row.systemRole) }}</td>
+                    <td>
+                      <div class="staff-contact">
+                        <span>{{ row.email || '—' }}</span>
+                        @if (row.phone || row.mobile) {
+                          <span class="staff-meta">{{ row.mobile || row.phone }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td><app-status-tag variant="soft" [tone]="accountTone(row)" [label]="accountLabel(row)" /></td>
+                    <td>
+                      <div class="admin__acts" (click)="$event.stopPropagation()">
+                        <button type="button" class="admin__icon" aria-label="ดูรายละเอียด" (click)="openDetail(row.id)">
+                          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+                            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          </svg>
+                        </button>
+                        <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="openEdit(row.id)"><img src="assets/icons/edit.svg" width="20" height="20" alt="" /></button>
+                        @if (canDelete(row.id)) {
+                          <button type="button" class="admin__icon admin__icon--danger" aria-label="ลบ" (click)="askDelete(row.id, displayName(row))"><img src="assets/icons/delete.svg" width="20" height="20" alt="" /></button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td class="admin__empty" colspan="10">ไม่พบข้อมูลตามเงื่อนไข</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="org-table-foot">
+            <div class="org-table-foot__meta">
+              <label class="org-page-size">
+                <span>หน้าละ</span>
+                <select [value]="'' + pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
+                  @for (size of pageSizeOptions; track size) {
+                    <option [value]="size" [selected]="'' + pageSize() === size">{{ size }}</option>
+                  }
+                </select>
+              </label>
+              <p>แสดง {{ staffPage().length }} จาก {{ staffFiltered().length }} รายการ</p>
+            </div>
+            <nav class="admin__pages" aria-label="หน้า">
+              <button type="button" class="admin__page-arrow" [disabled]="page() <= 1" (click)="setPage(page() - 1)" aria-label="ก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
+              @for (item of staffPages(); track item) {
+                <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
+              }
+              <button type="button" class="admin__page-arrow" [disabled]="page() >= staffPages().length" (click)="setPage(page() + 1)" aria-label="ถัดไป"><svg viewBox="0 0 24 24"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
+            </nav>
+          </footer>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+@if (deleteOpen()) {
+  <div class="notice" (click)="onDeleteModal('ยกเลิก')">
+    <app-modal
+      kind="delete"
+      heading="ยืนยันการลบข้อมูล"
+      [detail]="'ต้องการลบ “' + deleteLabel() + '” ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้'"
+      (click)="$event.stopPropagation()"
+      (choose)="onDeleteModal($event)"
+    />
+  </div>
+}

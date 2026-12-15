@@ -59,7 +59,7 @@ export const roleHome: Record<AccountRole, string> = {
   committee: '/committee',
   interest: '/requests/cases',
   external: '/external',
-  admin: '/admin/users',
+  admin: '/admin/staff',
 };
 
 export type DemoLogin = { username: string; label: string; password: string; email: string; group: string };
@@ -86,7 +86,7 @@ const demoMenu: { username: string; group: string }[] = [
   { username: '1000000000115', group: 'กลุ่มงานมาตรการป้องกัน (SG)' },
   { username: '1000000000121', group: 'เจ้าหน้าที่ บท.' },
   { username: '1000000000122', group: 'คณะกรรมการ' },
-  { username: '1000000000126', group: 'คณะกรรมการอื่นๆ' },
+  { username: '1000000000126', group: 'คณะอนุกรรมการพิจารณาการไต่สวน' },
   { username: '1000000000124', group: 'หน่วยงานที่เกี่ยวข้อง' },
   { username: '1000000000130', group: 'แอดมิน' },
 ];
@@ -136,7 +136,7 @@ export class Accounts {
     ['1000000000120', { password: 'Officer@2569', role: 'officer', person: 'นายภูมิพัฒน์ อินทรสุข', personTitle: 'นักวิชาการพาณิชย์ปฏิบัติการ' }],
     ['1000000000121', { password: 'Bureau@2569', role: 'bureau', person: 'นางสาวจิราภรณ์ ศรีสุข', personTitle: 'กลุ่ม บท.' }],
     ['1000000000122', { password: 'Committee@2569', role: 'committee', person: 'นายประเสริฐ ธรรมรักษ์', personTitle: 'ประธานคณะกรรมการ ทตอ.' }],
-    ['1000000000126', { password: 'Subcommittee@2569', role: 'committee', person: 'คณะกรรมการอื่นๆ', personTitle: 'คณะอนุกรรมการ' }],
+    ['1000000000126', { password: 'Subcommittee@2569', role: 'committee', person: 'นายสมชาย วิริยะกุล', personTitle: 'ประธานคณะอนุกรรมการพิจารณาการไต่สวน' }],
     ['1000000000123', { password: 'Interest@2569', role: 'interest', person: 'บริษัท ไทยสตีล อิมปอร์ต จำกัด', personTitle: 'ผู้มีส่วนได้เสีย' }],
     ['1000000000127', { password: 'Interest@2569', role: 'interest', person: 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)', personTitle: 'ผู้มีส่วนได้เสีย' }],
     ['1000000000124', { password: 'External@2569', role: 'external', person: 'กรมโรงงานอุตสาหกรรม', personTitle: 'หน่วยงานที่เกี่ยวข้อง' }],
@@ -441,8 +441,6 @@ export class Accounts {
         ? `${account.personTitle || item.group} · ${named}`
         : item.group === 'ผู้ยื่นแทน'
           ? `${item.group} · ${named}`
-          : item.group === 'คณะกรรมการอื่นๆ'
-            ? 'ตรวจและอนุมัติ'
           : named && item.group !== 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาด (AD)' && item.group !== 'กลุ่มงานมาตรการตอบโต้การทุ่มตลาดอุดหนุน (CVD)' && item.group !== 'กลุ่มงานมาตรการป้องกัน (SG)'
             ? `${item.group} · ${named}`
             : named || (account.role === 'corporate' ? `ผู้ยื่นคำขอ · ${roleLabel.corporate}` : roleLabel[account.role]);

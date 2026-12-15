@@ -1,0 +1,55 @@
+<label class="search-select" [class.search-select--bare]="bare" [class.search-select--open]="open()">
+  @if (!bare && label) {
+    <span class="search-select__label">{{ label }} @if (required) { <span class="req">*</span> }</span>
+  }
+  <div class="search-select__control">
+    <input
+      type="search"
+      class="search-select__input"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="listId"
+      role="combobox"
+      autocomplete="off"
+      [placeholder]="placeholder"
+      [value]="query()"
+      (focus)="open.set(true); runSearch(query().trim() || '')"
+      (input)="onQuery($any($event.target).value)"
+      (keydown)="onKey($event)"
+    />
+    @if (value) {
+      <button type="button" class="search-select__clear" aria-label="ล้างค่า" (click)="clear($event)">×</button>
+    }
+    <button type="button" class="search-select__chevron" aria-label="เปิดรายการ" (click)="toggle()">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M6 10L12 16L18 10" fill="none" stroke="currentColor" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  @if (open()) {
+    <div class="search-select__panel" role="listbox" [id]="listId">
+      @if (loading()) {
+        <p class="search-select__state">กำลังค้นหา…</p>
+      } @else if (!results().length) {
+        <p class="search-select__state">ไม่พบรายการ</p>
+      } @else {
+        @for (item of results(); track item.value; let i = $index) {
+          <button
+            type="button"
+            class="search-select__option"
+            role="option"
+            [attr.aria-selected]="item.value === value"
+            [class.search-select__option--active]="i === highlight() || item.value === value"
+            (mousedown)="$event.preventDefault()"
+            (click)="choose(item)"
+          >
+            <span class="search-select__option-label">{{ item.label }}</span>
+            @if (item.meta) {
+              <span class="search-select__option-meta">{{ item.meta }}</span>
+            }
+          </button>
+        }
+      }
+    </div>
+  }
+</label>

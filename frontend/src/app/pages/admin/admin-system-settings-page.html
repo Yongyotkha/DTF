@@ -1,0 +1,15 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าระบบ" [active]="page().active" />
+    <main>
+      <header class="admin__head">
+        <h1>{{ page().title }}</h1>
+        <p>{{ page().detail }}</p>
+      </header>
+      <section class="sys-placeholder" aria-label="สถานะหน้าตั้งค่า">
+        <p>ยังไม่มีแบบฟอร์มตั้งค่าในต้นแบบนี้ — ใช้เมนูนี้จัดกลุ่มการตั้งค่าระบบแยกจากโครงสร้างองค์กรและผู้ใช้งาน</p>
+      </section>
+    </main>
+  </div>
+</div>

@@ -203,7 +203,7 @@ export const canonicalStages: StageDef[] = [
     timing: 'parallel',
     system: 'm1',
     uiTab: 'docs',
-    editions: investigationLike,
+    editions: [...investigationLike, 'sg'],
     subs: [
       {
         code: 'S02.1',
@@ -342,8 +342,8 @@ export const canonicalStages: StageDef[] = [
     timing: 'parallel',
     system: 'both',
     uiTab: 'inquiry',
-    editions: investigationLike,
-    skippableFor: ['ac', 'sg'],
+    editions: [...investigationLike, 'sg'],
+    skippableFor: ['ac'],
     subs: [
       { code: 'S08.1', label: 'ผลกระทบ', timing: 'parallel', gate: 'ได้รับความเห็น', docs: ['หนังสือขอ/ตอบ สนค. สถาบันเหล็ก สศอ.'], parties: ['trade_negotiate', 'steel_institute', 'oie'] },
       { code: 'S08.2', label: 'แผนปรับตัว', timing: 'optional', gate: 'รับแผนหรือไม่ใช้', docs: ['แผนปรับตัว'] },
@@ -358,11 +358,11 @@ export const canonicalStages: StageDef[] = [
     timing: 'optional',
     system: 'etr',
     uiTab: 'prelim',
-    editions: ['original'],
-    skippableFor: ['ssr', 'interim', 'ac', 'sg'],
+    editions: ['original', 'sg'],
+    skippableFor: ['ssr', 'interim', 'ac'],
     subs: [
       { code: 'S09.1', label: 'วาระอนุ ผลขั้นต้น', timing: 'sequential', gate: 'มติอนุ', docs: ['วาระ', 'มติ', 'รายงาน'] },
-      { code: 'S09.2', label: 'วาระ ทตอ. ผลขั้นต้น', timing: 'sequential', gate: 'มติ ทตอ.', docs: ['วาระ', 'มติ', 'รายงาน'] },
+      { code: 'S09.2', label: 'วาระ ทตอ./คปป. ผลขั้นต้น', timing: 'sequential', gate: 'มติ ทตอ./คปป.', docs: ['วาระ', 'มติ', 'รายงาน'] },
       { code: 'S09.3', label: 'ประกาศหลักประกันอากร + แจ้ง', timing: 'sequential', gate: 'ประกาศ+แจ้งครบ', docs: ['ประกาศหลักประกัน', 'หนังสือแจ้ง'] },
       { code: 'S09.4', label: 'ประกาศกรม + แจ้ง', timing: 'sequential', gate: 'ประกาศ+แจ้งครบ', docs: ['ประกาศกรม', 'หนังสือแจ้ง', 'Disclosure'] },
       { code: 'S09.5', label: 'แถลงการณ์หลังประกาศ', timing: 'optional', gate: 'รายงานแถลงการณ์หรือข้าม', docs: ['หนังสือขอจัด', 'รายงานแถลงการณ์'] },
@@ -544,6 +544,18 @@ export function caseListPhaseNames(type: EditionType): string[] {
   }
   if (type === 'ac') {
     return ['ยื่นคำขอ', 'เปิดการไต่สวน', 'แบบสอบถาม', 'ร่างผลการไต่สวน', 'ประกาศผลชั้นที่สุด'];
+  }
+  /** มาตรการปกป้อง (SG) — ตามเอกสารขั้นตอนไต่สวน SG / คปป. ไม่ปนชื่อขั้น AD */
+  if (type === 'sg') {
+    return [
+      'ยื่นคำขอ',
+      'ตรวจสอบคำขอ',
+      'เปิดการไต่สวน',
+      'แบบสอบถาม',
+      'ผลการไต่สวนขั้นต้น',
+      'ร่างผลการไต่สวน',
+      'ประกาศผลชั้นที่สุด',
+    ];
   }
   return [
     'ยื่นคำขอ',

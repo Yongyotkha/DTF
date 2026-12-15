@@ -1,0 +1,20 @@
+@if (open) {
+  <div
+    class="dft-loading"
+    [class.dft-loading--page]="mode === 'page'"
+    [class.dft-loading--section]="mode === 'section'"
+    role="status"
+    aria-live="polite"
+    aria-busy="true"
+  >
+    <div class="dft-loading__panel">
+      <span class="dft-loading__spinner" aria-hidden="true"></span>
+      @if (label) {
+        <p class="dft-loading__label">{{ label }}</p>
+      }
+      @if (detail) {
+        <p class="dft-loading__detail">{{ detail }}</p>
+      }
+    </div>
+  </div>
+}

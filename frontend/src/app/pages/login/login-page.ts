@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { roleHome, Accounts, type AccountRole, type DemoLogin } from '../../accounts';
 import { rememberJoined } from '../requests/interest-invite';
@@ -9,6 +9,7 @@ import { OtpField } from '../../fields/otp-field';
 import { InputField } from '../../input-field/input-field';
 import { DftModal } from '../../modal/modal';
 import { AuthShell } from '../auth-shell/auth-shell';
+import { OrgSettingsStore } from '../admin/org-settings-store';
 
 const api = 'http://127.0.0.1:4000';
 
@@ -56,6 +57,8 @@ export class LoginPage implements OnDestroy {
   private clock = 0;
   private readonly inviteCase: string;
   private readonly actGrant: string;
+
+  private readonly orgStore = inject(OrgSettingsStore);
 
   constructor(
     private readonly router: Router,
@@ -303,6 +306,14 @@ export class LoginPage implements OnDestroy {
             org: '',
             username: this.accounts.username,
           });
+        }
+        const staff = this.orgStore.staffByUsername(this.accounts.username);
+        if (staff?.mustChangePassword) {
+          const forced = this.orgStore.issueForcedPasswordToken(staff.id);
+          if (forced) {
+            void this.router.navigateByUrl(forced);
+            return;
+          }
         }
         const accepted = this.actGrant ? acceptGrant(this.actGrant, this.accounts.username) : null;
         const acted = accepted && typeof accepted === 'object' ? findListedCase(accepted.caseId) : undefined;

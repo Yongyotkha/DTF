@@ -548,7 +548,7 @@ export class CasePage implements OnDestroy {
       case 'draft':
         return 'ขั้นถัดไปคือส่งความเห็นต่อร่างผล';
       case 'stopped':
-        return 'คดีนี้ไม่เดินต่อ';
+        return this.listed?.status === 'ยุติการไต่สวน' ? 'ประกาศยุติการไต่สวนแล้ว (ผลขั้นสุดท้ายของคดี)' : 'คดีนี้ไม่เดินต่อ';
       default:
         return 'ถึงผลที่แจ้งแล้ว';
     }

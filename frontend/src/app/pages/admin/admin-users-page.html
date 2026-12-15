@@ -1,7 +1,7 @@
 <div class="admin">
   <app-top-header class="fluid" />
   <div class="admin__body">
-    <app-side-nav open="ตั้งค่าระบบ" active="ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน" />
+    <app-side-nav open="จัดการผู้ใช้งาน" active="จัดการบุคลากร" />
     <main>
       <header class="admin__head">
         <div>
@@ -75,18 +75,38 @@
               <thead>
                 <tr>
                   <th scope="col">ลำดับ</th>
-                  <th scope="col">รหัสผู้ใช้งาน</th>
-                  <th scope="col">ชื่อผู้ใช้งาน</th>
-                  <th scope="col">ตำแหน่ง</th>
-                  <th scope="col">หน่วยงาน</th>
-                  <th scope="col">เข้าใช้งานล่าสุด</th>
+                  <th scope="col">
+                    <button type="button" [class]="sortClass('code')" [attr.aria-sort]="ariaSort('code')" (click)="toggleSort('code')">
+                      รหัสผู้ใช้งาน<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" [class]="sortClass('name')" [attr.aria-sort]="ariaSort('name')" (click)="toggleSort('name')">
+                      ชื่อผู้ใช้งาน<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" [class]="sortClass('title')" [attr.aria-sort]="ariaSort('title')" (click)="toggleSort('title')">
+                      ตำแหน่ง<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" [class]="sortClass('unit')" [attr.aria-sort]="ariaSort('unit')" (click)="toggleSort('unit')">
+                      หน่วยงาน<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" [class]="sortClass('lastSeen')" [attr.aria-sort]="ariaSort('lastSeen')" (click)="toggleSort('lastSeen')">
+                      เข้าใช้งานล่าสุด<span class="th-sort__icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
                   <th scope="col"></th>
                 </tr>
               </thead>
               <tbody>
-                @for (row of groupUsers(); track row.code; let i = $index) {
+                @for (row of pageRows(); track row.code; let i = $index) {
                   <tr>
-                    <td>{{ i + 1 }}</td>
+                    <td>{{ rowIndex(i) }}</td>
                     <td>{{ row.code }}</td>
                     <td>{{ row.name }}</td>
                     <td>{{ row.title }}</td>
@@ -121,17 +141,27 @@
               </tbody>
             </table>
           </div>
-          <nav class="admin__pages" aria-label="หน้า">
-            <button type="button" class="admin__page-arrow" aria-label="ก่อนหน้า" [disabled]="page() <= 1" (click)="setPage(page() - 1)">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
-            </button>
-            @for (item of pages(); track item) {
-              <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
-            }
-            <button type="button" class="admin__page-arrow" aria-label="ถัดไป" [disabled]="page() >= pages().length" (click)="setPage(page() + 1)">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
-            </button>
-          </nav>
+          <footer class="admin__table-foot">
+            <label class="admin__page-size">
+              <span>หน้าละ</span>
+              <select [value]="'' + pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size" [selected]="'' + pageSize() === size">{{ size }}</option>
+                }
+              </select>
+            </label>
+            <nav class="admin__pages" aria-label="หน้า">
+              <button type="button" class="admin__page-arrow" aria-label="ก่อนหน้า" [disabled]="page() <= 1" (click)="setPage(page() - 1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+              </button>
+              @for (item of pages(); track item) {
+                <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
+              }
+              <button type="button" class="admin__page-arrow" aria-label="ถัดไป" [disabled]="page() >= pages().length" (click)="setPage(page() + 1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+              </button>
+            </nav>
+          </footer>
         } @else {
           <div class="admin__settings">
             <div class="admin__rights">

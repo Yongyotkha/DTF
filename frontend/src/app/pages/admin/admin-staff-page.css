@@ -1,0 +1,52 @@
+.staff-name,
+.staff-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.staff-name strong {
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.staff-meta {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.staff-name__with-photo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.staff-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-bg-page, #eef2f7);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.staff-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.staff-row {
+  cursor: pointer;
+}
+
+.staff-row:hover td {
+  background: color-mix(in srgb, var(--color-primary) 4%, white);
+}
