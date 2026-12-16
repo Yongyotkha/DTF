@@ -1,5 +1,5 @@
-import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { AfterViewInit, Component, Input, OnChanges, SimpleChanges, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DftButton } from '../../button/button';
 import { PrefixField } from '../../fields/prefix-field';
 import { InputField } from '../../input-field/input-field';
@@ -51,8 +51,11 @@ type SectionKey =
   | 'external'
   | 'form';
 
-/** แท็บนำทาง — รวมกลุ่มที่เกี่ยวข้องเพื่อลดจำนวนแท็บ */
-type NavKey = 'overview' | 'chart' | 'structure' | 'position' | 'role' | 'body' | 'applicant' | 'party' | 'external' | 'form';
+/** แท็บหน้าองค์กร (เฉพาะโครงสร้าง/บทบาท) */
+type OrgNavKey = 'overview' | 'chart' | 'structure' | 'position' | 'role';
+/** ส่วนที่ฝังใน hub แบบคำขอและมาตรการ */
+export type MasterEmbedKey = 'body' | 'applicant' | 'party' | 'external';
+type NavKey = OrgNavKey | MasterEmbedKey;
 
 type FormMode = 'add' | 'edit';
 
@@ -73,12 +76,18 @@ type OrgChartNode = {
   imports: [TopHeader, SideNav, DftButton, InputField, PrefixField, Tabs, StatusTag, DftModal, DftLoading],
   templateUrl: './admin-org-settings-page.html',
   styleUrls: ['./admin-users-page.css', './admin-org-settings-page.css'],
+  host: {
+    '[class.org-settings--embed]': 'isEmbed()',
+  },
 })
-export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
+export class AdminOrgSettingsPage implements OnInit, OnChanges, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private sectionLoadTimer: ReturnType<typeof setTimeout> | null = null;
   private pageLoadTimer: ReturnType<typeof setTimeout> | null = null;
   @ViewChild('sectionTabsScroll') private sectionTabsScroll?: ElementRef<HTMLElement>;
+
+  /** ฝังตารางใน hub แบบคำขอและมาตรการ — ไม่แสดงโครงหน้าองค์กร */
+  @Input() embedSection: MasterEmbedKey | '' = '';
 
   protected readonly sectionLabels = [
     'ภาพรวม',
@@ -86,28 +95,20 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
     'โครงสร้างองค์กร',
     'ตำแหน่ง',
     'บทบาทในระบบ',
-    'คณะพิจารณา',
-    'สิทธิ์มอบอำนาจ',
-    'ผู้มีส่วนได้เสีย',
-    'หน่วยงานภายนอก',
-    'แบบคำขอ',
   ];
 
   protected readonly tabsScrollLeft = signal(false);
   protected readonly tabsScrollRight = signal(false);
 
-  private readonly navKeys: NavKey[] = [
+  private readonly navKeys: OrgNavKey[] = [
     'overview',
     'chart',
     'structure',
     'position',
     'role',
-    'body',
-    'applicant',
-    'party',
-    'external',
-    'form',
   ];
+
+  protected readonly embedKey = signal<MasterEmbedKey | null>(null);
 
   /** ย่อ/ขยายโหนดในแผนผัง */
   protected readonly chartCollapsed = signal<Record<string, boolean>>({});
@@ -155,9 +156,13 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
   protected readonly audienceOptions = ['ภายใน', 'คณะ', 'นอก', 'ผู้ยื่น'];
   protected readonly measureOptions = ['AD', 'CVD', 'SG', 'AC', 'AD,CVD', 'AD,CVD,SG', 'AD,CVD,SG,AC', ''];
 
+  protected readonly navOpen = signal('จัดการผู้ใช้งาน');
+  protected readonly navActive = signal('ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ');
+
   constructor(
     protected readonly store: OrgSettingsStore,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
   ) {
     const onResize = () => this.syncSectionScroll();
     window.addEventListener('resize', onResize);
@@ -168,8 +173,50 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
     });
   }
 
+  protected isEmbed(): boolean {
+    return !!this.embedKey();
+  }
+
+  /** คีย์ส่วนที่กำลังแสดง (รองรับโหมดฝัง) */
+  protected activeKey(): NavKey {
+    return this.embedKey() ?? this.navKeys[this.section()] ?? 'overview';
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['embedSection']) {
+      const key = this.embedSection;
+      this.embedKey.set(key === 'body' || key === 'applicant' || key === 'party' || key === 'external' ? key : null);
+      if (this.embedKey()) {
+        this.page.set(1);
+        this.pageLoading.set(false);
+        this.runSectionLoading();
+      }
+    }
+  }
+
   ngOnInit(): void {
+    if (this.embedSection) {
+      this.embedKey.set(this.embedSection);
+      this.pageLoading.set(false);
+      return;
+    }
+    const sub = this.route.queryParamMap.subscribe((params) => {
+      const section = String(params.get('section') ?? '');
+      if (section === 'form' || section === 'body' || section === 'applicant' || section === 'party' || section === 'external') {
+        const tab = section === 'form' ? 'map' : section;
+        void this.router.navigate(['/admin/form-measure-map'], { queryParams: { tab } });
+        return;
+      }
+      this.applySectionKey(section, false);
+      queueMicrotask(() => this.syncSectionScroll());
+    });
+    this.destroyRef.onDestroy(() => sub.unsubscribe());
     this.pageLoadTimer = setTimeout(() => this.pageLoading.set(false), 650);
+  }
+
+  /** เปิดหน้าแบบคำขอและมาตรการ */
+  protected goFormMeasureMap(tab = 'map'): void {
+    void this.router.navigate(['/admin/form-measure-map'], { queryParams: tab === 'map' ? {} : { tab } });
   }
 
   ngAfterViewInit(): void {
@@ -177,7 +224,7 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
   }
 
   protected currentNav(): NavKey {
-    return this.navKeys[this.section()] ?? 'overview';
+    return this.activeKey();
   }
 
   /** เปิดหน้าจัดการบุคลากร (แยกจากแท็บนี้) */
@@ -194,8 +241,37 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
     this.sortKey.set('');
     this.sortDir.set('asc');
     this.page.set(1);
+    this.syncNavForIndex(index);
+    const key = this.navKeys[index] ?? 'overview';
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { section: key === 'overview' ? null : key },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     this.runSectionLoading();
     queueMicrotask(() => this.syncSectionScroll());
+  }
+
+  private applySectionKey(section: string, syncUrl: boolean): void {
+    const index = Math.max(0, this.navKeys.indexOf(section as OrgNavKey));
+    const next = section && this.navKeys.includes(section as OrgNavKey) ? index : 0;
+    this.section.set(next);
+    this.syncNavForIndex(next);
+    if (syncUrl) {
+      const key = this.navKeys[this.section()] ?? 'overview';
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { section: key === 'overview' ? null : key },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
+  private syncNavForIndex(_index: number): void {
+    this.navOpen.set('จัดการผู้ใช้งาน');
+    this.navActive.set('ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ');
   }
 
   protected toggleSort(key: string): void {
@@ -1089,7 +1165,7 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
   /** ปุ่มเพิ่มด้านบน — แท็บที่มีหลายตารางใช้ปุ่มในหัวตารางแทน */
   protected canAdd(): boolean {
     const key = this.currentNav();
-    return key === 'position' || key === 'role' || key === 'body' || key === 'external' || key === 'form';
+    return key === 'position' || key === 'role' || key === 'body' || key === 'external' || key === 'applicant' || key === 'party';
   }
 
   protected toggleChartNode(id: string): void {
@@ -1152,7 +1228,8 @@ export class AdminOrgSettingsPage implements OnInit, AfterViewInit {
     else if (key === 'role') this.openAdd('role');
     else if (key === 'body') this.openAdd('body');
     else if (key === 'external') this.openAdd('external');
-    else if (key === 'form') this.openAdd('form');
+    else if (key === 'applicant') this.openAdd('proxy');
+    else if (key === 'party') this.openAdd('party');
   }
 
 }

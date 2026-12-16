@@ -1,0 +1,37 @@
+---
+description: ปรับฟอร์มผู้ยื่นแล้วต้องอัปเดตตัวแปรแม่แบบคู่กัน
+globs: frontend/src/app/pages/requests/**/*,frontend/src/app/pages/admin/document-template-store.ts,frontend/src/app/pages/admin/admin-templates*,frontend/src/assets/templates/**/*
+alwaysApply: false
+---
+
+# ฟอร์มผู้ยื่น ↔ ตัวแปรแม่แบบ ต้องคู่กัน
+
+เมื่อเปลี่ยนฟิลด์ / การแนบเอกสาร / โครงสร้างข้อมูลฝั่งผู้ยื่น (เช่น `por1-page`) **ต้อง**อัปเดตฝั่งแม่แบบในเทิร์นเดียวกัน — อย่าทำแค่ฝั่งเดียว
+
+## เส้นทางที่ต้องแตะพร้อมกัน
+
+| ฝั่ง | ไฟล์ / จุด |
+| --- | --- |
+| ฟอร์ม | `buildTemplateFormBag()` (และแหล่งข้อมูลจริง เช่น `extrasOf`, annex) |
+| ตัวแปร | `recommended*Variables()` ใน `document-template-store.ts` — `key`, `sourceField`, `group`, `sample` |
+| แม่แบบ HTML | `assets/templates/**/preview/*.html` — โทเคน `{{key}}` |
+| ตัวอย่างแอดมิน | `DEMO_CASES` ใน `admin-templates-page` ถ้ามีค่าตัวอย่าง |
+
+`sourceField` ต้องชี้ path ในถุงฟอร์มจริง เช่น `por1.docs.openNames` ↔ `bag.por1.docs.openNames`
+
+## Checklist ก่อนจบงาน
+
+1. มีตัวแปรใหม่/เปลี่ยนชื่อใน `recommended*Variables` หรือไม่
+2. `buildTemplateFormBag` ส่งค่า path นั้นแล้วหรือยัง
+3. Master HTML มี `{{token}}` ในตำแหน่งที่ออกแบบหรือยัง
+4. ชื่อเอกสารแนบ = **ชื่อไฟล์** เท่านั้น ไม่ฝังเนื้อไฟล์
+
+```ts
+// ❌ เพิ่มช่องในฟอร์มอย่างเดียว
+this.newAnnexFiles = ...
+
+// ✅ ถุง + ตัวแปร + โทเคนพร้อม
+// bag: por1.docs.annexNames
+// var: { key: 'docs.annex_names', sourceField: 'por1.docs.annexNames', ... }
+// html: {{docs.annex_names}}
+```

@@ -1,0 +1,265 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav
+      [open]="isFormPage() ? 'ตั้งค่าข้อมูลหลัก' : 'ตั้งค่าระบบ'"
+      [active]="isFormPage() ? 'แบบคำขอและมาตรการ' : 'แม่แบบการแจ้งเตือน'"
+    />
+    <main>
+      @if (!isFormPage()) {
+        <header class="admin__head">
+          <div>
+            <h1>แม่แบบการแจ้งเตือน</h1>
+            <p>ใช้เมนูแม่แบบฟอร์มก่อน</p>
+          </div>
+        </header>
+        <section class="tpl-card">
+          <p class="tpl-empty">ยังไม่เปิดหน้านี้</p>
+          <a class="tpl-link" routerLink="/admin/form-templates">เปิดแม่แบบฟอร์ม</a>
+        </section>
+      } @else {
+        <header class="admin__head">
+          <div>
+            <p class="admin__eyebrow">แม่แบบฟอร์ม · {{ templateCode() }}</p>
+            <h1>{{ currentName() }}</h1>
+          </div>
+          <div class="tpl-actions">
+            <app-button type="outline" label="กลับรายการ" (click)="backToHub()" />
+            @if (latest(); as live) {
+              <app-status-tag variant="soft" tone="success" [label]="'เผยแพร่แล้ว v' + live.version.version" />
+            } @else {
+              <app-status-tag variant="soft" tone="warning" label="ยังไม่เผยแพร่" />
+            }
+          </div>
+        </header>
+
+        @if (flash() && step() !== 0) {
+          <p class="tpl-flash" role="status">{{ flash() }}</p>
+        }
+
+        <div class="tpl-chrome">
+          <section class="fmap-measure-picks tpl-catalog" aria-label="เลือกแม่แบบ">
+            @for (row of formCatalog(); track row.id) {
+              <button
+                type="button"
+                class="admin__panel-tab"
+                [class.admin__panel-tab--active]="templateCode() === row.code"
+                (click)="selectTemplate(row.code)"
+              >
+                {{ row.code.replace('FM-', '') }}
+              </button>
+            }
+          </section>
+
+          <nav class="tpl-tabs" aria-label="โหมดงาน">
+            <button type="button" class="tpl-tabs__btn" [class.tpl-tabs__on]="step() === 0" (click)="go(0)">
+              Editor
+            </button>
+            <button type="button" class="tpl-tabs__btn" [class.tpl-tabs__on]="step() === 1" (click)="go(1)">
+              เผยแพร่
+            </button>
+          </nav>
+        </div>
+
+        @if (step() !== 0) {
+          <div class="tpl-current-file">
+            <span>ไฟล์ปัจจุบันที่ใช้งาน</span>
+            <button type="button" class="tpl-hub__file-link" (click)="focusEditor()">
+              {{ currentFileName() }}
+            </button>
+            <app-button type="primary" label="เปิดใน editor" (click)="focusEditor()" />
+          </div>
+        }
+
+        <section class="tpl-card tpl-main" [class.tpl-main--editor]="step() === 0">
+          @if (step() === 0) {
+            <div class="tpl-a4">
+              <div class="tpl-a4__meta">
+                <div class="tpl-a4__meta-actions">
+                  <span class="tpl-a4__file">{{ currentFileName() }}</span>
+                  <app-button type="outline" label="บันทึก" (click)="saveEditor()" [state]="editorReady() ? 'default' : 'disabled'" />
+                  <app-button type="outline" label="โหลด Master ใหม่" (click)="reloadMasterPreview()" [state]="editorReady() ? 'default' : 'disabled'" />
+                  <app-button
+                    type="outline"
+                    [label]="previewMode() === 'edit' ? 'ดูตัวอย่างเติมค่า' : 'กลับแก้ไข'"
+                    (click)="setPreviewMode(previewMode() === 'edit' ? 'filled' : 'edit')"
+                    [state]="editorReady() ? 'default' : 'disabled'"
+                  />
+                  @if (blankFileUrl(); as blankUrl) {
+                    <a class="tpl-link" [href]="blankUrl" target="_blank" rel="noopener">ดาวน์โหลด Word</a>
+                  }
+                </div>
+                <div class="tpl-a4__meta-zoom">
+                  <button type="button" class="tpl-a4__zoom-btn" (click)="zoomOut()" [disabled]="!editorReady()" title="ย่อ">−</button>
+                  <span class="tpl-a4__zoom-val">{{ zoomPercent() }}%</span>
+                  <button type="button" class="tpl-a4__zoom-btn" (click)="zoomIn()" [disabled]="!editorReady()" title="ขยาย">+</button>
+                  <button type="button" class="tpl-a4__zoom-btn" (click)="zoomFit()" [disabled]="!editorReady()" title="พอดีความกว้าง">พอดี</button>
+                  <button type="button" class="tpl-a4__zoom-btn" (click)="zoomReset()" [disabled]="!editorReady()">100%</button>
+                </div>
+              </div>
+
+              <div class="tpl-a4__status">
+                <span class="tpl-a4__badge">A4 · 210×297 มม.</span>
+                @if (editorReady()) {
+                  <span>
+                    แทรกแล้ว {{ placementStats().found.length }}/{{ placementStats().total }}
+                    @if (placementStats().missing.length) {
+                      · บังคับยังขาด
+                      @for (key of placementStats().missing.slice(0, 3); track key) {
+                        <code>{{ token(key) }}</code>
+                      }
+                      @if (placementStats().missing.length > 3) { … }
+                    } @else if (placementStats().total) {
+                      · ตัวบังคับครบ
+                    }
+                  </span>
+                } @else {
+                  <span>กำลังโหลด Master…</span>
+                }
+                @if (previewMode() === 'filled') {
+                  <span class="tpl-a4__mode">ตัวอย่างเติมค่า</span>
+                }
+              </div>
+
+              <div class="tpl-a4__workspace">
+                <div class="bundle-amend-pane tpl-a4__editor-pane">
+                  <app-text-editor-toolbar
+                    ariaLabel="เครื่องมือแก้ไขข้อความแม่แบบ"
+                    [fontName]="officialFontName"
+                    [fontSize]="editorFontSize"
+                    [fontSizes]="editorFontSizes"
+                    [lineHeight]="editorLineHeight"
+                    [lineHeights]="editorLineHeights"
+                    [color]="editorColor"
+                    [colors]="editorColors"
+                    [highlight]="editorHighlight"
+                    [highlights]="editorHighlights"
+                    [marks]="editorMarks"
+                    (format)="editorFormat($event.command, $event.value)"
+                    (fontSizeChange)="editorApplyFontSize($event)"
+                    (colorChange)="editorApplyColor($event)"
+                    (highlightChange)="editorApplyHighlight($event)"
+                    (lineHeightChange)="editorApplyLineHeight($event)"
+                    (insertTable)="insertEditorTable()"
+                    (insertHr)="insertEditorHr()"
+                    (insertPageBreak)="insertEditorPageBreak()"
+                  />
+
+                  <div class="word-print-canvas" [style.zoom]="zoomCss()">
+                    @if (editorReady()) {
+                      <div class="word-print-stack">
+                        <article
+                          class="official-sheet bundle-doc por-word-sheet bundle-amend-sheet word-print-sheet"
+                          aria-label="แม่แบบเอกสาร A4"
+                        >
+                          <div
+                            #tplEditor
+                            class="bundle-amend-editor"
+                            [attr.contenteditable]="previewMode() === 'edit' ? 'true' : 'false'"
+                            role="textbox"
+                            aria-multiline="true"
+                            aria-label="ข้อความแม่แบบ"
+                            data-placeholder="กำลังโหลด…"
+                            (input)="onEditorInput()"
+                            (keyup)="refreshEditorMarks()"
+                            (mouseup)="refreshEditorMarks()"
+                          ></div>
+                        </article>
+                      </div>
+                    } @else {
+                      <div class="tpl-a4__empty">
+                        <p class="tpl-a4__empty-title">กำลังโหลด Master</p>
+                        <p>ใช้ต้นฉบับจาก assets อัตโนมัติ</p>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <aside class="tpl-a4__palette">
+                  <div class="tpl-a4__palette-head">
+                    <h3>ตัวแปร</h3>
+                    <p>คลิกบนกระดาษ แล้วแทรก</p>
+                  </div>
+                  @if (!allVariables().length) {
+                    <p class="tpl-empty">กำลังเตรียมตัวแปร…</p>
+                  } @else {
+                    <ul class="tpl-var-list">
+                      @for (row of allVariables(); track row.key) {
+                        <li
+                          [class.tpl-var-list__on]="selectedVarKey() === row.key"
+                          [class.tpl-var-list__off]="!row.enabled"
+                          [class.tpl-var-list__placed]="placementStats().found.includes(row.key)"
+                        >
+                          <button type="button" class="tpl-var-list__pick" (click)="selectVar(row.key)">
+                            <span class="tpl-var-list__label">{{ row.labelTh }}@if (row.required) { <em>*</em> }</span>
+                            <code>{{ token(row.key) }}</code>
+                          </button>
+                          <button type="button" class="tpl-var-list__insert" (click)="insertVar(row.key)" title="แทรก">แทรก</button>
+                        </li>
+                      }
+                    </ul>
+                    <div class="tpl-a4__palette-foot">
+                      <app-button type="primary" label="แทรกตัวที่เลือก" (click)="insertSelectedVar()" />
+                    </div>
+                  }
+                </aside>
+              </div>
+
+              <div class="tpl-nav">
+                <details class="tpl-more">
+                  <summary>เปลี่ยนไฟล์ / รีเซ็ต</summary>
+                  <div class="tpl-more__body">
+                    <app-file-field
+                      class="tpl-upload"
+                      label="อัปโหลด .docx / .pdf แทน Master"
+                      accept=".pdf,.doc,.docx"
+                      [value]="uploadName()"
+                      (fileChange)="onUpload($event)"
+                    />
+                    <app-button type="ghost" label="โหลดชุดตั้งต้นใหม่" (click)="resetSeed()" />
+                  </div>
+                </details>
+                <app-button type="primary" label="ไปเผยแพร่" (click)="go(1)" />
+              </div>
+            </div>
+          }
+
+          @if (step() === 1) {
+            <div class="tpl-publish">
+              <div class="tpl-file-meta">
+                @if (draft(); as d) {
+                  <span>ร่าง v{{ d.version }}</span>
+                  @if (d.file; as file) {
+                    <span>{{ file.fileName }}</span>
+                    <button type="button" class="tpl-link" (click)="openUrl(file.fileUrl)">เปิดไฟล์</button>
+                  }
+                } @else if (latest(); as live) {
+                  <span>เผยแพร่แล้ว v{{ live.version.version }}</span>
+                }
+              </div>
+
+              <ul class="tpl-check">
+                @for (item of findings(); track item.title) {
+                  <li [class.tpl-check__ok]="item.tone === 'ok'" [class.tpl-check__bad]="item.tone !== 'ok'">
+                    <strong>{{ item.title }}</strong>
+                    <span>{{ item.detail }}</span>
+                  </li>
+                }
+              </ul>
+
+              <div class="tpl-row">
+                <app-button type="primary" label="เผยแพร่" (click)="publishReady()" />
+                <app-button type="outline" label="เปิดหน้ากรอก" (click)="openFormPage()" />
+              </div>
+
+              <div class="tpl-nav">
+                <app-button type="outline" label="กลับไปแก้ไข" (click)="go(0)" />
+                <span></span>
+              </div>
+            </div>
+          }
+        </section>
+      }
+    </main>
+  </div>
+</div>

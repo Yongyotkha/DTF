@@ -99,6 +99,41 @@ export type FormMeasureMap = {
   typicalApplicant: string;
   active: boolean;
 };
+
+/** รายการมาตรการหลักของระบบ (ใช้กับแมปแบบคำขอ / แม่แบบ) */
+export type TradeMeasure = {
+  code: string;
+  nameTh: string;
+  nameEn: string;
+  note: string;
+  active: boolean;
+};
+
+/** หน่วยระยะเวลาตามกฎหมาย / แนวปฏิบัติ */
+export type DurationUnit = 'day' | 'month' | 'year';
+
+/**
+ * กำหนดระยะเวลาแต่ละขั้นตอนของแต่ละมาตรการ (แยกรายมาตรการ — ไม่รวมหลายมาตรในแถวเดียว)
+ * แหล่งอ้างอิง: New_Flowchart Module 1, พ.ร.บ. ตอบโต้การทุ่มตลาดฯ, พ.ร.บ. ปกป้อง, แนวปฏิบัติ e-TR / เคสจริง
+ */
+export type MeasureStepDuration = {
+  id: string;
+  /** รหัสมาตรการเดียว เช่น AD / CVD / SG / AC */
+  measureCode: string;
+  /** อ้างอิงขั้นใน canonical-stages เช่น S01 / S06 / S09 */
+  stageCode: string;
+  phaseLabel: string;
+  stepLabel: string;
+  value: number;
+  unit: DurationUnit;
+  /** ค่าขยายได้ (null = ขยายไม่ได้ / ไม่ระบุ) */
+  extendValue: number | null;
+  extendUnit: DurationUnit | null;
+  legalBasis: string;
+  note: string;
+  sort: number;
+  active: boolean;
+};
 export type DemoAccount = {
   username: string;
   displayName: string;
@@ -308,6 +343,654 @@ export const seedExternalParties: ExternalParty[] = [
   { code: 'other', labelTh: 'อื่น ๆ', orgCode: '', systemRole: 'external', active: true },
 ];
 
+export const seedTradeMeasures: TradeMeasure[] = [
+  { code: 'AD', nameTh: 'การทุ่มตลาด', nameEn: 'Anti-Dumping', note: 'มาตรการตอบโต้การทุ่มตลาด', active: true },
+  { code: 'CVD', nameTh: 'การอุดหนุน', nameEn: 'Countervailing', note: 'มาตรการตอบโต้การทุ่มตลาดอุดหนุน', active: true },
+  { code: 'SG', nameTh: 'การปกป้อง', nameEn: 'Safeguard', note: 'มาตรการปกป้อง', active: true },
+  { code: 'AC', nameTh: 'การหลีกเลี่ยง', nameEn: 'Anti-Circumvention', note: 'มาตรการป้องกันการหลีกเลี่ยง', active: true },
+];
+
+export const durationUnitLabel: Record<DurationUnit, string> = {
+  day: 'วัน',
+  month: 'เดือน',
+  year: 'ปี',
+};
+
+export function formatDuration(value: number, unit: DurationUnit): string {
+  return `${value} ${durationUnitLabel[unit]}`;
+}
+
+export function formatDurationExtend(row: MeasureStepDuration): string {
+  if (row.extendValue == null || !row.extendUnit) return '—';
+  return `ขยายได้ไม่เกิน ${formatDuration(row.extendValue, row.extendUnit)}`;
+}
+
+type DurationSeedBase = Omit<MeasureStepDuration, 'id' | 'measureCode' | 'sort'>;
+
+/** สร้างแถวแยกรายมาตรการจากเทมเพลตเดียวกัน */
+function durationsFor(codes: string[], baseSort: number, rows: DurationSeedBase[]): MeasureStepDuration[] {
+  const out: MeasureStepDuration[] = [];
+  codes.forEach((measureCode) => {
+    rows.forEach((row, ri) => {
+      out.push({
+        ...row,
+        id: `DUR-${measureCode}-${row.stageCode}-${String(ri + 1).padStart(2, '0')}`,
+        measureCode,
+        sort: baseSort + (ri + 1) * 10,
+      });
+    });
+  });
+  return out;
+}
+
+/** คำขอ — ตามแนวปฏิบัติ e-TR / Module 1 / ThaiTR */
+const commonRequestSteps: DurationSeedBase[] = [
+  {
+    stageCode: 'S01',
+    phaseLabel: 'คำขอ',
+    stepLabel: 'แก้ไขเพิ่มเติมคำขอให้ครบถ้วนถูกต้อง',
+    value: 4,
+    unit: 'month',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ e-TR / ThaiTR / Module 1',
+    note: 'นับจากวันที่ยื่นแบบคำขอทางการ หากเกินและยังไม่ครบ เจ้าหน้าที่ตีคืนแล้วนับหนึ่งใหม่',
+    active: true,
+  },
+  {
+    stageCode: 'S01',
+    phaseLabel: 'คำขอ',
+    stepLabel: 'ขยายเวลารอบแก้ไขคำขอ (รวมทุกครั้ง)',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1',
+    note: 'ขอขยายได้หลายครั้ง แต่รวมจำนวนวันทุกครั้งไม่ควรเกิน 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S01',
+    phaseLabel: 'คำขอ',
+    stepLabel: 'แจ้งขอขยายเวลาก่อนครบกำหนด',
+    value: 7,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1',
+    note: 'ส่งหนังสือแจ้งแก้ไข/ขยายเวลาก่อนหมดเวลาอย่างน้อย 7 วัน',
+    active: true,
+  },
+];
+
+/** AD — ตาม พ.ร.บ. ตอบโต้การทุ่มตลาดฯ + ThaiTR + เคส AD1046 */
+const adSteps: DurationSeedBase[] = [
+  ...commonRequestSteps,
+  {
+    stageCode: 'S05',
+    phaseLabel: 'ประกาศเปิดไต่สวน',
+    stepLabel: 'ลงทะเบียนผู้มีส่วนได้เสียหลังเปิดไต่สวน',
+    value: 37,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ ThaiTR / ประกาศเปิดไต่สวน',
+    note: 'ช่วงลงทะเบียนตามที่ระบุในประกาศ — ค่าเริ่มต้นสอดคล้องกำหนดตอบแบบสอบถาม 37 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S06',
+    phaseLabel: 'แบบสอบถาม',
+    stepLabel: 'ส่งคำตอบแบบสอบถามหลังเปิดไต่สวน',
+    value: 37,
+    unit: 'day',
+    extendValue: 30,
+    extendUnit: 'day',
+    legalBasis: 'ThaiTR / New_Flowchart Module 1',
+    note: 'นับจากวันเปิดไต่สวน — ขยายได้หลายครั้งแต่รวมไม่เกิน 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S07',
+    phaseLabel: 'ตรวจสถานประกอบการ',
+    stepLabel: 'Visit อุตสาหกรรมภายใน / ต่างประเทศ',
+    value: 0,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1 / เคส AD1046',
+    note: 'Visit ในประเทศทำก่อนร่างวาระ — ต่างประเทศตามดุลพินิจ ไม่มีกำหนดวันตายตัว',
+    active: true,
+  },
+  {
+    stageCode: 'S09',
+    phaseLabel: 'ผลขั้นต้น',
+    stepLabel: 'มาตรการชั่วคราว (อากรชั่วคราว / หลักประกัน)',
+    value: 4,
+    unit: 'month',
+    extendValue: 2,
+    extendUnit: 'month',
+    legalBasis: 'พ.ร.บ. การตอบโต้การทุ่มตลาดและการอุดหนุน',
+    note: 'ใช้ได้ 4 เดือน ขยายได้ไม่เกิน 2 เดือน (รวมไม่เกิน 6 เดือน)',
+    active: true,
+  },
+  {
+    stageCode: 'S09',
+    phaseLabel: 'ผลขั้นต้น',
+    stepLabel: 'ให้ความเห็นต่อผลขั้นต้น',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติเคส AD1046 / ThaiTR',
+    note: 'นับจากวันประกาศผลขั้นต้น — ค่าเริ่มต้น 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S10',
+    phaseLabel: 'ร่างผลสิ้นสุด',
+    stepLabel: 'ขอจัด Hearing หลังเปิดเผยร่างผล',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1 / ThaiTR',
+    note: 'ผู้มีส่วนได้เสียส่งคำขอจัด hearing ได้ภายใน 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S10',
+    phaseLabel: 'ร่างผลสิ้นสุด',
+    stepLabel: 'ให้ความเห็นต่อร่างผล (comment period)',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติเคส AD1046 / ThaiTR',
+    note: 'เมื่อเปิดเผยร่างผล — ค่าเริ่มต้น 30 วัน ปรับได้ต่อเคส',
+    active: true,
+  },
+  {
+    stageCode: 'S10F',
+    phaseLabel: 'ไต่สวน',
+    stepLabel: 'ระยะเวลาไต่สวนถึงผลชั้นที่สุด',
+    value: 1,
+    unit: 'year',
+    extendValue: 6,
+    extendUnit: 'month',
+    legalBasis: 'พ.ร.บ. การตอบโต้การทุ่มตลาดและการอุดหนุน',
+    note: 'นับจากวันเปิดไต่สวน — ขยายได้ไม่เกิน 6 เดือน',
+    active: true,
+  },
+  {
+    stageCode: 'S11',
+    phaseLabel: 'หลังผล',
+    stepLabel: 'ระยะบังคับใช้อากรตอบโต้',
+    value: 5,
+    unit: 'year',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'พ.ร.บ. การตอบโต้การทุ่มตลาดฯ ม.57',
+    note: 'เรียกเก็บอากรตามประกาศ ทตอ. โดยทั่วไป 5 ปี นับจากวันที่มีผล',
+    active: true,
+  },
+  {
+    stageCode: 'S11',
+    phaseLabel: 'ทบทวน',
+    stepLabel: 'ทบทวน ม.56 (ระยะดำเนินการโดยประมาณ)',
+    value: 12,
+    unit: 'month',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1 · ม.56 / ThaiTR',
+    note: 'ระยะดำเนินการทบทวนประมาณ 12 เดือน — ต้องเข้าเงื่อนไขก่อนครบกำหนด',
+    active: true,
+  },
+  {
+    stageCode: 'S11',
+    phaseLabel: 'ทบทวน',
+    stepLabel: 'ทบทวนความจำเป็นต่อไป ม.57 (Sunset)',
+    value: 12,
+    unit: 'month',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'พ.ร.บ. การตอบโต้การทุ่มตลาดฯ ม.57 / ThaiTR',
+    note: 'ยื่นก่อนครบกำหนดบังคับใช้อากร — ระยะดำเนินการทบทวนโดยประมาณ 12 เดือน',
+    active: true,
+  },
+];
+
+/** CVD — กรอบเดียวกับ AD ตาม พ.ร.บ. ตอบโต้การทุ่มตลาดและการอุดหนุน */
+const cvdSteps: DurationSeedBase[] = adSteps.map((row) => ({
+  ...row,
+  note: row.note.replace(/AD1046/g, 'เคส CVD / ThaiTR'),
+}));
+
+/** SG — ตาม พ.ร.บ. ปกป้อง + ThaiTR + เคส SG1006 */
+const sgSteps: DurationSeedBase[] = [
+  ...commonRequestSteps,
+  {
+    stageCode: 'S05',
+    phaseLabel: 'ประกาศเปิดไต่สวน',
+    stepLabel: 'ลงทะเบียนผู้มีส่วนได้เสียหลังเปิดไต่สวน',
+    value: 37,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ ThaiTR / ประกาศเปิดไต่สวน SG',
+    note: 'ช่วงลงทะเบียนตามประกาศ — ค่าเริ่มต้นสอดคล้องกำหนดตอบแบบสอบถาม',
+    active: true,
+  },
+  {
+    stageCode: 'S06',
+    phaseLabel: 'แบบสอบถาม',
+    stepLabel: 'ส่งคำตอบแบบสอบถามหลังเปิดไต่สวน',
+    value: 37,
+    unit: 'day',
+    extendValue: 30,
+    extendUnit: 'day',
+    legalBasis: 'ThaiTR / New_Flowchart Module 1',
+    note: 'ขยายรวมไม่เกิน 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S07',
+    phaseLabel: 'ตรวจสถานประกอบการ',
+    stepLabel: 'Visit (เฉพาะในประเทศ)',
+    value: 0,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1 (SG)',
+    note: 'SG มี Visit เฉพาะภายในประเทศ — ไม่มีกำหนดวันตายตัว',
+    active: true,
+  },
+  {
+    stageCode: 'S09',
+    phaseLabel: 'ผลขั้นต้น',
+    stepLabel: 'มาตรการปกป้องชั่วคราว',
+    value: 200,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'พ.ร.บ. มาตรการปกป้อง / แนว WTO Safeguard',
+    note: 'มาตรการชั่วคราวโดยทั่วไปไม่เกิน 200 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S10',
+    phaseLabel: 'ร่างผลสิ้นสุด',
+    stepLabel: 'ขอจัด Hearing หลังเปิดเผยร่างผล',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'New_Flowchart Module 1 / ThaiTR',
+    note: 'ส่งคำขอจัด hearing ได้ภายใน 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S10',
+    phaseLabel: 'ร่างผลสิ้นสุด',
+    stepLabel: 'ให้ความเห็นต่อร่างผล (comment period)',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ SG / เคส SG1006',
+    note: 'ค่าเริ่มต้น 30 วัน ปรับได้ต่อเคส',
+    active: true,
+  },
+  {
+    stageCode: 'S10F',
+    phaseLabel: 'ไต่สวน',
+    stepLabel: 'ขยายระยะไต่สวนปกป้อง (เมื่อจำเป็น)',
+    value: 90,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ คปป. / เคส SG1006',
+    note: 'วาระขยายไต่สวน 90 วันเมื่อจำเป็น',
+    active: true,
+  },
+  {
+    stageCode: 'S11',
+    phaseLabel: 'หลังผล',
+    stepLabel: 'ระยะบังคับใช้มาตรการปกป้อง (ครั้งแรก)',
+    value: 4,
+    unit: 'year',
+    extendValue: 4,
+    extendUnit: 'year',
+    legalBasis: 'พ.ร.บ. มาตรการปกป้อง / แนว WTO',
+    note: 'บังคับใช้ครั้งแรกไม่เกิน 4 ปี — ขยายรวมทั้งสิ้นไม่เกิน 8 ปี',
+    active: true,
+  },
+];
+
+/** AC — ตาม flowchart + ThaiTR (ไต่สวน 9+3 เดือน) */
+const acSteps: DurationSeedBase[] = [
+  ...commonRequestSteps,
+  {
+    stageCode: 'S05',
+    phaseLabel: 'ประกาศเปิดไต่สวน',
+    stepLabel: 'ลงทะเบียนผู้มีส่วนได้เสียหลังเปิดไต่สวน',
+    value: 37,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ ThaiTR / AC',
+    note: 'ช่วงลงทะเบียนตามประกาศ',
+    active: true,
+  },
+  {
+    stageCode: 'S06',
+    phaseLabel: 'แบบสอบถาม',
+    stepLabel: 'ส่งคำตอบแบบสอบถามหลังเปิดไต่สวน',
+    value: 37,
+    unit: 'day',
+    extendValue: 30,
+    extendUnit: 'day',
+    legalBasis: 'ThaiTR / New_Flowchart Module 1 (AC)',
+    note: 'ส่ง Questioner ให้ผู้ที่เกี่ยวข้องกับการหลีกเลี่ยง (ไม่ส่งให้อุตสาหกรรมภายใน)',
+    active: true,
+  },
+  {
+    stageCode: 'S10',
+    phaseLabel: 'ร่างผลสิ้นสุด',
+    stepLabel: 'ขอจัด Hearing หลังเปิดเผยร่างผล',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ AC / ThaiTR',
+    note: 'ส่งคำขอจัด hearing ได้ภายใน 30 วัน',
+    active: true,
+  },
+  {
+    stageCode: 'S10',
+    phaseLabel: 'ร่างผลสิ้นสุด',
+    stepLabel: 'ให้ความเห็นต่อร่างผล (comment period)',
+    value: 30,
+    unit: 'day',
+    extendValue: null,
+    extendUnit: null,
+    legalBasis: 'แนวปฏิบัติ AC / เคส AC1001',
+    note: 'ค่าเริ่มต้น 30 วัน ปรับได้ต่อเคส',
+    active: true,
+  },
+  {
+    stageCode: 'S10F',
+    phaseLabel: 'ไต่สวน',
+    stepLabel: 'ระยะเวลาไต่สวนการหลีกเลี่ยง',
+    value: 9,
+    unit: 'month',
+    extendValue: 3,
+    extendUnit: 'month',
+    legalBasis: 'New_Flowchart Module 1 (AC) / ThaiTR',
+    note: 'ไต่สวน AC กินเวลา 9 เดือน และขยายได้ไม่เกิน 3 เดือน',
+    active: true,
+  },
+];
+
+/** ระยะเวลาขั้นตอนตั้งต้น — แยกครบทุกมาตรการ (แถวละ 1 มาตรการ) */
+export const seedMeasureStepDurations: MeasureStepDuration[] = [
+  ...durationsFor(['AD'], 1000, adSteps),
+  ...durationsFor(['CVD'], 2000, cvdSteps),
+  ...durationsFor(['SG'], 3000, sgSteps),
+  ...durationsFor(['AC'], 4000, acSteps),
+];
+
+/** หมวดชนิดทบทวนตาม พ.ร.บ. / ThaiTR */
+export type ReviewCategory = 'interim' | 'sunset' | 'new_exporter' | 'refund' | 'agreement' | 'other';
+
+export const reviewCategoryLabel: Record<ReviewCategory, string> = {
+  interim: 'ทบทวนระหว่างบังคับใช้',
+  sunset: 'ทบทวนความจำเป็นต่อไป (Sunset)',
+  new_exporter: 'ผู้ส่งออก / ผู้ผลิตรายใหม่',
+  refund: 'ขอคืนอากร',
+  agreement: 'ความตกลง',
+  other: 'อื่น ๆ',
+};
+
+/** ชนิดเงื่อนไขที่ยื่นทบทวนได้ — ใช้ตั้งค่าในแอดมิน (ยังไม่บังคับ evaluate runtime ทุก rule) */
+export type ReviewRuleKind =
+  | 'base_case_announced'
+  | 'before_duty_expiry'
+  | 'min_months_in_force'
+  | 'party_role'
+  | 'no_open_review'
+  | 'custom';
+
+export const reviewRuleKindLabel: Record<ReviewRuleKind, string> = {
+  base_case_announced: 'มีเคสฐานที่ประกาศผลชั้นที่สุดแล้ว',
+  before_duty_expiry: 'ยื่นก่อนครบกำหนดบังคับใช้อากร',
+  min_months_in_force: 'บังคับใช้มาแล้วอย่างน้อย N เดือน',
+  party_role: 'ผู้ยื่นตรงบทบาทที่อนุญาต',
+  no_open_review: 'ไม่มีทบทวนประเภทเดียวกันค้างอยู่',
+  custom: 'เงื่อนไขกำหนดเอง',
+};
+
+export type ReviewCondition = {
+  id: string;
+  sort: number;
+  ruleKind: ReviewRuleKind;
+  labelTh: string;
+  failMessageTh: string;
+  monthsBeforeExpiry?: number | null;
+  minMonthsInForce?: number | null;
+  /** เช่น domestic / importer / foreign / agency หรือข้อความบทบาท */
+  partyRoles?: string[];
+  customText?: string;
+  active: boolean;
+};
+
+/** ชนิดทบทวนต่อมาตรการ — เลือกเปิดใช้ได้ และผูกแบบฟอร์ม + เงื่อนไข */
+export type MeasureReviewType = {
+  code: string;
+  measureCode: string;
+  labelTh: string;
+  legalArticle: string;
+  category: ReviewCategory;
+  formCodes: string[];
+  note: string;
+  conditions: ReviewCondition[];
+  sort: number;
+  active: boolean;
+};
+
+function cond(
+  id: string,
+  sort: number,
+  ruleKind: ReviewRuleKind,
+  labelTh: string,
+  failMessageTh: string,
+  extra: Partial<ReviewCondition> = {},
+): ReviewCondition {
+  return {
+    id,
+    sort,
+    ruleKind,
+    labelTh,
+    failMessageTh,
+    monthsBeforeExpiry: null,
+    minMonthsInForce: null,
+    partyRoles: [],
+    customText: '',
+    active: true,
+    ...extra,
+  };
+}
+
+const adCvdReviewShared = (measure: 'AD' | 'CVD'): MeasureReviewType[] => [
+  {
+    code: `${measure}-M56`,
+    measureCode: measure,
+    labelTh: 'ทบทวนตาม ม.56',
+    legalArticle: 'ม.56',
+    category: 'interim',
+    formCodes: ['ปร.2'],
+    note: 'ทบทวนระหว่างบังคับใช้อากรตาม พ.ร.บ. ตอบโต้การทุ่มตลาดฯ',
+    sort: 10,
+    active: true,
+    conditions: [
+      cond(`${measure}-M56-C1`, 1, 'base_case_announced', 'มีประกาศผลชั้นที่สุดของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลชั้นที่สุดก่อน'),
+      cond(`${measure}-M56-C2`, 2, 'min_months_in_force', 'บังคับใช้มาแล้วอย่างน้อย 12 เดือน', 'ยังไม่ครบระยะขั้นต่ำหลังบังคับใช้', {
+        minMonthsInForce: 12,
+      }),
+      cond(`${measure}-M56-C3`, 3, 'party_role', 'ผู้มีส่วนได้เสียที่มีสิทธิยื่น', 'บทบาทผู้ยื่นไม่อยู่ในกลุ่มที่อนุญาต', {
+        partyRoles: ['domestic', 'importer', 'foreign'],
+      }),
+      cond(`${measure}-M56-C4`, 4, 'no_open_review', 'ไม่มีทบทวน ม.56 ของเคสเดียวกันค้างอยู่', 'มีคำขอทบทวน ม.56 ค้างอยู่ในระบบ'),
+    ],
+  },
+  {
+    code: `${measure}-M56-AGR`,
+    measureCode: measure,
+    labelTh: 'ทบทวน ม.56 (ความตกลง)',
+    legalArticle: 'ม.56',
+    category: 'agreement',
+    formCodes: ['ปร.2ก'],
+    note: 'ทบทวนตามความตกลง — ใช้แบบ ปร.2ก',
+    sort: 20,
+    active: true,
+    conditions: [
+      cond(`${measure}-M56A-C1`, 1, 'base_case_announced', 'มีประกาศผลชั้นที่สุดของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลชั้นที่สุดก่อน'),
+      cond(`${measure}-M56A-C2`, 2, 'custom', 'เข้าเงื่อนไขความตกลงตามประกาศ/คำสั่ง', 'ยังไม่เข้าเงื่อนไขความตกลง', {
+        customText: 'ต้องมีกรอบความตกลงที่เกี่ยวข้องกับการทบทวน',
+      }),
+    ],
+  },
+  {
+    code: `${measure}-M57`,
+    measureCode: measure,
+    labelTh: 'ทบทวนความจำเป็นต่อไป ม.57 (Sunset)',
+    legalArticle: 'ม.57',
+    category: 'sunset',
+    formCodes: ['ปร.3'],
+    note: 'ยื่นก่อนครบกำหนดบังคับใช้อากร — ระยะดำเนินการทบทวนโดยประมาณ 12 เดือน',
+    sort: 30,
+    active: true,
+    conditions: [
+      cond(`${measure}-M57-C1`, 1, 'base_case_announced', 'มีประกาศผลชั้นที่สุดของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลชั้นที่สุดก่อน'),
+      cond(`${measure}-M57-C2`, 2, 'before_duty_expiry', 'ยื่นก่อนครบกำหนดบังคับใช้อากร (อย่างน้อย 6 เดือนก่อนหมดอายุ)', 'เลยกำหนดยื่นทบทวนความจำเป็นต่อไป', {
+        monthsBeforeExpiry: 6,
+      }),
+      cond(`${measure}-M57-C3`, 3, 'party_role', 'อุตสาหกรรมภายใน / ผู้มีส่วนได้เสียที่มีสิทธิ', 'บทบาทผู้ยื่นไม่อยู่ในกลุ่มที่อนุญาต', {
+        partyRoles: ['domestic'],
+      }),
+    ],
+  },
+  {
+    code: `${measure}-M57-AGR`,
+    measureCode: measure,
+    labelTh: 'ทบทวน ม.57 (ความตกลง)',
+    legalArticle: 'ม.57',
+    category: 'agreement',
+    formCodes: ['ปร.3ก'],
+    note: 'Sunset ตามความตกลง — ใช้แบบ ปร.3ก',
+    sort: 40,
+    active: true,
+    conditions: [
+      cond(`${measure}-M57A-C1`, 1, 'base_case_announced', 'มีประกาศผลชั้นที่สุดของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลชั้นที่สุดก่อน'),
+      cond(`${measure}-M57A-C2`, 2, 'before_duty_expiry', 'ยื่นก่อนครบกำหนดตามกรอบความตกลง', 'เลยกำหนดยื่นตามความตกลง', {
+        monthsBeforeExpiry: 6,
+      }),
+    ],
+  },
+  {
+    code: `${measure}-M58`,
+    measureCode: measure,
+    labelTh: 'ทบทวนผู้ส่งออก / ผู้ผลิตรายใหม่ ม.58',
+    legalArticle: 'ม.58',
+    category: 'new_exporter',
+    formCodes: ['ปร.4'],
+    note: 'ผู้ส่งออกหรือผู้ผลิตรายใหม่ที่ไม่ได้ถูกไต่สวนในเคสเดิม',
+    sort: 50,
+    active: true,
+    conditions: [
+      cond(`${measure}-M58-C1`, 1, 'base_case_announced', 'มีประกาศผลชั้นที่สุดของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลชั้นที่สุดก่อน'),
+      cond(`${measure}-M58-C2`, 2, 'party_role', 'ผู้ส่งออก / ผู้ผลิตรายใหม่', 'ผู้ยื่นต้องเป็นผู้ส่งออกหรือผู้ผลิตรายใหม่', {
+        partyRoles: ['foreign'],
+      }),
+      cond(`${measure}-M58-C3`, 3, 'custom', 'ไม่ได้ถูกไต่สวน / ไม่ได้อยู่ในขอบเขตเคสเดิม', 'ยังไม่เข้าเงื่อนไขผู้ผลิตรายใหม่', {
+        customText: 'ต้องไม่เคยถูกไต่สวนในเคสฐานหรือไม่อยู่ในบัญชีผู้ถูกมาตรการเดิม',
+      }),
+    ],
+  },
+  {
+    code: `${measure}-M59`,
+    measureCode: measure,
+    labelTh: 'ขอคืนอากร ม.59',
+    legalArticle: 'ม.59',
+    category: 'refund',
+    formCodes: ['ปร.5'],
+    note: 'ผู้นำเข้าขอคืนอากรเมื่อเข้าเงื่อนไขตามกฎหมาย',
+    sort: 60,
+    active: true,
+    conditions: [
+      cond(`${measure}-M59-C1`, 1, 'base_case_announced', 'มีประกาศผลชั้นที่สุดของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลชั้นที่สุดก่อน'),
+      cond(`${measure}-M59-C2`, 2, 'party_role', 'ผู้นำเข้า', 'ผู้ยื่นต้องเป็นผู้นำเข้า', { partyRoles: ['importer'] }),
+      cond(`${measure}-M59-C3`, 3, 'custom', 'มีหลักฐานการนำเข้าและชำระอากรตามประกาศ', 'หลักฐานการชำระอากรไม่ครบ', {
+        customText: 'ต้องมีหลักฐานการนำเข้าและชำระอากรตอบโต้ตามประกาศ',
+      }),
+    ],
+  },
+];
+
+export const seedMeasureReviewTypes: MeasureReviewType[] = [
+  ...adCvdReviewShared('AD'),
+  ...adCvdReviewShared('CVD'),
+  {
+    code: 'SG-REVIEW',
+    measureCode: 'SG',
+    labelTh: 'ทบทวน / ขยายมาตรการปกป้อง',
+    legalArticle: 'พ.ร.บ. ปกป้อง',
+    category: 'other',
+    formCodes: [],
+    note: 'ยังไม่มีแบบ ปร. ทบทวนแยก — เปิดใช้เมื่อกำหนดแบบฟอร์มแล้ว',
+    sort: 10,
+    active: false,
+    conditions: [
+      cond('SG-REVIEW-C1', 1, 'base_case_announced', 'มีประกาศผลมาตรการปกป้องของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลก่อน'),
+      cond('SG-REVIEW-C2', 2, 'custom', 'เข้าเงื่อนไขทบทวนตาม พ.ร.บ. ปกป้อง', 'ยังไม่เข้าเงื่อนไขทบทวน SG', {
+        customText: 'กำหนดรายละเอียดเมื่อมีแบบคำขอทบทวน SG',
+      }),
+    ],
+  },
+  {
+    code: 'AC-M71-17',
+    measureCode: 'AC',
+    labelTh: 'ทบทวนการหลีกเลี่ยง ม.71/17',
+    legalArticle: 'ม.71/17',
+    category: 'interim',
+    formCodes: ['ปร.7'],
+    note: 'ผู้มีส่วนได้เสียยื่นทบทวนที่เกี่ยวข้องกับการหลีกเลี่ยง',
+    sort: 10,
+    active: true,
+    conditions: [
+      cond('AC-M71-17-C1', 1, 'base_case_announced', 'มีประกาศผลของเคสฐาน / มาตรการที่เกี่ยวข้อง', 'เลือกเคสฐานที่มีประกาศผลก่อน'),
+      cond('AC-M71-17-C2', 2, 'party_role', 'ผู้มีส่วนได้เสีย', 'บทบาทผู้ยื่นไม่อยู่ในกลุ่มที่อนุญาต', {
+        partyRoles: ['domestic', 'importer', 'foreign'],
+      }),
+    ],
+  },
+  {
+    code: 'AC-M71-18',
+    measureCode: 'AC',
+    labelTh: 'ขอคืนอากร ม.71/18',
+    legalArticle: 'ม.71/18',
+    category: 'refund',
+    formCodes: ['ปร.8'],
+    note: 'ผู้นำเข้าขอคืนอากรกรณีหลีกเลี่ยงตามเงื่อนไข',
+    sort: 20,
+    active: true,
+    conditions: [
+      cond('AC-M71-18-C1', 1, 'base_case_announced', 'มีประกาศผลของเคสฐาน', 'เลือกเคสฐานที่มีประกาศผลก่อน'),
+      cond('AC-M71-18-C2', 2, 'party_role', 'ผู้นำเข้า', 'ผู้ยื่นต้องเป็นผู้นำเข้า', { partyRoles: ['importer'] }),
+    ],
+  },
+];
+
 export const seedFormMaps: FormMeasureMap[] = [
   { formCode: 'ปร.1', measures: ['AD', 'CVD'], filingKind: 'new', typicalApplicant: 'อุตสาหกรรมภายใน / ผู้ผลิตในประเทศ', active: true },
   { formCode: 'ปร.2', measures: ['AD', 'CVD'], filingKind: 'review', typicalApplicant: 'ตามเงื่อนไขทบทวน ม.56', active: true },
@@ -359,7 +1042,10 @@ export type SystemLockKind =
   | 'party'
   | 'purpose'
   | 'external'
-  | 'form';
+  | 'form'
+  | 'measure'
+  | 'stepDuration'
+  | 'reviewType';
 
 const systemLockedSets: Record<SystemLockKind, ReadonlySet<string>> = {
   /** เหลือเฉพาะกระทรวงพาณิชย์ */
@@ -389,6 +1075,12 @@ const systemLockedSets: Record<SystemLockKind, ReadonlySet<string>> = {
   external: new Set(),
   /** แมปแบบคำขอจำเป็นต่อระบบยื่น */
   form: new Set(seedFormMaps.map((row) => row.formCode)),
+  /** มาตรการหลักของระบบ */
+  measure: new Set(seedTradeMeasures.map((row) => row.code)),
+  /** ระยะเวลาขั้นตอนตามกฎหมาย/flowchart — แก้ค่าได้ แต่ห้ามลบชุดแกน */
+  stepDuration: new Set(seedMeasureStepDurations.map((row) => row.id)),
+  /** ชนิดทบทวนตามกฎหมาย — แก้เงื่อนไขได้ แต่ห้ามลบชุดแกน */
+  reviewType: new Set(seedMeasureReviewTypes.map((row) => row.code)),
 };
 
 /** true = ข้อมูลแกนของระบบ (เน้น MOC/DFT) ห้ามลบ */

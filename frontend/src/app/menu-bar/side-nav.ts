@@ -116,11 +116,20 @@ const adminMenus: NavMenu[] = [
       'ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ',
       'จัดการบุคลากร',
       'จัดการผู้ลงทะเบียน',
+      'กลุ่มสิทธิ์เมนู',
     ],
   },
   {
+    title: 'ตั้งค่าข้อมูลหลัก',
+    items: ['แบบคำขอและมาตรการ'],
+  },
+  {
     title: 'ตั้งค่าระบบ',
-    items: ['ตั้งค่าระบบ', 'บันทึกการใช้งานระบบ'],
+    items: ['ตั้งค่าระบบ', 'บันทึกการใช้งานระบบ', 'พื้นที่จัดการความลับ', 'แม่แบบการแจ้งเตือน'],
+  },
+  {
+    title: 'กำกับดูแล',
+    items: ['Case ID', 'แดชบอร์ดระบบ'],
   },
 ];
 
@@ -315,9 +324,10 @@ export class SideNav implements OnInit, OnDestroy {
     } else if (label === 'ลงทะเบียนผู้มีส่วนได้ส่วนเสีย' || label === 'แจ้งผู้มีส่วนได้เสีย' || label === 'อนุมัติผู้มีส่วนได้เสีย') {
       void this.router.navigateByUrl('/requests/interest');
     } else if (label === 'พื้นที่จัดการความลับ') {
-      void this.router.navigateByUrl('/confidential');
+      void this.router.navigateByUrl(role === 'admin' ? '/admin/confidential' : '/confidential');
     } else if (label === 'Case ID') {
-      void this.router.navigateByUrl(internal ? '/cases' : '/requests/cases');
+      if (role === 'admin') void this.router.navigateByUrl('/admin/cases');
+      else void this.router.navigateByUrl(internal ? '/cases' : '/requests/cases');
     } else if (label === 'รับ–ส่งข้อมูลอื่น ๆ') {
       void this.router.navigateByUrl(internal ? filing : '/requests/exchange');
     } else if (label === 'ยื่นคำร้องขอข้อมูลข่าวสาร' || label === 'คำร้องขอข้อมูลข่าวสาร' || label === 'ขอข้อมูลข่าวสาร' || label === 'รายการยื่นคำร้องขอข้อมูลข่าวสาร') {
@@ -329,6 +339,24 @@ export class SideNav implements OnInit, OnDestroy {
       void this.router.navigateByUrl('/admin/staff');
     } else if (label === 'จัดการผู้ลงทะเบียน') {
       void this.router.navigateByUrl('/admin/registrants');
+    } else if (label === 'กลุ่มสิทธิ์เมนู' || label === 'จัดการผู้ใช้งาน' || label === 'ตั้งค่าผู้ใช้งานและสิทธิ์เข้าใช้งาน') {
+      void this.router.navigateByUrl('/admin/users');
+    } else if (label === 'แบบคำขอและมาตรการ' || label === 'แบบคำขอ × มาตรการ') {
+      void this.router.navigateByUrl('/admin/form-measure-map');
+    } else if (label === 'ประเภทผู้มีส่วนได้เสีย') {
+      void this.router.navigate(['/admin/form-measure-map'], { queryParams: { tab: 'party' } });
+    } else if (label === 'สิทธิ์มอบอำนาจ') {
+      void this.router.navigate(['/admin/form-measure-map'], { queryParams: { tab: 'applicant' } });
+    } else if (label === 'คณะพิจารณาและที่นั่ง' || label === 'คณะพิจารณา') {
+      void this.router.navigate(['/admin/form-measure-map'], { queryParams: { tab: 'body' } });
+    } else if (label === 'หน่วยงานภายนอก') {
+      void this.router.navigate(['/admin/form-measure-map'], { queryParams: { tab: 'external' } });
+    } else if (label === 'แม่แบบฟอร์ม' || label === 'แม่แบบเอกสาร') {
+      void this.router.navigate(['/admin/form-measure-map'], { queryParams: { tab: 'templates' } });
+    } else if (label === 'แม่แบบการแจ้งเตือน') {
+      void this.router.navigateByUrl('/admin/notification-templates');
+    } else if (label === 'แดชบอร์ดระบบ') {
+      void this.router.navigateByUrl('/admin/dashboard');
     } else if (label === 'ตั้งค่าระบบ' || label === 'ตั้งค่าที่เก็บไฟล์ (S3)' || label === 'ตั้งค่าอีเมล (SMTP)') {
       void this.router.navigateByUrl('/admin/system');
     } else if (label === 'บันทึกการใช้งานระบบ') {

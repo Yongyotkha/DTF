@@ -8,13 +8,19 @@
  * 4. resolveLatestPublished(code) ใช้ตอน "ดึงไปใช้งาน" — ได้เฉพาะเวอร์ชันเผยแพร่ล่าสุด
  * 5. เมื่อสร้างเอกสารจริง ต้อง snapshot templateVersionId ไว้ที่เอกสาร
  *    (เอกสารเก่าไม่เปลี่ยนตามแม่แบบใหม่)
+ *
+ * รายชื่อเอกสารกระบวนการไต่สวน (รวมงาน บร.) อยู่ที่ document-process-catalog.ts
  */
+
+
+
+import { PROCESS_DOCS } from './document-process-catalog';
 
 export type TemplateKind = 'form' | 'notify' | 'meeting' | 'letter';
 export type TemplateVersionStatus = 'draft' | 'published' | 'superseded';
 export type TemplateActiveStatus = 'active' | 'retired';
 export type TemplateReviewStatus = 'wait' | 'pass' | 'fail';
-export type TemplateVariableGroup = 'applicant' | 'goods' | 'party' | 'margin' | 'case' | 'pledge' | 'other';
+export type TemplateVariableGroup = 'applicant' | 'goods' | 'party' | 'margin' | 'case' | 'pledge' | 'docs' | 'other';
 
 /** ตัวแปร merge ในไฟล์แม่แบบ — ใส่ในเอกสารเป็น {{key}} */
 export type TemplateVariable = {
@@ -132,7 +138,7 @@ export const POR_BLANK_ASSETS = {
 
 export const POR1_BLANK_ASSET = POR_BLANK_ASSETS['FM-POR-1'].fileUrl;
 
-const storageKey = 'dft-document-templates-v6';
+const storageKey = 'dft-document-templates-v9';
 const usageKey = 'dft-document-template-usage-v6';
 
 export type PorBlankCode = keyof typeof POR_BLANK_ASSETS;
@@ -148,6 +154,7 @@ function recommendedSharedFormVariables(prefix: string): TemplateVariable[] {
     { key: 'applicant.address', labelTh: 'ที่อยู่ผู้ยื่น', group: 'applicant', sourceField: `${prefix}.address`, sample: '28/1 อาคารประภาวิทย์ … กรุงเทพฯ 10500', required: true, enabled: true, note: '' },
     { key: 'applicant.phone', labelTh: 'โทรศัพท์', group: 'applicant', sourceField: `${prefix}.phone`, sample: '02-000-0000', required: true, enabled: true, note: '' },
     { key: 'applicant.fax', labelTh: 'โทรสาร', group: 'applicant', sourceField: `${prefix}.fax`, sample: '', required: false, enabled: true, note: '' },
+    { key: 'applicant.email', labelTh: 'ไปรษณีย์อิเล็กทรอนิกส์', group: 'applicant', sourceField: `${prefix}.email`, sample: 'trade@example.com', required: false, enabled: true, note: '' },
     { key: 'applicant.agent', labelTh: 'ผู้รับมอบอำนาจ', group: 'applicant', sourceField: `${prefix}.agent`, sample: 'นายประกิต กาญจนการไกร', required: false, enabled: true, note: 'กรณียื่นแทน' },
     { key: 'goods.name_th', labelTh: 'ชื่อสินค้า (ไทย)', group: 'goods', sourceField: `${prefix}.goodsDetail`, sample: 'เหล็กแผ่นรีดร้อน', required: true, enabled: true, note: '' },
     { key: 'goods.hs_codes', labelTh: 'พิกัดศุลกากร', group: 'goods', sourceField: `${prefix}.hs`, sample: '7208, 7211, 7225, 7226', required: true, enabled: true, note: '' },
@@ -164,6 +171,56 @@ export function recommendedPor1Variables(): TemplateVariable[] {
   return [
     ...recommendedSharedFormVariables('por1'),
     { key: 'applicant.nationality', labelTh: 'สัญชาติ', group: 'applicant', sourceField: 'por1.nationality', sample: 'ไทย', required: false, enabled: true, note: '' },
+    {
+      key: 'applicant.filing_self_mark',
+      labelTh: 'ติ๊ก — ยื่นในนามตนเอง',
+      group: 'applicant',
+      sourceField: 'por1.marks.filingSelf',
+      sample: '☑',
+      required: false,
+      enabled: true,
+      note: 'ค่า ☑ หรือ ☐ ตาม por1.filing',
+    },
+    {
+      key: 'applicant.filing_all_mark',
+      labelTh: 'ติ๊ก — แทนผู้ผลิตทั้งหมด',
+      group: 'applicant',
+      sourceField: 'por1.marks.filingAll',
+      sample: '☐',
+      required: false,
+      enabled: true,
+      note: 'ค่า ☑ หรือ ☐ ตาม por1.filing',
+    },
+    {
+      key: 'applicant.filing_part_mark',
+      labelTh: 'ติ๊ก — แทนผู้ผลิตบางส่วน',
+      group: 'applicant',
+      sourceField: 'por1.marks.filingPart',
+      sample: '☐',
+      required: false,
+      enabled: true,
+      note: 'ค่า ☑ หรือ ☐ ตาม por1.filing',
+    },
+    {
+      key: 'case.measure_ad_mark',
+      labelTh: 'ติ๊ก — ตอบโต้การทุ่มตลาด',
+      group: 'case',
+      sourceField: 'por1.marks.measureAd',
+      sample: '☑',
+      required: false,
+      enabled: true,
+      note: 'จาก wantDumping',
+    },
+    {
+      key: 'case.measure_cvd_mark',
+      labelTh: 'ติ๊ก — ตอบโต้การอุดหนุน',
+      group: 'case',
+      sourceField: 'por1.marks.measureCvd',
+      sample: '☐',
+      required: false,
+      enabled: true,
+      note: 'จาก wantSubsidy',
+    },
     { key: 'goods.name_en', labelTh: 'ชื่อสินค้า (อังกฤษ)', group: 'goods', sourceField: 'por1.goodsCompare', sample: 'Hot-rolled steel', required: false, enabled: true, note: '' },
     { key: 'goods.duty_rate', labelTh: 'อัตราอากรขาเข้า', group: 'goods', sourceField: 'por1.dutyRate', sample: '0–5%', required: false, enabled: true, note: '' },
     { key: 'party.domestic_producers', labelTh: 'ผู้ผลิตในประเทศ', group: 'party', sourceField: 'por1.makers', sample: '…', required: false, enabled: true, note: 'ส่วนที่ 3' },
@@ -172,6 +229,36 @@ export function recommendedPor1Variables(): TemplateVariable[] {
     { key: 'margin.unit', labelTh: 'หน่วยส่วนต่างราคา', group: 'margin', sourceField: 'por1.marginUnit', sample: 'บาท/ตัน', required: false, enabled: true, note: 'ส่วนที่ 5' },
     { key: 'margin.rows', labelTh: 'ตารางส่วนต่างราคา (รายประเทศ)', group: 'margin', sourceField: 'por1.marginCountries', sample: '[{name, normal, exportPrice, margin, cif, rate}]', required: false, enabled: true, note: 'อาร์เรย์' },
     { key: 'pledge.text', labelTh: 'ข้อความรับรอง', group: 'pledge', sourceField: 'por1.pledgeText', sample: 'ข้าพเจ้า… ขอรับรองว่า…', required: false, enabled: true, note: '' },
+    {
+      key: 'docs.annex_names',
+      labelTh: 'ชื่อเอกสารแนบ (สิ่งที่ส่งมาด้วย)',
+      group: 'docs',
+      sourceField: 'por1.docs.annexNames',
+      sample: '1) สิ่งที่ส่งมาด้วย 1 พิกัด…\n2) สิ่งที่ส่งมาด้วย 2.1 …',
+      required: false,
+      enabled: true,
+      note: 'ดึงชื่อไฟล์ที่แนบในฟอร์ม — ไม่ใส่เนื้อไฟล์',
+    },
+    {
+      key: 'docs.open_names',
+      labelTh: 'ชื่อเอกสารฉบับเปิดเผย',
+      group: 'docs',
+      sourceField: 'por1.docs.openNames',
+      sample: '1) คำขอ ปร.1 Noncon final ฉบับเปิดเผย.pdf\n2) สิ่งที่ส่งมาด้วย - บัญชีรายการ ฉบับเปิดเผย.pdf',
+      required: false,
+      enabled: true,
+      note: 'เหมือนหน้าฉบับเปิดเผยใน prototype',
+    },
+    {
+      key: 'docs.closed_names',
+      labelTh: 'ชื่อเอกสารฉบับปกปิด',
+      group: 'docs',
+      sourceField: 'por1.docs.closedNames',
+      sample: '1) คำขอ ปร.1 Noncon final ฉบับปกปิด.pdf\n2) สิ่งที่ส่งมาด้วย - บัญชีรายการ ฉบับปกปิด.pdf',
+      required: false,
+      enabled: true,
+      note: 'เหมือนหน้าฉบับปกปิดใน prototype',
+    },
   ];
 }
 
@@ -182,6 +269,19 @@ export function recommendedReviewFormVariables(prefix = 'porReview'): TemplateVa
     { key: 'review.legal_article', labelTh: 'มาตราที่อ้าง (ม.56/57/58/59)', group: 'case', sourceField: `${prefix}.legalArticle`, sample: 'ม.56', required: true, enabled: true, note: '' },
     { key: 'review.reason', labelTh: 'เหตุผลที่ขอทบทวน', group: 'case', sourceField: `${prefix}.reason`, sample: 'เปลี่ยนแปลงพฤติการณ์…', required: true, enabled: true, note: '' },
     { key: 'duty.period', labelTh: 'ระยะบังคับใช้อากรปัจจุบัน', group: 'case', sourceField: `${prefix}.dutyPeriod`, sample: '5 ปี (ถึง พ.ศ. 2570)', required: false, enabled: true, note: 'ม.57 Sunset' },
+  ];
+}
+
+/** ตัวแปรพื้นฐานสำหรับหนังสือ / แจ้ง / วาระ — เติมจากเคส */
+export function recommendedCaseDocVariables(prefix = 'caseDoc'): TemplateVariable[] {
+  return [
+    { key: 'case.ref', labelTh: 'เลขที่อ้างอิง / เคส', group: 'case', sourceField: 'filing.ref', sample: 'AD1046', required: true, enabled: true, note: '' },
+    { key: 'case.measure', labelTh: 'มาตรการ', group: 'case', sourceField: 'filing.measure', sample: 'AD', required: true, enabled: true, note: '' },
+    { key: 'case.base_ref', labelTh: 'เลขเคสฐาน', group: 'case', sourceField: 'filing.baseRef', sample: 'AD1046', required: false, enabled: true, note: '' },
+    { key: 'applicant.company', labelTh: 'ชื่อผู้รับ / บริษัท', group: 'applicant', sourceField: `${prefix}.company`, sample: 'บริษัท … จำกัด', required: false, enabled: true, note: '' },
+    { key: 'applicant.address', labelTh: 'ที่อยู่ผู้รับ', group: 'applicant', sourceField: `${prefix}.address`, sample: '', required: false, enabled: true, note: '' },
+    { key: 'goods.name_th', labelTh: 'ชื่อสินค้า', group: 'goods', sourceField: `${prefix}.goodsName`, sample: 'เหล็กแผ่นรีดร้อน', required: false, enabled: true, note: '' },
+    { key: 'goods.origin_countries', labelTh: 'ประเทศแหล่ง', group: 'goods', sourceField: `${prefix}.countries`, sample: 'เวียดนาม, อียิปต์', required: false, enabled: true, note: '' },
   ];
 }
 
@@ -199,7 +299,10 @@ export function recommendedVariablesForCode(code: string): TemplateVariable[] {
   ) {
     return recommendedReviewFormVariables(code.toLowerCase().replace(/-/g, ''));
   }
-  return recommendedSharedFormVariables(code.toLowerCase().replace(/-/g, ''));
+  if (code.startsWith('FM-')) {
+    return recommendedSharedFormVariables(code.toLowerCase().replace(/-/g, ''));
+  }
+  return recommendedCaseDocVariables(code.toLowerCase().replace(/-/g, ''));
 }
 
 function emptyFile(): TemplateFileRef | null {
@@ -230,200 +333,6 @@ function baseTpl(
 }
 
 function seedState(): StoreState {
-  const templates: DocumentTemplate[] = [
-    baseTpl({
-      id: 'tpl-por1',
-      code: 'FM-POR-1',
-      nameTh: 'ปร.1 คำขอเปิดไต่สวน AD/CVD',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por1-2',
-      variables: recommendedPor1Variables(),
-    }),
-    baseTpl({
-      id: 'tpl-por2',
-      code: 'FM-POR-2',
-      nameTh: 'ปร.2 ทบทวน ม.56',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por2-1',
-      variables: recommendedReviewFormVariables('por2'),
-    }),
-    baseTpl({
-      id: 'tpl-por2a',
-      code: 'FM-POR-2A',
-      nameTh: 'ปร.2ก ทบทวน ม.56 (ความตกลง)',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por2a-1',
-      variables: recommendedReviewFormVariables('por2a'),
-    }),
-    baseTpl({
-      id: 'tpl-por3',
-      code: 'FM-POR-3',
-      nameTh: 'ปร.3 ทบทวน Sunset ม.57',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por3-1',
-      variables: recommendedReviewFormVariables('por3'),
-    }),
-    baseTpl({
-      id: 'tpl-por3a',
-      code: 'FM-POR-3A',
-      nameTh: 'ปร.3ก ทบทวน ม.57 (ความตกลง)',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por3a-1',
-      variables: recommendedReviewFormVariables('por3a'),
-    }),
-    baseTpl({
-      id: 'tpl-por4',
-      code: 'FM-POR-4',
-      nameTh: 'ปร.4 ผู้ส่งออกรายใหม่ ม.58',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por4-1',
-      variables: recommendedReviewFormVariables('por4'),
-    }),
-    baseTpl({
-      id: 'tpl-por5',
-      code: 'FM-POR-5',
-      nameTh: 'ปร.5 ขอคืนอากร ม.59',
-      kind: 'form',
-      measures: ['AD', 'CVD'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por5-1',
-      variables: recommendedReviewFormVariables('por5'),
-    }),
-    baseTpl({
-      id: 'tpl-por6',
-      code: 'FM-POR-6',
-      nameTh: 'ปร.6 คำขอตอบโต้การหลีกเลี่ยง (AC)',
-      kind: 'form',
-      measures: ['AC'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por6-1',
-      variables: recommendedSharedFormVariables('por6'),
-    }),
-    baseTpl({
-      id: 'tpl-por7',
-      code: 'FM-POR-7',
-      nameTh: 'ปร.7 ทบทวน AC ม.71/17',
-      kind: 'form',
-      measures: ['AC'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por7-1',
-      variables: recommendedReviewFormVariables('por7'),
-    }),
-    baseTpl({
-      id: 'tpl-por8',
-      code: 'FM-POR-8',
-      nameTh: 'ปร.8 ขอคืนอากร AC ม.71/18',
-      kind: 'form',
-      measures: ['AC'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-por8-1',
-      variables: recommendedReviewFormVariables('por8'),
-    }),
-    baseTpl({
-      id: 'tpl-sg',
-      code: 'FM-SG-APP',
-      nameTh: 'แบบคำขอ SG',
-      kind: 'form',
-      measures: ['SG'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-sg-1',
-      variables: recommendedSharedFormVariables('sg'),
-    }),
-    baseTpl({
-      id: 'tpl-qn-dom',
-      code: 'FM-QN-DOM',
-      nameTh: 'แบบสอบถามผู้ผลิตภายในประเทศ',
-      kind: 'form',
-      measures: ['AD', 'CVD', 'SG', 'AC'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-qn-dom-2',
-    }),
-    baseTpl({
-      id: 'tpl-qn-exp',
-      code: 'FM-QN-EXP',
-      nameTh: 'แบบสอบถามผู้ส่งออก (Exporter)',
-      kind: 'form',
-      measures: ['AD', 'CVD', 'SG'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-qn-exp-1',
-    }),
-    baseTpl({
-      id: 'tpl-fee',
-      code: 'NT-FEE-NOTIFY',
-      nameTh: 'แจ้งชำระค่าธรรมเนียม',
-      kind: 'notify',
-      measures: ['AD', 'CVD', 'SG', 'AC'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-fee-1',
-    }),
-    baseTpl({
-      id: 'tpl-open',
-      code: 'NT-OPENING',
-      nameTh: 'แจ้งเปิดไต่สวน/ทบทวน',
-      kind: 'notify',
-      measures: ['AD', 'CVD', 'SG', 'AC'],
-      bodyHint: '',
-      active: 'active',
-      latestPublishedVersionId: 'ver-open-2',
-    }),
-    baseTpl({
-      id: 'tpl-invite',
-      code: 'MT-INVITE',
-      nameTh: 'หนังสือเชิญประชุม',
-      kind: 'meeting',
-      measures: ['AD', 'CVD', 'SG', 'AC'],
-      bodyHint: 'ทตอ./คปป./อนุฯ',
-      active: 'active',
-      latestPublishedVersionId: 'ver-invite-1',
-    }),
-    baseTpl({
-      id: 'tpl-agenda',
-      code: 'MT-AGENDA',
-      nameTh: 'ระเบียบวาระ / เล่มวาระ',
-      kind: 'meeting',
-      measures: ['AD', 'CVD', 'SG', 'AC'],
-      bodyHint: 'ทตอ./คปป./อนุฯ',
-      active: 'active',
-      latestPublishedVersionId: 'ver-agenda-1',
-    }),
-    baseTpl({
-      id: 'tpl-minute',
-      code: 'MT-MINUTES',
-      nameTh: 'รายงานการประชุม',
-      kind: 'meeting',
-      measures: ['AD', 'CVD', 'SG', 'AC'],
-      bodyHint: 'ทตอ./คปป./อนุฯ',
-      active: 'active',
-      latestPublishedVersionId: 'ver-minute-1',
-    }),
-  ];
-
   const reviewPass = {
     reviewStatus: 'pass' as TemplateReviewStatus,
     reviewNote: 'ตรวจผ่าน (ตัวอย่าง seed)',
@@ -435,276 +344,80 @@ function seedState(): StoreState {
     reviewedAt: '',
   };
 
-  const por1Blank = assetFile(
-    POR_BLANK_ASSETS['FM-POR-1'].fileName,
-    POR_BLANK_ASSETS['FM-POR-1'].fileSize,
-    POR_BLANK_ASSETS['FM-POR-1'].fileUrl,
-  );
-  const por1PdfSample = assetFile(
-    'FM-POR-1_AD_sample_public.pdf',
-    555_082,
-    POR1_AD_SAMPLE_ASSET,
-  );
-
   function blankOf(code: keyof typeof POR_BLANK_ASSETS): TemplateFileRef {
     const row = POR_BLANK_ASSETS[code];
     return assetFile(row.fileName, row.fileSize, row.fileUrl);
   }
 
-  const versions: TemplateVersion[] = [
-    {
-      id: 'ver-por1-1',
-      templateId: 'tpl-por1',
-      version: 1,
-      status: 'superseded',
-      note: 'อ้างอิงฉบับกรอกจากเคส AD1046 (PDF)',
-      publishedAt: '2026-10-01T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-09-20T09:00:00.000Z',
-      file: por1PdfSample,
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por1-2',
-      templateId: 'tpl-por1',
-      version: 2,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: por1Blank,
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por2-1',
-      templateId: 'tpl-por2',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: blankOf('FM-POR-2'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por2a-1',
-      templateId: 'tpl-por2a',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: blankOf('FM-POR-2A'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por3-1',
-      templateId: 'tpl-por3',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: blankOf('FM-POR-3'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por3a-1',
-      templateId: 'tpl-por3a',
+  const templates: DocumentTemplate[] = PROCESS_DOCS.map((doc) => {
+    const id = `tpl-${doc.code.toLowerCase()}`;
+    const verId = doc.code === 'FM-POR-1' ? 'ver-por1-2' : `ver-${doc.code.toLowerCase()}-1`;
+    const ownerHint = doc.owner === 'br' ? 'งานกอง บร.' : doc.owner === 'pk' ? 'งานกอง ปค.' : 'ใช้ร่วมหลายมาตรการ';
+    return baseTpl({
+      id,
+      code: doc.code,
+      nameTh: doc.nameTh,
+      kind: doc.kind,
+      measures: [...doc.measures],
+      bodyHint: [ownerHint, doc.note].filter(Boolean).join(' · '),
+      active: 'active',
+      latestPublishedVersionId: verId,
+      variables: recommendedVariablesForCode(doc.code),
+    });
+  });
+
+  const versions: TemplateVersion[] = [];
+  const stamped = '2026-12-16T09:00:00.000Z';
+
+  for (const doc of PROCESS_DOCS) {
+    const templateId = `tpl-${doc.code.toLowerCase()}`;
+    const hasBlank = Object.prototype.hasOwnProperty.call(POR_BLANK_ASSETS, doc.code);
+    const file = hasBlank
+      ? blankOf(doc.code as keyof typeof POR_BLANK_ASSETS)
+      : emptyFile();
+    const review = doc.ready && hasBlank ? reviewPass : reviewWait;
+
+    if (doc.code === 'FM-POR-1') {
+      versions.push({
+        id: 'ver-por1-1',
+        templateId,
+        version: 1,
+        status: 'superseded',
+        note: 'อ้างอิงฉบับกรอกจากเคส AD1046 (PDF)',
+        publishedAt: '2026-10-01T09:00:00.000Z',
+        publishedBy: 'admin',
+        createdAt: '2026-09-20T09:00:00.000Z',
+        file: assetFile('FM-POR-1_AD_sample_public.pdf', 555_082, POR1_AD_SAMPLE_ASSET),
+        ...reviewPass,
+      });
+      versions.push({
+        id: 'ver-por1-2',
+        templateId,
+        version: 2,
+        status: 'published',
+        note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
+        publishedAt: '2026-12-01T10:00:00.000Z',
+        publishedBy: 'admin',
+        createdAt: '2026-11-28T10:00:00.000Z',
+        file: blankOf('FM-POR-1'),
+        ...reviewPass,
+      });
+      continue;
+    }
+
+    versions.push({
+      id: `ver-${doc.code.toLowerCase()}-1`,
+      templateId,
       version: 1,
       status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
+      note: doc.note || `แม่แบบ${doc.groupLabel}`,
+      publishedAt: stamped,
       publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: blankOf('FM-POR-3A'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por4-1',
-      templateId: 'tpl-por4',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: blankOf('FM-POR-4'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por5-1',
-      templateId: 'tpl-por5',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AD',
-      publishedAt: '2026-12-01T10:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-28T10:00:00.000Z',
-      file: blankOf('FM-POR-5'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por6-1',
-      templateId: 'tpl-por6',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AC',
-      publishedAt: '2026-12-16T04:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-12-16T04:00:00.000Z',
-      file: blankOf('FM-POR-6'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por7-1',
-      templateId: 'tpl-por7',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AC',
-      publishedAt: '2026-12-16T04:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-12-16T04:00:00.000Z',
-      file: blankOf('FM-POR-7'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-por8-1',
-      templateId: 'tpl-por8',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ AC',
-      publishedAt: '2026-12-16T04:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-12-16T04:00:00.000Z',
-      file: blankOf('FM-POR-8'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-sg-1',
-      templateId: 'tpl-sg',
-      version: 1,
-      status: 'published',
-      note: 'Master จาก document/แบบฟอร์ม/มาตรการ SG',
-      publishedAt: '2026-12-16T04:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-12-16T04:00:00.000Z',
-      file: blankOf('FM-SG-APP'),
-      ...reviewPass,
-    },
-    {
-      id: 'ver-qn-dom-1',
-      templateId: 'tpl-qn-dom',
-      version: 1,
-      status: 'superseded',
-      note: 'ชุดแรก',
-      publishedAt: '2026-09-01T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-08-20T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-qn-dom-2',
-      templateId: 'tpl-qn-dom',
-      version: 2,
-      status: 'published',
-      note: 'เพิ่มตารางแนบ xls',
-      publishedAt: '2026-12-05T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-12-01T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-qn-exp-1',
-      templateId: 'tpl-qn-exp',
-      version: 1,
-      status: 'published',
-      note: 'Exporter + Appendix',
-      publishedAt: '2026-11-20T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-11-18T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-fee-1',
-      templateId: 'tpl-fee',
-      version: 1,
-      status: 'published',
-      note: 'FEE_NOTIFY',
-      publishedAt: '2026-10-10T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-10-08T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-open-1',
-      templateId: 'tpl-open',
-      version: 1,
-      status: 'superseded',
-      note: 'เวอร์ชันแรก',
-      publishedAt: '2026-09-15T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-09-10T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-open-2',
-      templateId: 'tpl-open',
-      version: 2,
-      status: 'published',
-      note: 'ปรับข้อความ Pre-notify',
-      publishedAt: '2026-12-08T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-12-06T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-invite-1',
-      templateId: 'tpl-invite',
-      version: 1,
-      status: 'published',
-      note: 'จากโฟลเดอร์ 74 หนังสือเชิญประชุม',
-      publishedAt: '2026-11-01T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-10-28T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-agenda-1',
-      templateId: 'tpl-agenda',
-      version: 1,
-      status: 'published',
-      note: 'หน้าปก + วาระ 1-2-4',
-      publishedAt: '2026-11-01T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-10-28T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-    {
-      id: 'ver-minute-1',
-      templateId: 'tpl-minute',
-      version: 1,
-      status: 'published',
-      note: 'รายงานการประชุมมาตรฐาน',
-      publishedAt: '2026-11-01T09:00:00.000Z',
-      publishedBy: 'admin',
-      createdAt: '2026-10-28T09:00:00.000Z',
-      file: emptyFile(),
-      ...reviewWait,
-    },
-  ];
+      createdAt: stamped,
+      file,
+      ...review,
+    });
+  }
 
   return { templates, versions };
 }
@@ -1104,6 +817,7 @@ export function variableGroupLabel(group: TemplateVariableGroup): string {
   if (group === 'margin') return 'ส่วนต่างราคา';
   if (group === 'case') return 'คดี/มาตรการ';
   if (group === 'pledge') return 'คำรับรอง';
+  if (group === 'docs') return 'เอกสารแนบ';
   return 'อื่น ๆ';
 }
 
@@ -1244,7 +958,8 @@ span.s8 { font-family: "Segoe UI Symbol", "Apple Symbols", sans-serif !important
   return html;
 }
 
-const workingHtmlKey = 'dft-template-working-html-v5';
+/** v6 = Master มีโทเคน {{var}} ฝังใน preview แล้ว (ปร.1) */
+const workingHtmlKey = 'dft-template-working-html-v8';
 
 type WorkingHtmlMap = Record<string, string>;
 

@@ -7,6 +7,8 @@ import {
   ExternalParty,
   FormMeasureMap,
   InterestPurpose,
+  MeasureReviewType,
+  MeasureStepDuration,
   Ministry,
   OrgUnit,
   PartyType,
@@ -16,11 +18,14 @@ import {
   StaffSeed,
   SystemRole,
   TechSector,
+  TradeMeasure,
   seedBodyTypes,
   seedDemoAccounts,
   seedExternalParties,
   seedFormMaps,
   seedInterestPurposes,
+  seedMeasureReviewTypes,
+  seedMeasureStepDurations,
   seedMinistries,
   seedOrgUnits,
   seedPartyTypes,
@@ -30,6 +35,7 @@ import {
   seedStaff,
   seedSystemRoles,
   seedTechSectors,
+  seedTradeMeasures,
   isSystemLocked,
   SystemLockKind,
 } from './org-settings-seed';
@@ -48,11 +54,23 @@ export type OrgSettingsState = {
   interestPurposes: InterestPurpose[];
   externalParties: ExternalParty[];
   formMaps: FormMeasureMap[];
+  tradeMeasures: TradeMeasure[];
+  stepDurations: MeasureStepDuration[];
+  reviewTypes: MeasureReviewType[];
   demoAccounts: DemoAccount[];
+  /** ติดตามเวอร์ชัน seed ระยะเวลา — bump เมื่อบังคับแทนที่ชุดเก่า */
+  stepDurationSeedVersion?: string;
+  /** ติดตามเวอร์ชัน seed ชนิดทบทวน / เงื่อนไข */
+  reviewSeedVersion?: string;
 };
 
-/** bump เมื่อ seed โครงสร้างเปลี่ยน เพื่อให้โหลดชุดใหม่แทน cache เก่า */
-const storageKey = 'dft-org-settings-v5';
+/**
+ * bump เมื่อ seed โครงสร้างเปลี่ยน เพื่อให้โหลดชุดใหม่แทน cache เก่า
+ * v11 = เพิ่มชนิดทบทวน + เงื่อนไขต่อมาตรการ
+ */
+const storageKey = 'dft-org-settings-v11';
+const stepDurationSeedVersion = 'step-durations-per-measure-v2';
+const reviewSeedVersion = 'review-types-conditions-v1';
 
 function cloneSeed(): OrgSettingsState {
   return {
@@ -69,7 +87,12 @@ function cloneSeed(): OrgSettingsState {
     interestPurposes: structuredClone(seedInterestPurposes),
     externalParties: structuredClone(seedExternalParties),
     formMaps: structuredClone(seedFormMaps),
+    tradeMeasures: structuredClone(seedTradeMeasures),
+    stepDurations: structuredClone(seedMeasureStepDurations),
+    reviewTypes: structuredClone(seedMeasureReviewTypes),
     demoAccounts: structuredClone(seedDemoAccounts),
+    stepDurationSeedVersion,
+    reviewSeedVersion,
   };
 }
 
@@ -79,6 +102,20 @@ function readStored(): OrgSettingsState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as OrgSettingsState;
     if (!parsed?.ministries?.length || !parsed?.orgUnits?.length) return null;
+    if (!parsed.tradeMeasures?.length) parsed.tradeMeasures = structuredClone(seedTradeMeasures);
+    if (parsed.stepDurationSeedVersion !== stepDurationSeedVersion) {
+      parsed.stepDurations = structuredClone(seedMeasureStepDurations);
+      parsed.stepDurationSeedVersion = stepDurationSeedVersion;
+    }
+    if (parsed.reviewSeedVersion !== reviewSeedVersion || !parsed.reviewTypes?.length) {
+      parsed.reviewTypes = structuredClone(seedMeasureReviewTypes);
+      parsed.reviewSeedVersion = reviewSeedVersion;
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(parsed));
+    } catch {
+      /* private browsing */
+    }
     return parsed;
   } catch {
     return null;
@@ -103,6 +140,9 @@ export class OrgSettingsStore {
   readonly interestPurposes = computed(() => this.state().interestPurposes);
   readonly externalParties = computed(() => this.state().externalParties);
   readonly formMaps = computed(() => this.state().formMaps);
+  readonly tradeMeasures = computed(() => this.state().tradeMeasures);
+  readonly stepDurations = computed(() => this.state().stepDurations);
+  readonly reviewTypes = computed(() => this.state().reviewTypes);
   readonly demoAccounts = computed(() => this.state().demoAccounts);
   readonly flash = computed(() => this.notice());
 
@@ -121,6 +161,9 @@ export class OrgSettingsStore {
       proxyPowers: s.proxyPowers.length,
       external: s.externalParties.length,
       forms: s.formMaps.length,
+      measures: s.tradeMeasures.length,
+      stepDurations: s.stepDurations.length,
+      reviewTypes: s.reviewTypes.length,
       demos: s.demoAccounts.length,
     };
   });
@@ -658,6 +701,141 @@ export class OrgSettingsStore {
     const list = this.state().formMaps.filter((item) => item.formCode !== (previousCode || formCode));
     if (list.some((item) => item.formCode === formCode)) return 'รหัสแบบซ้ำ';
     this.persist({ ...this.state(), formMaps: [...list, { ...row, formCode, typicalApplicant: row.typicalApplicant.trim() }] }, previousCode ? 'แก้ไขแมปแบบแล้ว' : 'เพิ่มแมปแบบแล้ว');
+    return null;
+  }
+
+  toggleMeasure(code: string): void {
+    const tradeMeasures = this.state().tradeMeasures.map((row) =>
+      row.code === code ? { ...row, active: !row.active } : row,
+    );
+    this.persist({ ...this.state(), tradeMeasures }, `อัปเดตมาตรการ ${code}`);
+  }
+
+  upsertMeasure(row: TradeMeasure, previousCode?: string): string | null {
+    const code = row.code.trim().toUpperCase();
+    if (!code || !row.nameTh.trim()) return 'กรุณากรอกรหัสและชื่อมาตรการ';
+    const list = this.state().tradeMeasures.filter((item) => item.code !== (previousCode || code));
+    if (list.some((item) => item.code === code)) return 'รหัสมาตรการซ้ำ';
+    this.persist(
+      {
+        ...this.state(),
+        tradeMeasures: [...list, { ...row, code, nameTh: row.nameTh.trim(), nameEn: row.nameEn.trim(), note: row.note.trim() }],
+      },
+      previousCode ? 'แก้ไขมาตรการแล้ว' : 'เพิ่มมาตรการแล้ว',
+    );
+    return null;
+  }
+
+  removeMeasure(code: string): string | null {
+    const locked = this.guardSystem('measure', code);
+    if (locked) return locked;
+    const used = this.state().formMaps.some((row) => row.measures.includes(code));
+    if (used) return 'ลบไม่ได้ — ยังถูกใช้ในแมปแบบคำขอ';
+    this.persist(
+      { ...this.state(), tradeMeasures: this.state().tradeMeasures.filter((row) => row.code !== code) },
+      'ลบมาตรการแล้ว',
+    );
+    return null;
+  }
+
+  toggleStepDuration(id: string): void {
+    const stepDurations = this.state().stepDurations.map((row) =>
+      row.id === id ? { ...row, active: !row.active } : row,
+    );
+    this.persist({ ...this.state(), stepDurations }, `อัปเดตระยะเวลา ${id}`);
+  }
+
+  upsertStepDuration(row: MeasureStepDuration, previousId?: string): string | null {
+    const id = row.id.trim().toUpperCase();
+    const measureCode = row.measureCode.trim().toUpperCase();
+    if (!id || !row.stepLabel.trim()) return 'กรุณากรอกรหัสและชื่อขั้นตอน';
+    if (!measureCode) return 'กรุณาเลือกมาตรการ';
+    if (!(row.value >= 0) || !row.unit) return 'กรุณาระบุระยะเวลาให้ถูกต้อง';
+    const list = this.state().stepDurations.filter((item) => item.id !== (previousId || id));
+    if (list.some((item) => item.id === id)) return 'รหัสซ้ำ';
+    const next: MeasureStepDuration = {
+      ...row,
+      id,
+      measureCode,
+      stageCode: row.stageCode.trim(),
+      phaseLabel: row.phaseLabel.trim(),
+      stepLabel: row.stepLabel.trim(),
+      legalBasis: row.legalBasis.trim(),
+      note: row.note.trim(),
+    };
+    this.persist(
+      {
+        ...this.state(),
+        stepDurations: [...list, next].sort(
+          (a, b) => a.measureCode.localeCompare(b.measureCode) || a.sort - b.sort || a.id.localeCompare(b.id),
+        ),
+      },
+      previousId ? 'แก้ไขระยะเวลาขั้นตอนแล้ว' : 'เพิ่มระยะเวลาขั้นตอนแล้ว',
+    );
+    return null;
+  }
+
+  removeStepDuration(id: string): string | null {
+    const locked = this.guardSystem('stepDuration', id);
+    if (locked) return locked;
+    this.persist(
+      { ...this.state(), stepDurations: this.state().stepDurations.filter((row) => row.id !== id) },
+      'ลบระยะเวลาขั้นตอนแล้ว',
+    );
+    return null;
+  }
+
+  toggleReviewType(code: string): void {
+    const reviewTypes = this.state().reviewTypes.map((row) =>
+      row.code === code ? { ...row, active: !row.active } : row,
+    );
+    this.persist({ ...this.state(), reviewTypes }, `อัปเดตชนิดทบทวน ${code}`);
+  }
+
+  upsertReviewType(row: MeasureReviewType, previousCode?: string): string | null {
+    const code = row.code.trim().toUpperCase();
+    const measureCode = row.measureCode.trim().toUpperCase();
+    if (!code || !row.labelTh.trim()) return 'กรุณากรอกรหัสและชื่อชนิดทบทวน';
+    if (!measureCode) return 'กรุณาเลือกมาตรการ';
+    const list = this.state().reviewTypes.filter((item) => item.code !== (previousCode || code));
+    if (list.some((item) => item.code === code)) return 'รหัสชนิดทบทวนซ้ำ';
+    const next: MeasureReviewType = {
+      ...row,
+      code,
+      measureCode,
+      labelTh: row.labelTh.trim(),
+      legalArticle: row.legalArticle.trim(),
+      formCodes: row.formCodes.map((item) => item.trim()).filter(Boolean),
+      note: row.note.trim(),
+      conditions: (row.conditions ?? []).map((item, index) => ({
+        ...item,
+        id: (item.id || `${code}-C${index + 1}`).trim().toUpperCase(),
+        labelTh: item.labelTh.trim(),
+        failMessageTh: item.failMessageTh.trim(),
+        customText: (item.customText || '').trim(),
+        partyRoles: (item.partyRoles ?? []).map((role) => role.trim()).filter(Boolean),
+        sort: item.sort || index + 1,
+      })),
+    };
+    this.persist(
+      {
+        ...this.state(),
+        reviewTypes: [...list, next].sort(
+          (a, b) => a.measureCode.localeCompare(b.measureCode) || a.sort - b.sort || a.code.localeCompare(b.code),
+        ),
+      },
+      previousCode ? 'แก้ไขชนิดทบทวนแล้ว' : 'เพิ่มชนิดทบทวนแล้ว',
+    );
+    return null;
+  }
+
+  removeReviewType(code: string): string | null {
+    const locked = this.guardSystem('reviewType', code);
+    if (locked) return locked;
+    this.persist(
+      { ...this.state(), reviewTypes: this.state().reviewTypes.filter((row) => row.code !== code) },
+      'ลบชนิดทบทวนแล้ว',
+    );
     return null;
   }
 

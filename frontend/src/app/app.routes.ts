@@ -39,12 +39,15 @@ import { AdminUsersPage } from './pages/admin/admin-users-page';
 import { AdminUserFormPage } from './pages/admin/admin-user-form-page';
 import { AdminRegistrantDetailPage } from './pages/admin/admin-registrant-detail-page';
 import { AdminRegistrantsPage } from './pages/admin/admin-registrants-page';
+import { AdminFormMeasureMapPage } from './pages/admin/admin-form-measure-map-page';
 import { AdminOrgSettingsPage } from './pages/admin/admin-org-settings-page';
 import { AdminStaffPage } from './pages/admin/admin-staff-page';
 import { AdminStaffDetailPage } from './pages/admin/admin-staff-detail-page';
 import { AdminStaffFormPage } from './pages/admin/admin-staff-form-page';
 import { AdminSystemSettingsPage } from './pages/admin/admin-system-settings-page';
 import { AdminAuditLogPage } from './pages/admin/admin-audit-log-page';
+import { AdminTemplatesPage } from './pages/admin/admin-templates-page';
+import { AdminWorkspacePage } from './pages/admin/admin-workspace-page';
 import { StaffPasswordPage } from './pages/admin/staff-password-page';
 
 export const routes: Routes = [
@@ -123,6 +126,7 @@ export const routes: Routes = [
   { path: 'admin/registrants', component: AdminRegistrantsPage },
   { path: 'admin/registrants/:id', component: AdminRegistrantDetailPage },
   { path: 'admin/org-settings', component: AdminOrgSettingsPage },
+  { path: 'admin/form-measure-map', component: AdminFormMeasureMapPage },
   { path: 'admin/staff', component: AdminStaffPage },
   { path: 'admin/staff/new', component: AdminStaffFormPage },
   { path: 'admin/staff/:id', component: AdminStaffDetailPage },
@@ -131,5 +135,11 @@ export const routes: Routes = [
   { path: 'admin/system/s3', component: AdminSystemSettingsPage, data: { tab: 's3' } },
   { path: 'admin/system/smtp', component: AdminSystemSettingsPage, data: { tab: 'smtp' } },
   { path: 'admin/system/audit-log', component: AdminAuditLogPage },
+  { path: 'admin/templates', redirectTo: '/admin/form-templates', pathMatch: 'full' },
+  { path: 'admin/form-templates', component: AdminTemplatesPage, data: { page: 'form' } },
+  { path: 'admin/notification-templates', component: AdminTemplatesPage, data: { page: 'notify' } },
+  { path: 'admin/confidential', component: AdminWorkspacePage, data: { kind: 'confidential' } },
+  { path: 'admin/cases', component: AdminWorkspacePage, data: { kind: 'cases' } },
+  { path: 'admin/dashboard', component: AdminWorkspacePage, data: { kind: 'dashboard' } },
   { path: 'design-system', component: DesignSystemPage },
 ];

@@ -27,8 +27,9 @@ export class MenuGroup {
     if (this.title === 'คำร้อง') return 'petition';
     if (this.title === 'ระบบ Task Management') return 'tasks';
     if (this.title === 'จัดเก็บเอกสารอิเล็กทรอนิกส์') return 'archive';
-    if (this.title === 'ตั้งค่าระบบ') return 'settings';
+    if (this.title === 'ตั้งค่าระบบ' || this.title === 'ตั้งค่าข้อมูลหลัก') return 'settings';
     if (this.title === 'จัดการผู้ใช้งาน') return 'tasks';
+    if (this.title === 'กำกับดูแล') return 'investigate';
     return '';
   }
 

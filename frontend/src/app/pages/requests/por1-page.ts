@@ -33,6 +33,19 @@ import { FilledUpload } from './filled-upload';
 import { caseFormExtra } from './case-form';
 import { cvdChosen, readFilingIntent } from './filing-intent';
 import { downloadFormTemplate } from './form-template';
+import {
+  applyRecommendedVariables,
+  buildMergeValues,
+  getTemplate,
+  getWorkingHtml,
+  listVariables,
+  masterPreviewHtmlUrl,
+  mergeTemplateHtml,
+  normalizeMasterHtml,
+  resolveLatestPublished,
+  tokenOf,
+  useLatestTemplate,
+} from '../admin/document-template-store';
 import { requestForms } from './form-catalog';
 import { CaseDossier, type DossierTab } from './case-dossier';
 import { Por2Page } from './por2-page';
@@ -26939,9 +26952,170 @@ window.onload=function(){
   protected formView = false;
   protected formRef = '';
   private sampleCase: ListedCase | null = null;
+  /** แถบแสดงแม่แบบที่ฟอร์มนี้ดึงมาใช้ (จากหน้า admin แม่แบบฟอร์ม) */
+  protected fromTemplateAdmin = false;
+  protected templateInfo: { code: string; version: number; fileName: string; varCount: number } | null = null;
+  protected templateSnapNote = '';
 
   protected get formCase(): string {
     return findListedCase(this.returnCase)?.code || this.returnCase;
+  }
+
+  private bindPublishedTemplate(): void {
+    const resolved = resolveLatestPublished('FM-POR-1');
+    if (!resolved?.version.file) {
+      this.templateInfo = null;
+      return;
+    }
+    const vars = listVariables(resolved.template.id).filter((row) => row.enabled);
+    this.templateInfo = {
+      code: resolved.template.code,
+      version: resolved.version.version,
+      fileName: resolved.version.file.fileName,
+      varCount: vars.length,
+    };
+    if (this.fromTemplateAdmin) {
+      const snap = useLatestTemplate('FM-POR-1', `เปิดแบบฟอร์มปร.1 · เคส ${this.formCase || this.refId || 'ใหม่'}`);
+      this.templateSnapNote = snap
+        ? `ดึงแม่แบบ v${snap.version} แล้ว (snapshot) — ค่าในฟอร์มด้านล่างคือข้อมูลเคสที่จะไปแทนตัวแปร`
+        : '';
+    }
+  }
+
+  protected openTemplateAdmin(): void {
+    void this.router.navigate(['/admin/form-templates']);
+  }
+
+  protected openTemplateFile(): void {
+    const url = resolveLatestPublished('FM-POR-1')?.version.file?.fileUrl;
+    if (url) window.open(url, '_blank', 'noopener');
+  }
+
+  /** รวมชื่อไฟล์แนบเป็นรายการเลขลำดับ — ใช้แทนในแม่แบบ ไม่ใส่เนื้อไฟล์ */
+  private formatDocNames(names: string[]): string {
+    const unique = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
+    if (!unique.length) return '—';
+    return unique.map((name, i) => `${i + 1}) ${name}`).join('\n');
+  }
+
+  /** ถุงข้อมูลฟอร์ม — ตรงกับ sourceField ของตัวแปรแม่แบบ เช่น por1.company */
+  private buildTemplateFormBag(): Record<string, unknown> {
+    const hsRow = this.goodsCompare.find((row) => row.item.includes('2.1.1'))?.subject || '';
+    const makers = this.makers
+      .map((row) => row.name)
+      .filter(Boolean)
+      .join(', ');
+    const marginRows = this.marginCountries
+      .map((row) => `${row.name}: ปกติ ${row.normal} · ส่งออก ${row.exportPrice} · ส่วนเหลื่อม ${row.margin} (${row.rate}%)`)
+      .join('\n');
+    this.ensureOpenEditionFiles();
+    this.ensureClosedEditionFiles();
+    const annexNames = this.realFilingAnnex().map((file) => file.name);
+    const openNames = this.extrasOf(OPEN_EDITION_KIND).map((file) => file.name || file.title);
+    const closedNames = this.extrasOf(CLOSED_EDITION_KIND).map((file) => file.name || file.title);
+    const tick = (on: boolean) => (on ? '☑' : '☐');
+    return {
+      por1: {
+        company: this.company,
+        nationality: this.nationality,
+        address: this.address,
+        phone: this.phone,
+        fax: this.fax,
+        email: this.email,
+        agent: this.agent,
+        filing: this.filing,
+        marks: {
+          filingSelf: tick(this.filing === 'self'),
+          filingAll: tick(this.filing === 'all'),
+          filingPart: tick(this.filing === 'part'),
+          measureAd: tick(!!this.wantDumping),
+          measureCvd: tick(!!this.wantSubsidy),
+        },
+        goodsDetail: this.goodsDetail,
+        goodsCompare: this.goodsCompare.map((row) => row.subject || row.like).filter(Boolean).join(' / '),
+        hs: hsRow || '7208, 7211, 7225, 7226',
+        countries: this.countries.join(', '),
+        dutyRate: '0–5%',
+        makers,
+        parties: {
+          producers: this.partyLines('producers'),
+          importers: this.partyLines('importers', 12),
+        },
+        marginUnit: this.marginUnit,
+        marginCountries: marginRows,
+        pledgeSigner: this.signer || this.signerPrint,
+        pledgeText: this.pledgeText,
+        docs: {
+          annexNames: this.formatDocNames(annexNames),
+          openNames: this.formatDocNames(openNames.length ? openNames : OPEN_EDITION_FILES.map((f) => f.name)),
+          closedNames: this.formatDocNames(closedNames.length ? closedNames : CLOSED_EDITION_FILES.map((f) => f.name)),
+        },
+      },
+      filing: {
+        ref: this.refId || this.formRef || this.formCase,
+        measure: this.wantSubsidy && this.wantDumping ? 'AD+CVD' : this.wantSubsidy ? 'CVD' : 'AD',
+        baseRef: this.formCase || this.refId,
+      },
+    };
+  }
+
+  /** ดึง HTML แม่แบบที่มีโทเคน แล้วแทนด้วยค่าจากฟอร์มที่กรอก */
+  protected async openMergedTemplatePreview(): Promise<void> {
+    const tpl = getTemplate('FM-POR-1');
+    if (!tpl) {
+      window.alert('ยังไม่มีแม่แบบ FM-POR-1');
+      return;
+    }
+    let vars = listVariables(tpl.id).filter((row) => row.enabled);
+    if (
+      !vars.some((row) => row.key.startsWith('docs.')) ||
+      !vars.some((row) => row.key === 'applicant.filing_self_mark')
+    ) {
+      applyRecommendedVariables(tpl.id);
+      vars = listVariables(tpl.id).filter((row) => row.enabled);
+    }
+    if (!vars.length) {
+      window.alert('ยังไม่มีตัวแปรในแม่แบบ — ไปตั้งค่าแม่แบบแล้วกด «ใส่ตัวแปรแนะนำ»');
+      return;
+    }
+    let html = getWorkingHtml(tpl.id);
+    if (!html) {
+      try {
+        const res = await fetch(masterPreviewHtmlUrl('FM-POR-1'));
+        if (res.ok) {
+          const parts = normalizeMasterHtml(await res.text());
+          html = parts.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1]?.trim() || parts;
+        }
+      } catch {
+        html = '';
+      }
+    }
+    if (!html) {
+      window.alert('ยังไม่มีเอกสารพรีวิวแม่แบบ — ไปขั้นตัวแปรแล้วกด «เปิดดู Master» + แทรกโทเคน + บันทึก');
+      return;
+    }
+    const values = buildMergeValues(vars, this.buildTemplateFormBag());
+    const filled = mergeTemplateHtml(html, values, { keepMissing: true });
+    const missing = vars.filter((row) => row.required && html.includes(tokenOf(row.key)) === false);
+    const win = window.open('', '_blank', 'noopener');
+    if (!win) {
+      window.alert('เปิดหน้าต่างพรีวิวไม่ได้ — อนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ปร.1 เติมค่าจากฟอร์ม</title>
+<style>
+@page{size:A4;margin:20mm 18mm}
+body{margin:0;padding:20mm 18mm;background:#fff;color:#000;font-family:"TH Sarabun New","TH SarabunPSK","Cordia New",serif;font-size:16pt;line-height:1.5}
+.banner{position:sticky;top:0;z-index:2;margin:-20mm -18mm 16px;padding:10px 18mm;background:#0E2346;color:#fff;font-size:14px;font-family:system-ui,sans-serif}
+.banner code{background:rgba(255,255,255,.15);padding:1px 6px;border-radius:4px}
+.por-title-box,.por-textbox{border:1px solid #000;padding:8px 12px;margin:8px 0}
+table{border-collapse:collapse;max-width:100%}
+</style></head><body>
+<div class="banner">เอกสารจากแม่แบบที่เติมค่าตามแบบฟอร์มนี้ · ตัวแปร ${vars.length} · แทรกในแม่แบบแล้ว ${vars.filter((v) => html.includes(tokenOf(v.key))).length}${missing.length ? ` · ยังไม่ได้วางโทเคนบังคับ ${missing.length} รายการ` : ''}</div>
+${filled}
+</body></html>`);
+    win.document.close();
+    useLatestTemplate('FM-POR-1', `พรีวิวเติมค่าจากฟอร์ม · เคส ${this.formCase || this.refId || 'ใหม่'}`);
   }
 
   protected fixReason(anchor: string): string {
@@ -27836,6 +28010,8 @@ window.onload=function(){
     this.armScreenCheck();
     if (!this.reviewRole && this.route.snapshot.queryParamMap.get('consult') === '1') this.openConsult();
     this.formView = this.route.snapshot.queryParamMap.get('view') === '1' && !!this.returnCase;
+    this.fromTemplateAdmin = this.route.snapshot.queryParamMap.get('fromTemplate') === '1';
+    this.bindPublishedTemplate();
     const owned = findListedCase(this.returnCase);
     if (this.formView || (!this.reviewRole && owned?.filer === this.accounts.username)) this.applyCaseForm();
     if (!this.reviewRole && this.route.snapshot.queryParamMap.get('revise') === '1') this.startRevise();

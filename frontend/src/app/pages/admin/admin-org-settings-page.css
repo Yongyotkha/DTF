@@ -1,3 +1,29 @@
+/* ฝังใน hub แบบคำขอและมาตรการ — ซ่อนโครงหน้าองค์กร */
+:host.org-settings--embed {
+  display: block;
+}
+
+:host.org-settings--embed .admin,
+:host.org-settings--embed .admin__body,
+:host.org-settings--embed main {
+  display: contents;
+}
+
+:host.org-settings--embed app-top-header,
+:host.org-settings--embed app-side-nav,
+:host.org-settings--embed .admin__head,
+:host.org-settings--embed .admin__tabs-row,
+:host.org-settings--embed .org-flash {
+  display: none !important;
+}
+
+.org-embed__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* โฮสต์สำหรับ app-loading mode="section" — หน้าอื่นคัดลอกคลาสนี้ไปใช้ */
 .loading-host,
 .org-content {

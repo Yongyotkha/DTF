@@ -1,0 +1,1149 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าข้อมูลหลัก" active="แบบคำขอและมาตรการ" />
+    <main>
+      <header class="admin__head">
+        <div>
+          <p class="fmap__eyebrow">ตั้งค่าข้อมูลหลัก</p>
+          <h1>แบบคำขอและมาตรการ</h1>
+          <p>ศูนย์กลางตั้งค่า ปร. / มาตรการ / ระยะเวลาและทบทวน / แม่แบบ และข้อมูลหลักที่ใช้กับมาตรการ</p>
+        </div>
+        <div class="org-head-actions">
+          @if (currentTab() === 'map') {
+            <app-button class="icon-before" type="outline" label="ส่งออกไฟล์ CSV" (click)="exportCsv()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 4v10M8 11l4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </app-button>
+            <app-button class="icon-before" type="primary" label="เพิ่มแมป" (click)="openAddMap()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </app-button>
+          }
+          @if (currentTab() === 'measures') {
+            <app-button class="icon-before" type="primary" label="เพิ่มมาตรการ" (click)="openAddMeasure()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </app-button>
+          }
+          @if (isTimingTab() && timingPanel() === 'steps') {
+            <app-button class="icon-before" type="primary" label="เพิ่มระยะเวลา" (click)="openAddDuration()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </app-button>
+          }
+          @if (isTimingTab() && timingPanel() === 'reviews') {
+            <app-button class="icon-before" type="primary" label="เพิ่มทบทวน" (click)="openAddReview()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </app-button>
+          }
+          @if (currentTab() === 'templates') {
+            <app-button type="primary" label="จัดการแม่แบบ" (click)="openTemplateWizard()" />
+          }
+        </div>
+      </header>
+
+      @if (store.flash()) {
+        <p class="org-flash" role="status">{{ store.flash() }}</p>
+      }
+
+      <div class="admin__tabs-row org-tabs-row">
+        <div class="admin__tabs-scroll">
+          <app-tabs class="admin__tabs org-tabs" line [labels]="tabLabels" [selected]="tab()" (activeChange)="setTab($event)" />
+        </div>
+      </div>
+
+      @if (currentTab() === 'map') {
+        <section class="fmap-concept fmap-concept--single" aria-label="ตั้งค่าที่เกี่ยวข้อง">
+          <div>
+            <h2>ตั้งค่าที่เกี่ยวข้องอยู่ที่ไหน</h2>
+            <p>
+              ระยะเวลาขั้นตอนและทบทวน/เงื่อนไข → <strong>ตั้งค่าระยะเวลามาตรการ</strong>
+              · ไฟล์แม่แบบทั้งกระบวนการ → <strong>แม่แบบเอกสาร</strong>
+              · คณะพิจารณา · สิทธิ์มอบอำนาจ · ผู้มีส่วนได้เสีย · หน่วยงานภายนอก อยู่ในแท็บถัดไป
+            </p>
+          </div>
+        </section>
+
+        <section class="org-filters" [class.org-filters--collapsed]="!filterOpen()" aria-label="ตัวกรองข้อมูล">
+          <div class="org-filters__head">
+            <button type="button" class="org-filters__toggle" [attr.aria-expanded]="filterOpen()" (click)="toggleFilter()">
+              <img src="assets/icons/chevron-down.svg" width="20" height="20" alt="" [class.org-rot]="filterOpen()" />
+              <span>ตัวกรองข้อมูล</span>
+              @if (!filterOpen()) {
+                <span class="org-filters__hint">กดเพื่อแสดง</span>
+              }
+            </button>
+          </div>
+          @if (filterOpen()) {
+            <div class="org-filters__row" (keydown)="onFilterKeydown($event)">
+              <div class="org-filters__fields">
+                <app-input-field
+                  class="org-filters__search block"
+                  kind="search"
+                  label="คำค้นหา"
+                  [labelled]="true"
+                  placeholder="รหัสแบบ / มาตรการ / ผู้ยื่น"
+                  [editable]="true"
+                  [value]="queryDraft()"
+                  (valueChange)="queryDraft.set($event)"
+                />
+                <app-prefix-field
+                  class="org-filters__status block"
+                  label="สถานะ"
+                  [required]="false"
+                  [includeBlank]="false"
+                  [options]="statusOptions"
+                  [value]="statusDraft()"
+                  (valueChange)="statusDraft.set($event)"
+                />
+              </div>
+              <div class="org-filters__actions">
+                <app-button type="outline" label="ล้างตัวกรอง" (click)="clearFilter()" />
+                <app-button type="primary" label="ค้นหา" (click)="search()" />
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="admin__card org-table-card">
+          <div class="org-table-head">
+            <h2>รายการแมป</h2>
+            <span>{{ filtered().length }} รายการ</span>
+          </div>
+          <div class="admin__table-wrap">
+            <table class="admin__table">
+              <thead>
+                <tr>
+                  <th>ลำดับ</th>
+                  <th>แบบ</th>
+                  <th>มาตรการ</th>
+                  <th>ชนิด</th>
+                  <th>ผู้ยื่นหลักโดยทั่วไป</th>
+                  <th>สถานะ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.formCode; let i = $index) {
+                  <tr>
+                    <td>{{ rowIndex(i) }}</td>
+                    <td>{{ row.formCode }}</td>
+                    <td>{{ measureText(row.measures) }}</td>
+                    <td>{{ row.filingKind === 'new' ? 'ใหม่' : 'ทบทวน' }}</td>
+                    <td>{{ row.typicalApplicant }}</td>
+                    <td>
+                      <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="activeLabel(row.active)" />
+                    </td>
+                    <td>
+                      <div class="admin__acts">
+                        <button
+                          type="button"
+                          class="admin__switch"
+                          [class.admin__switch--on]="row.active"
+                          (click)="store.toggleForm(row.formCode)"
+                        >
+                          <span class="admin__switch-knob"></span>
+                        </button>
+                        <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="openEditMap(row.formCode)">
+                          <img src="assets/icons/edit.svg" width="20" height="20" alt="" />
+                        </button>
+                        @if (canDeleteMap(row.formCode)) {
+                          <button
+                            type="button"
+                            class="admin__icon admin__icon--danger"
+                            aria-label="ลบ"
+                            (click)="askDeleteMap(row.formCode)"
+                          >
+                            <img src="assets/icons/delete.svg" width="20" height="20" alt="" />
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="admin__empty" colspan="7">ไม่พบข้อมูลตามเงื่อนไข</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="org-table-foot">
+            <div class="org-table-foot__meta">
+              <label class="org-page-size">
+                <span>หน้าละ</span>
+                <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
+                  @for (size of pageSizeOptions; track size) {
+                    <option [value]="size" [selected]="pageSize() === size">{{ size }}</option>
+                  }
+                </select>
+              </label>
+              <p>แสดง {{ rows().length }} จาก {{ filtered().length }} รายการ</p>
+            </div>
+            <nav class="admin__pages" aria-label="หน้า">
+              <button type="button" class="admin__page-arrow" [disabled]="page() <= 1" (click)="setPage(page() - 1)" aria-label="ก่อนหน้า">
+                <svg viewBox="0 0 24 24"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+              </button>
+              @for (item of pages(); track item) {
+                <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">
+                  {{ item }}
+                </button>
+              }
+              <button
+                type="button"
+                class="admin__page-arrow"
+                [disabled]="page() >= pageCount()"
+                (click)="setPage(page() + 1)"
+                aria-label="ถัดไป"
+              >
+                <svg viewBox="0 0 24 24"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+              </button>
+            </nav>
+          </footer>
+        </section>
+      }
+
+      @if (currentTab() === 'measures') {
+        <section class="admin__card org-table-card">
+          <div class="org-table-head">
+            <h2>รายการมาตรการ</h2>
+            <span>{{ store.tradeMeasures().length }} รายการ</span>
+          </div>
+          <p class="fmap-lead">รหัสมาตรการที่ใช้ในแมปแบบคำขอและแม่แบบฟอร์ม — เปิด/ปิดได้เมื่อยังไม่พร้อมใช้งาน</p>
+          <div class="admin__table-wrap">
+            <table class="admin__table">
+              <thead>
+                <tr>
+                  <th>รหัส</th>
+                  <th>ชื่อไทย</th>
+                  <th>ชื่ออังกฤษ</th>
+                  <th>หมายเหตุ</th>
+                  <th>สถานะ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of store.tradeMeasures(); track row.code) {
+                  <tr>
+                    <td><strong>{{ row.code }}</strong></td>
+                    <td>{{ row.nameTh }}</td>
+                    <td>{{ row.nameEn }}</td>
+                    <td>{{ row.note || '—' }}</td>
+                    <td>
+                      <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="activeLabel(row.active)" />
+                    </td>
+                    <td>
+                      <div class="admin__acts">
+                        <button
+                          type="button"
+                          class="admin__switch"
+                          [class.admin__switch--on]="row.active"
+                          (click)="store.toggleMeasure(row.code)"
+                        >
+                          <span class="admin__switch-knob"></span>
+                        </button>
+                        <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="openEditMeasure(row.code)">
+                          <img src="assets/icons/edit.svg" width="20" height="20" alt="" />
+                        </button>
+                        @if (canDeleteMeasure(row.code)) {
+                          <button
+                            type="button"
+                            class="admin__icon admin__icon--danger"
+                            aria-label="ลบ"
+                            (click)="askDeleteMeasure(row.code)"
+                          >
+                            <img src="assets/icons/delete.svg" width="20" height="20" alt="" />
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="admin__empty" colspan="6">ยังไม่มีมาตรการ</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (isTimingTab()) {
+        <section class="fmap-timing" aria-label="ตั้งค่าระยะเวลามาตรการ">
+          <div class="fmap-timing__intro">
+            <div>
+              <h2 class="fmap-timing__title">ตั้งค่าระยะเวลามาตรการ — {{ measureFilter() }}</h2>
+              <p class="fmap-lead fmap-lead--tight">
+                กำหนดระยะเวลาขั้นตอน และชนิดทบทวนพร้อมเงื่อนไขที่ยื่นได้ ในหน้าเดียวกัน แยกตามมาตรการ
+              </p>
+            </div>
+            <div class="fmap-timing__stats" aria-label="สรุปจำนวน">
+              <span>{{ timingCounts().steps }} ขั้นตอน</span>
+              <span>{{ timingCounts().reviews }} ทบทวน</span>
+            </div>
+          </div>
+
+          <section class="fmap-measure-picks" aria-label="เลือกมาตรการ">
+            @for (code of measurePickOptions(); track code) {
+              <button
+                type="button"
+                class="admin__panel-tab"
+                [class.admin__panel-tab--active]="measureFilter() === code"
+                (click)="pickMeasure(code)"
+              >
+                {{ code }}
+              </button>
+            }
+          </section>
+
+          <section class="fmap-timing__panels" aria-label="เลือกประเภทการตั้งค่า">
+            <button
+              type="button"
+              class="fmap-timing__panel"
+              [class.fmap-timing__panel--active]="timingPanel() === 'steps'"
+              (click)="setTimingPanel('steps')"
+            >
+              <strong>ระยะเวลาขั้นตอน</strong>
+              <span>กรอบเวลาตามกฎหมาย / flowchart · {{ timingCounts().steps }} รายการ</span>
+            </button>
+            <button
+              type="button"
+              class="fmap-timing__panel"
+              [class.fmap-timing__panel--active]="timingPanel() === 'reviews'"
+              (click)="setTimingPanel('reviews')"
+            >
+              <strong>ทบทวน</strong>
+              <span>เปิดใช้ชนิดทบทวน · ผูกแบบฟอร์ม · เงื่อนไขยื่น · {{ timingCounts().reviews }} รายการ</span>
+            </button>
+          </section>
+
+          <section class="org-filters" [class.org-filters--collapsed]="!filterOpen()" aria-label="ตัวกรอง">
+            <div class="org-filters__head">
+              <button type="button" class="org-filters__toggle" [attr.aria-expanded]="filterOpen()" (click)="toggleFilter()">
+                <img src="assets/icons/chevron-down.svg" width="20" height="20" alt="" [class.org-rot]="filterOpen()" />
+                <span>ตัวกรองข้อมูล</span>
+                @if (!filterOpen()) {
+                  <span class="org-filters__hint">กดเพื่อแสดง</span>
+                }
+              </button>
+            </div>
+            @if (filterOpen()) {
+              <div class="org-filters__row" (keydown)="onFilterKeydown($event)">
+                <div class="org-filters__fields">
+                  <app-input-field
+                    class="org-filters__search block"
+                    kind="search"
+                    label="คำค้นหา"
+                    [labelled]="true"
+                    [placeholder]="timingPanel() === 'reviews' ? 'ชนิดทบทวน / ม. / แบบฟอร์ม / เงื่อนไข' : 'ขั้นตอน / ช่วงงาน'"
+                    [editable]="true"
+                    [value]="queryDraft()"
+                    (valueChange)="queryDraft.set($event)"
+                  />
+                  <app-prefix-field
+                    class="org-filters__status block"
+                    label="สถานะ"
+                    [required]="false"
+                    [includeBlank]="false"
+                    [options]="statusOptions"
+                    [value]="statusDraft()"
+                    (valueChange)="statusDraft.set($event)"
+                  />
+                </div>
+                <div class="org-filters__actions">
+                  <app-button class="icon-before" type="outline" label="ล้างตัวกรอง" (click)="clearFilter()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                      <path d="M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    </svg>
+                  </app-button>
+                  <app-button class="icon-before" type="primary" label="ค้นหา" (click)="search()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                      <path d="M9.6 14.4L4 20" fill="none" stroke="currentColor" stroke-linecap="round" />
+                      <path d="M14 16a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z" fill="none" stroke="currentColor" />
+                    </svg>
+                  </app-button>
+                </div>
+              </div>
+            }
+          </section>
+
+          @if (timingPanel() === 'steps') {
+            <section class="admin__card org-table-card">
+              <div class="org-table-head">
+                <h2>ระยะเวลาขั้นตอน — {{ measureFilter() }}</h2>
+                <span>{{ durationsFiltered().length }} รายการ</span>
+              </div>
+              <div class="admin__table-wrap">
+                <table class="admin__table">
+                  <thead>
+                    <tr>
+                      <th>ลำดับ</th>
+                      <th>มาตรการ</th>
+                      <th>ช่วงงาน</th>
+                      <th>ขั้นตอน</th>
+                      <th>ระยะเวลา</th>
+                      <th>ขยายได้</th>
+                      <th>สถานะ</th>
+                      <th>จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of durationRows(); track row.id; let i = $index) {
+                      <tr>
+                        <td>{{ rowIndex(i) }}</td>
+                        <td><strong>{{ row.measureCode }}</strong></td>
+                        <td>
+                          <strong>{{ row.phaseLabel }}</strong>
+                          <div class="fmap-sub">{{ row.stageCode || '—' }}</div>
+                        </td>
+                        <td>
+                          {{ row.stepLabel }}
+                          @if (row.note) {
+                            <div class="fmap-sub">{{ row.note }}</div>
+                          }
+                        </td>
+                        <td><strong>{{ durationText(row) }}</strong></td>
+                        <td>{{ durationExtendText(row) }}</td>
+                        <td>
+                          <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="activeLabel(row.active)" />
+                        </td>
+                        <td>
+                          <div class="admin__acts">
+                            <button
+                              type="button"
+                              class="admin__switch"
+                              [class.admin__switch--on]="row.active"
+                              (click)="store.toggleStepDuration(row.id)"
+                            >
+                              <span class="admin__switch-knob"></span>
+                            </button>
+                            <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="openEditDuration(row.id)">
+                              <img src="assets/icons/edit.svg" width="20" height="20" alt="" />
+                            </button>
+                            @if (canDeleteDuration(row.id)) {
+                              <button
+                                type="button"
+                                class="admin__icon admin__icon--danger"
+                                aria-label="ลบ"
+                                (click)="askDeleteDuration(row.id, row.stepLabel)"
+                              >
+                                <img src="assets/icons/delete.svg" width="20" height="20" alt="" />
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td class="admin__empty" colspan="8">ไม่พบระยะเวลาตามเงื่อนไข</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <footer class="org-table-foot">
+                <div class="org-table-foot__meta">
+                  <label class="org-page-size">
+                    <span>หน้าละ</span>
+                    <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
+                      @for (size of pageSizeOptions; track size) {
+                        <option [value]="size" [selected]="pageSize() === size">{{ size }}</option>
+                      }
+                    </select>
+                  </label>
+                  <p>แสดง {{ durationRows().length }} จาก {{ durationsFiltered().length }} รายการ</p>
+                </div>
+                <nav class="admin__pages" aria-label="หน้า">
+                  <button type="button" class="admin__page-arrow" [disabled]="page() <= 1" (click)="setPage(page() - 1)" aria-label="ก่อนหน้า">
+                    <svg viewBox="0 0 24 24"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+                  </button>
+                  @for (item of pages(); track item) {
+                    <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
+                  }
+                  <button type="button" class="admin__page-arrow" [disabled]="page() >= pageCount()" (click)="setPage(page() + 1)" aria-label="ถัดไป">
+                    <svg viewBox="0 0 24 24"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+                  </button>
+                </nav>
+              </footer>
+            </section>
+          } @else {
+            <section class="admin__card org-table-card">
+              <div class="org-table-head">
+                <h2>ทบทวน — {{ measureFilter() }}</h2>
+                <span>{{ reviewsFiltered().length }} รายการ</span>
+              </div>
+              <p class="fmap-lead">
+                เปิดใช้ชนิดทบทวนต่อมาตรการ ผูกแบบฟอร์ม (ปร.) และกำหนดเงื่อนไขที่ยื่นได้ เช่น ก่อนครบกำหนดอากร / บทบาทผู้ยื่น / มีเคสฐานแล้ว
+              </p>
+              <div class="admin__table-wrap">
+                <table class="admin__table">
+                  <thead>
+                    <tr>
+                      <th>ลำดับ</th>
+                      <th>รหัส</th>
+                      <th>ชนิดทบทวน</th>
+                      <th>หมวด</th>
+                      <th>แบบฟอร์ม</th>
+                      <th>เงื่อนไข</th>
+                      <th>สถานะ</th>
+                      <th>จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of reviewRows(); track row.code; let i = $index) {
+                      <tr>
+                        <td>{{ rowIndex(i) }}</td>
+                        <td><strong>{{ row.code }}</strong></td>
+                        <td>
+                          <strong>{{ row.labelTh }}</strong>
+                          <div class="fmap-sub">{{ row.legalArticle || '—' }}</div>
+                          @if (row.note) {
+                            <div class="fmap-sub">{{ row.note }}</div>
+                          }
+                        </td>
+                        <td>{{ categoryLabel(row.category) }}</td>
+                        <td>{{ row.formCodes.length ? row.formCodes.join(', ') : '—' }}</td>
+                        <td>
+                          <strong>{{ conditionSummary(row) }}</strong>
+                          @for (cond of row.conditions.slice(0, 2); track cond.id) {
+                            <div class="fmap-sub">{{ cond.labelTh }}</div>
+                          }
+                          @if (row.conditions.length > 2) {
+                            <div class="fmap-sub">+{{ row.conditions.length - 2 }} เงื่อนไข</div>
+                          }
+                        </td>
+                        <td>
+                          <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="activeLabel(row.active)" />
+                        </td>
+                        <td>
+                          <div class="admin__acts">
+                            <button
+                              type="button"
+                              class="admin__switch"
+                              [class.admin__switch--on]="row.active"
+                              (click)="store.toggleReviewType(row.code)"
+                            >
+                              <span class="admin__switch-knob"></span>
+                            </button>
+                            <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="openEditReview(row.code)">
+                              <img src="assets/icons/edit.svg" width="20" height="20" alt="" />
+                            </button>
+                            @if (canDeleteReview(row.code)) {
+                              <button
+                                type="button"
+                                class="admin__icon admin__icon--danger"
+                                aria-label="ลบ"
+                                (click)="askDeleteReview(row.code, row.labelTh)"
+                              >
+                                <img src="assets/icons/delete.svg" width="20" height="20" alt="" />
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td class="admin__empty" colspan="8">ไม่พบชนิดทบทวนตามเงื่อนไข</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <footer class="org-table-foot">
+                <div class="org-table-foot__meta">
+                  <label class="org-page-size">
+                    <span>หน้าละ</span>
+                    <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
+                      @for (size of pageSizeOptions; track size) {
+                        <option [value]="size" [selected]="pageSize() === size">{{ size }}</option>
+                      }
+                    </select>
+                  </label>
+                  <p>แสดง {{ reviewRows().length }} จาก {{ reviewsFiltered().length }} รายการ</p>
+                </div>
+                <nav class="admin__pages" aria-label="หน้า">
+                  <button type="button" class="admin__page-arrow" [disabled]="page() <= 1" (click)="setPage(page() - 1)" aria-label="ก่อนหน้า">
+                    <svg viewBox="0 0 24 24"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+                  </button>
+                  @for (item of pages(); track item) {
+                    <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button>
+                  }
+                  <button type="button" class="admin__page-arrow" [disabled]="page() >= pageCount()" (click)="setPage(page() + 1)" aria-label="ถัดไป">
+                    <svg viewBox="0 0 24 24"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+                  </button>
+                </nav>
+              </footer>
+            </section>
+          }
+        </section>
+      }
+
+      @if (currentTab() === 'templates') {
+        <section class="admin__card tpl-hub">
+          <header class="tpl-hub__top">
+            <div>
+              <h2>แม่แบบเอกสาร</h2>
+              <p class="tpl-hub__structure">เลือกประเภท → มาตรการ → ค้นหา/กรอง แล้วเปิด editor เพื่อใส่ตัวแปร</p>
+            </div>
+            <div class="tpl-hub__stats" aria-label="สรุปความครบ">
+              <span class="tpl-hub__pill">{{ tplViewStats().total }} รายการ</span>
+              <span class="tpl-hub__pill tpl-hub__pill--ok">พร้อม {{ tplViewStats().ready }}</span>
+              <span class="tpl-hub__pill">รอ {{ tplViewStats().pending }}</span>
+            </div>
+          </header>
+
+          <div class="tpl-hub__toolbar">
+            <div class="tpl-hub__seg" role="tablist" aria-label="ประเภทเอกสาร">
+              @for (b of tplBucketOptions; track b.key) {
+                <button
+                  type="button"
+                  class="tpl-hub__seg-btn"
+                  [class.tpl-hub__seg-btn--on]="tplBucket() === b.key"
+                  [class.tpl-hub__seg-btn--off]="bucketDisabled(b.key)"
+                  [disabled]="bucketDisabled(b.key)"
+                  [attr.title]="bucketDisabled(b.key) ? 'ไม่มีในมาตรการนี้ — ลอง AC (บร.)' : b.hint"
+                  (click)="setTplBucket(b.key)"
+                >
+                  {{ b.label }}
+                  <span class="tpl-hub__count">{{ tplBucketCounts()[b.key] || 0 }}</span>
+                </button>
+              }
+            </div>
+
+            <div class="tpl-hub__seg tpl-hub__seg--soft" role="tablist" aria-label="มาตรการ">
+              @for (m of tplMeasureOptions; track m.key) {
+                <button
+                  type="button"
+                  class="tpl-hub__seg-btn"
+                  [class.tpl-hub__seg-btn--on]="tplMeasure() === m.key"
+                  (click)="setTplMeasure(m.key)"
+                >
+                  {{ m.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <section class="tpl-hub__filters" aria-label="ค้นหาและกรองแม่แบบ">
+            <div class="tpl-hub__filters-main">
+              <app-input-field
+                class="tpl-hub__search"
+                label="ค้นหาแม่แบบ"
+                placeholder="รหัส · ชื่อเอกสาร · ขั้นตอน · ปค./บร."
+                [editable]="true"
+                [value]="tplQuery()"
+                (valueChange)="setTplQuery($event)"
+              />
+              <div class="tpl-hub__filter-side">
+                <span class="tpl-hub__filter-label">สถานะ</span>
+                <div class="tpl-hub__seg tpl-hub__seg--soft tpl-hub__ready-seg" role="group" aria-label="สถานะต้นแบบ">
+                  <button
+                    type="button"
+                    class="tpl-hub__seg-btn"
+                    [class.tpl-hub__seg-btn--on]="tplReadyFilter() === 'all'"
+                    (click)="setTplReadyFilter('all')"
+                  >
+                    ทั้งหมด
+                  </button>
+                  <button
+                    type="button"
+                    class="tpl-hub__seg-btn"
+                    [class.tpl-hub__seg-btn--on]="tplReadyFilter() === 'ready'"
+                    (click)="setTplReadyFilter('ready')"
+                  >
+                    พร้อมใช้
+                  </button>
+                  <button
+                    type="button"
+                    class="tpl-hub__seg-btn"
+                    [class.tpl-hub__seg-btn--on]="tplReadyFilter() === 'pending'"
+                    (click)="setTplReadyFilter('pending')"
+                  >
+                    รอต้นแบบ
+                  </button>
+                </div>
+                @if (tplQuery() || tplReadyFilter() !== 'all') {
+                  <button type="button" class="tpl-hub__clear" (click)="clearTplFilters()">ล้างตัวกรอง</button>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="tpl-hub__live" aria-label="รายการตามประเภทที่เลือก">
+            <header class="tpl-hub__group-head">
+              <div>
+                <h3>{{ tplBucketMeta().label }}</h3>
+                <p class="fmap-lead fmap-lead--tight">{{ tplBucketMeta().hint }} · แสดง {{ processDocCount() }} รายการ</p>
+              </div>
+              <span>ไฟล์พร้อม {{ liveTemplates().length }}</span>
+            </header>
+
+            @for (group of templateGroups(); track group.key) {
+              <div class="tpl-hub__block">
+                @if (templateGroups().length > 1) {
+                  <div class="tpl-hub__subhead">
+                    <h4>{{ group.label }}</h4>
+                    <span>{{ group.items.length }}</span>
+                  </div>
+                }
+                <div class="admin__table-wrap tpl-hub__table">
+                  <table class="admin__table">
+                    <thead>
+                      <tr>
+                        <th>รหัส</th>
+                        <th>ชื่อเอกสาร</th>
+                        <th>ใช้กับ</th>
+                        <th>เจ้าของ</th>
+                        <th>ขั้นตอน</th>
+                        <th>เวอร์ชัน</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (item of group.items; track item.row.id) {
+                        <tr [class.tpl-hub__row--ready]="templateReady(item.row)" [class.tpl-hub__row--dim]="!templateReady(item.row)">
+                          <td class="tpl-hub__code"><strong>{{ item.row.code }}</strong></td>
+                          <td>
+                            <div class="tpl-hub__name">{{ item.row.nameTh }}</div>
+                            @if (item.def.note) {
+                              <div class="fmap-sub">{{ item.def.note }}</div>
+                            }
+                          </td>
+                          <td>
+                            <span class="tpl-hub__tag">{{ scopeText(item.row.measures) }}</span>
+                          </td>
+                          <td>
+                            <span
+                              class="tpl-hub__tag"
+                              [class.tpl-hub__tag--br]="item.def.owner === 'br'"
+                              [class.tpl-hub__tag--pk]="item.def.owner === 'pk'"
+                            >
+                              {{ ownerText(item.def.owner) }}
+                            </span>
+                          </td>
+                          <td class="tpl-hub__stages">
+                            @for (stage of item.def.stages; track stage; let last = $last) {
+                              {{ stage }}@if (!last) { · }
+                            }
+                          </td>
+                          <td>{{ templateVersion(item.row) }}</td>
+                          <td>
+                            <div class="tpl-hub__item-acts">
+                              @if (templateReady(item.row)) {
+                                <app-status-tag variant="soft" tone="success" label="พร้อม" />
+                              } @else {
+                                <app-status-tag variant="soft" tone="neutral" label="รอต้นแบบ" />
+                              }
+                              <app-button type="primary" label="เปิด editor" (click)="openTemplateEditor(item.row.code)" />
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            } @empty {
+              <p class="tpl-empty">ไม่พบเอกสารตามตัวกรอง — ลองเปลี่ยนประเภท มาตรการ หรือล้างค้นหา</p>
+            }
+          </section>
+        </section>
+      }
+
+      @if (isMasterTab()) {
+        <app-admin-org-settings-page [embedSection]="masterEmbed()" />
+      }
+    </main>
+  </div>
+</div>
+
+@if (modalOpen()) {
+  <div class="notice" (click)="onModal('ปิด')">
+    <app-modal kind="form" [heading]="modalHeading()" primaryLabel="บันทึก" [fields]="false" (click)="$event.stopPropagation()" (choose)="onModal($event)">
+      @if (modalError()) {
+        <p class="org-form-error">{{ modalError() }}</p>
+      }
+      @if (modalKind() === 'map') {
+        <app-input-field
+          class="modal-field block"
+          label="แบบคำขอ"
+          [required]="true"
+          placeholder="ปร.1"
+          [editable]="true"
+          [value]="draft()['formCode'] || ''"
+          (valueChange)="setDraft('formCode', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="มาตรการที่เกี่ยวข้อง (คั่นด้วยเครื่องหมาย ,)"
+          [required]="true"
+          [placeholder]="'เช่น ' + (measureCodeOptions() || 'AD,CVD')"
+          [editable]="true"
+          [value]="draft()['measures'] || ''"
+          (valueChange)="setDraft('measures', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="ชนิดคำขอ"
+          [required]="true"
+          [includeBlank]="false"
+          [options]="filingOptions"
+          [value]="draft()['filingKind'] || 'ใหม่'"
+          (valueChange)="setDraft('filingKind', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ผู้ยื่นหลักโดยทั่วไป"
+          [editable]="true"
+          [value]="draft()['typicalApplicant'] || ''"
+          (valueChange)="setDraft('typicalApplicant', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="เปิดใช้งาน"
+          [required]="false"
+          [includeBlank]="false"
+          [options]="yesNo"
+          [value]="draft()['active'] || 'ใช่'"
+          (valueChange)="setDraft('active', $event)"
+        />
+      }
+      @if (modalKind() === 'measure') {
+        <app-input-field
+          class="modal-field block"
+          label="รหัสมาตรการ"
+          [required]="true"
+          placeholder="เช่น AD"
+          [editable]="true"
+          [value]="draft()['code'] || ''"
+          (valueChange)="setDraft('code', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ชื่อไทย"
+          [required]="true"
+          [editable]="true"
+          [value]="draft()['nameTh'] || ''"
+          (valueChange)="setDraft('nameTh', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ชื่ออังกฤษ"
+          [editable]="true"
+          [value]="draft()['nameEn'] || ''"
+          (valueChange)="setDraft('nameEn', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="หมายเหตุ"
+          [editable]="true"
+          [value]="draft()['note'] || ''"
+          (valueChange)="setDraft('note', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="เปิดใช้งาน"
+          [required]="false"
+          [includeBlank]="false"
+          [options]="yesNo"
+          [value]="draft()['active'] || 'ใช่'"
+          (valueChange)="setDraft('active', $event)"
+        />
+      }
+      @if (modalKind() === 'duration') {
+        <app-input-field
+          class="modal-field block"
+          label="รหัส"
+          [required]="true"
+          placeholder="เช่น DUR-AD-S06-01"
+          [editable]="true"
+          [value]="draft()['id'] || ''"
+          (valueChange)="setDraft('id', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="มาตรการ"
+          [required]="true"
+          [includeBlank]="false"
+          [options]="measureCodeOptions()"
+          [value]="draft()['measureCode'] || 'AD'"
+          (valueChange)="setDraft('measureCode', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="รหัสขั้น (canonical)"
+          placeholder="เช่น S06"
+          [editable]="true"
+          [value]="draft()['stageCode'] || ''"
+          (valueChange)="setDraft('stageCode', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ช่วงงาน"
+          [required]="true"
+          placeholder="เช่น แบบสอบถาม"
+          [editable]="true"
+          [value]="draft()['phaseLabel'] || ''"
+          (valueChange)="setDraft('phaseLabel', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ชื่อขั้นตอน"
+          [required]="true"
+          [editable]="true"
+          [value]="draft()['stepLabel'] || ''"
+          (valueChange)="setDraft('stepLabel', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ระยะเวลา (ตัวเลข)"
+          [required]="true"
+          placeholder="เช่น 37 หรือ 0 = ไม่กำหนดตายตัว"
+          [editable]="true"
+          [value]="draft()['value'] || ''"
+          (valueChange)="setDraft('value', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="หน่วย"
+          [required]="true"
+          [includeBlank]="false"
+          [options]="unitOptions"
+          [value]="draft()['unit'] || 'วัน'"
+          (valueChange)="setDraft('unit', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ขยายได้ไม่เกิน (ว่าง = ไม่ระบุ)"
+          placeholder="เช่น 30"
+          [editable]="true"
+          [value]="draft()['extendValue'] || ''"
+          (valueChange)="setDraft('extendValue', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="หน่วยการขยาย"
+          [required]="false"
+          [includeBlank]="false"
+          [options]="unitOptions"
+          [value]="draft()['extendUnit'] || 'วัน'"
+          (valueChange)="setDraft('extendUnit', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="อ้างอิงกฎหมาย / แนวปฏิบัติ"
+          [editable]="true"
+          [value]="draft()['legalBasis'] || ''"
+          (valueChange)="setDraft('legalBasis', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="หมายเหตุ"
+          [editable]="true"
+          [value]="draft()['note'] || ''"
+          (valueChange)="setDraft('note', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ลำดับแสดง"
+          [editable]="true"
+          [value]="draft()['sort'] || '0'"
+          (valueChange)="setDraft('sort', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="เปิดใช้งาน"
+          [required]="false"
+          [includeBlank]="false"
+          [options]="yesNo"
+          [value]="draft()['active'] || 'ใช่'"
+          (valueChange)="setDraft('active', $event)"
+        />
+      }
+      @if (modalKind() === 'review') {
+        <app-input-field
+          class="modal-field block"
+          label="รหัสชนิดทบทวน"
+          [required]="true"
+          placeholder="เช่น AD-M56"
+          [editable]="true"
+          [value]="draft()['code'] || ''"
+          (valueChange)="setDraft('code', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="มาตรการ"
+          [required]="true"
+          [includeBlank]="false"
+          [options]="measureCodeOptions()"
+          [value]="draft()['measureCode'] || 'AD'"
+          (valueChange)="setDraft('measureCode', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ชื่อชนิดทบทวน"
+          [required]="true"
+          placeholder="เช่น ทบทวนตาม ม.56"
+          [editable]="true"
+          [value]="draft()['labelTh'] || ''"
+          (valueChange)="setDraft('labelTh', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="มาตรา / อ้างอิงกฎหมาย"
+          placeholder="เช่น ม.56"
+          [editable]="true"
+          [value]="draft()['legalArticle'] || ''"
+          (valueChange)="setDraft('legalArticle', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="หมวด"
+          [required]="true"
+          [includeBlank]="false"
+          [options]="reviewCategoryOptions"
+          [value]="draft()['category'] || reviewCategoryOptions[0]"
+          (valueChange)="setDraft('category', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="แบบฟอร์มที่ผูก (คั่นด้วยลูกน้ำ)"
+          placeholder="เช่น ปร.2, ปร.2ก"
+          [editable]="true"
+          [value]="draft()['formCodes'] || ''"
+          (valueChange)="setDraft('formCodes', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="หมายเหตุ"
+          [editable]="true"
+          [value]="draft()['note'] || ''"
+          (valueChange)="setDraft('note', $event)"
+        />
+        <app-input-field
+          class="modal-field block"
+          label="ลำดับแสดง"
+          [editable]="true"
+          [value]="draft()['sort'] || '0'"
+          (valueChange)="setDraft('sort', $event)"
+        />
+        <app-prefix-field
+          class="modal-field block"
+          label="เปิดใช้งาน"
+          [required]="false"
+          [includeBlank]="false"
+          [options]="yesNo"
+          [value]="draft()['active'] || 'ใช่'"
+          (valueChange)="setDraft('active', $event)"
+        />
+
+        <div class="fmap-cond-head">
+          <h3>เงื่อนไขที่ยื่นทบทวนได้</h3>
+          <app-button type="outline" label="เพิ่มเงื่อนไข" (click)="addConditionDraft()" />
+        </div>
+        @for (cond of conditionDrafts(); track $index; let i = $index) {
+          <section class="fmap-cond-card" [attr.aria-label]="'เงื่อนไข ' + (i + 1)">
+            <div class="fmap-cond-card__top">
+              <strong>เงื่อนไข {{ i + 1 }}</strong>
+              <button type="button" class="admin__icon admin__icon--danger" aria-label="ลบเงื่อนไข" (click)="removeConditionDraft(i)">
+                <img src="assets/icons/delete.svg" width="20" height="20" alt="" />
+              </button>
+            </div>
+            <app-input-field
+              class="modal-field block"
+              label="รหัสเงื่อนไข"
+              placeholder="เช่น AD-M56-C1"
+              [editable]="true"
+              [value]="cond.id"
+              (valueChange)="setConditionDraft(i, 'id', $event)"
+            />
+            <app-prefix-field
+              class="modal-field block"
+              label="ชนิดเงื่อนไข"
+              [required]="true"
+              [includeBlank]="false"
+              [options]="reviewRuleKindOptions"
+              [value]="cond.ruleKind"
+              (valueChange)="setConditionDraft(i, 'ruleKind', $event)"
+            />
+            <app-input-field
+              class="modal-field block"
+              label="ข้อความเงื่อนไข"
+              [required]="true"
+              [editable]="true"
+              [value]="cond.labelTh"
+              (valueChange)="setConditionDraft(i, 'labelTh', $event)"
+            />
+            <app-input-field
+              class="modal-field block"
+              label="ข้อความเมื่อไม่ผ่าน"
+              [editable]="true"
+              [value]="cond.failMessageTh"
+              (valueChange)="setConditionDraft(i, 'failMessageTh', $event)"
+            />
+            <app-input-field
+              class="modal-field block"
+              label="ยื่นก่อนหมดอายุ (เดือน)"
+              placeholder="เช่น 6"
+              [editable]="true"
+              [value]="cond.monthsBeforeExpiry"
+              (valueChange)="setConditionDraft(i, 'monthsBeforeExpiry', $event)"
+            />
+            <app-input-field
+              class="modal-field block"
+              label="บังคับใช้ขั้นต่ำ (เดือน)"
+              placeholder="เช่น 12"
+              [editable]="true"
+              [value]="cond.minMonthsInForce"
+              (valueChange)="setConditionDraft(i, 'minMonthsInForce', $event)"
+            />
+            <app-input-field
+              class="modal-field block"
+              label="บทบาทผู้ยื่นที่อนุญาต (คั่นด้วยลูกน้ำ)"
+              placeholder="เช่น domestic, importer"
+              [editable]="true"
+              [value]="cond.partyRoles"
+              (valueChange)="setConditionDraft(i, 'partyRoles', $event)"
+            />
+            <app-input-field
+              class="modal-field block"
+              label="รายละเอียดเงื่อนไขกำหนดเอง"
+              [editable]="true"
+              [value]="cond.customText"
+              (valueChange)="setConditionDraft(i, 'customText', $event)"
+            />
+            <app-prefix-field
+              class="modal-field block"
+              label="เปิดใช้เงื่อนไขนี้"
+              [required]="false"
+              [includeBlank]="false"
+              [options]="yesNo"
+              [value]="cond.active"
+              (valueChange)="setConditionDraft(i, 'active', $event)"
+            />
+          </section>
+        }
+      }
+    </app-modal>
+  </div>
+}
+
+@if (deleteOpen()) {
+  <div class="notice" (click)="onDeleteModal('ยกเลิก')">
+    <app-modal
+      kind="delete"
+      heading="ยืนยันการลบข้อมูล"
+      [detail]="'ต้องการลบ “' + deleteLabel() + '” ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้'"
+      (click)="$event.stopPropagation()"
+      (choose)="onDeleteModal($event)"
+    />
+  </div>
+}

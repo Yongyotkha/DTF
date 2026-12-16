@@ -1,7 +1,7 @@
 <div class="admin">
   <app-top-header class="fluid" />
   <div class="admin__body">
-    <app-side-nav open="จัดการผู้ใช้งาน" active="ตั้งค่าองค์กร ตำแหน่งและบทบาทในระบบ" />
+    <app-side-nav [open]="navOpen()" [active]="navActive()" />
     <main>
       <!-- ตัวอย่าง loading เต็มหน้า: หน้าอื่นใช้ <app-loading mode="page" [open]="…" /> แบบเดียวกัน -->
       <app-loading
@@ -14,7 +14,7 @@
       <header class="admin__head">
         <div>
           <h1>ตั้งค่าองค์กร ตำแหน่ง และบทบาทในระบบ</h1>
-          <p>โครงสร้างหน่วยงาน ตำแหน่ง บทบาท คณะพิจารณา และผู้เกี่ยวข้อง</p>
+          <p>โครงสร้างหน่วยงาน ตำแหน่ง และบทบาทในระบบ</p>
         </div>
         <div class="org-head-actions">
           @if (canExport()) {
@@ -66,7 +66,26 @@
       <div class="org-content loading-host">
         <app-loading mode="section" [open]="sectionLoading()" label="กำลังโหลดตาราง…" />
 
-      @if (section() === 0) {
+      @if (isEmbed()) {
+        <div class="org-embed__bar">
+          @if (canExport()) {
+            <app-button class="icon-before" type="outline" label="ส่งออกไฟล์ CSV" (click)="exportCsv()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 4v10M8 11l4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </app-button>
+          }
+          @if (canAdd()) {
+            <app-button class="icon-before" type="primary" label="เพิ่มรายการ" (click)="addForCurrent()">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </app-button>
+          }
+        </div>
+      }
+
+      @if (!isEmbed() && section() === 0) {
         <section class="admin__card">
           <h2>ภาพรวมข้อมูลตั้งต้น</h2>
           <div class="org-stats">
@@ -77,15 +96,9 @@
             <button type="button" class="org-stat" (click)="setSection(3)"><strong>{{ store.counts().positions }}</strong><span>ตำแหน่ง</span></button>
             <button type="button" class="org-stat" (click)="goStaff()"><strong>{{ store.counts().staff }}</strong><span>บุคลากร</span></button>
             <button type="button" class="org-stat" (click)="setSection(4)"><strong>{{ store.counts().roles }}</strong><span>บทบาทในระบบ</span></button>
-            <button type="button" class="org-stat" (click)="setSection(5)"><strong>{{ store.counts().bodies }}</strong><span>ประเภทคณะพิจารณา</span></button>
-            <button type="button" class="org-stat" (click)="setSection(5)"><strong>{{ store.counts().seats }}</strong><span>องค์ประกอบที่นั่ง</span></button>
-            <button type="button" class="org-stat" (click)="setSection(7)"><strong>{{ store.counts().partyTypes }}</strong><span>ประเภทผู้มีส่วนได้เสีย</span></button>
-            <button type="button" class="org-stat" (click)="setSection(6)"><strong>{{ store.counts().proxyPowers }}</strong><span>สิทธิ์มอบอำนาจ</span></button>
-            <button type="button" class="org-stat" (click)="setSection(8)"><strong>{{ store.counts().external }}</strong><span>หน่วยงานภายนอก</span></button>
-            <button type="button" class="org-stat" (click)="setSection(9)"><strong>{{ store.counts().forms }}</strong><span>แบบคำขอ</span></button>
           </div>
         </section>
-      } @else if (section() !== 1) {
+      } @else if (isEmbed() || section() !== 1) {
         <section class="org-filters" [class.org-filters--collapsed]="!filterOpen()" aria-label="ตัวกรองข้อมูล">
           <div class="org-filters__head">
             <button type="button" class="org-filters__toggle" [attr.aria-expanded]="filterOpen()" (click)="toggleFilter()">
@@ -532,7 +545,7 @@
         </section>
       }
 
-      @if (section() === 5) {
+      @if (currentNav() === 'body') {
         <section class="admin__card org-table-card">
           <div class="org-table-head">
             <h2>ประเภทคณะพิจารณา</h2>
@@ -642,7 +655,7 @@
         </section>
       }
 
-      @if (section() === 6) {
+      @if (currentNav() === 'applicant') {
         <section class="admin__card org-table-card">
           <div class="org-table-head">
             <h2>สิทธิ์มอบอำนาจ</h2>
@@ -704,7 +717,7 @@
         </section>
       }
 
-      @if (section() === 7) {
+      @if (currentNav() === 'party') {
         <section class="admin__card org-table-card">
           <div class="org-table-head">
             <h2>ประเภทผู้มีส่วนได้เสีย</h2>
@@ -806,7 +819,7 @@
         </section>
       }
 
-      @if (section() === 8) {
+      @if (currentNav() === 'external') {
         <section class="admin__card org-table-card">
           <div class="org-table-head"><h2>หน่วยงานภายนอก</h2><span>{{ externalFiltered().length }} รายการ</span></div>
           <div class="admin__table-wrap">
@@ -858,57 +871,6 @@
         </section>
       }
 
-      @if (section() === 9) {
-        <section class="admin__card org-table-card">
-          <div class="org-table-head"><h2>แมปแบบคำขอ × มาตรการ</h2><span>{{ formFiltered().length }} รายการ</span></div>
-          <div class="admin__table-wrap">
-            <table class="admin__table">
-              <thead><tr><th>ลำดับ</th><th><button type="button" [class]="sortClass('code')" [attr.aria-sort]="ariaSort('code')" (click)="toggleSort('code')">แบบ<span class="th-sort__icon" aria-hidden="true"></span></button></th><th>มาตรการ</th><th><button type="button" [class]="sortClass('filing')" [attr.aria-sort]="ariaSort('filing')" (click)="toggleSort('filing')">ชนิด<span class="th-sort__icon" aria-hidden="true"></span></button></th><th><button type="button" [class]="sortClass('applicant')" [attr.aria-sort]="ariaSort('applicant')" (click)="toggleSort('applicant')">ผู้ยื่นหลักโดยทั่วไป<span class="th-sort__icon" aria-hidden="true"></span></button></th><th><button type="button" [class]="sortClass('active')" [attr.aria-sort]="ariaSort('active')" (click)="toggleSort('active')">สถานะ<span class="th-sort__icon" aria-hidden="true"></span></button></th><th>จัดการ</th></tr></thead>
-              <tbody>
-                @for (row of formPage(); track row.formCode; let i = $index) {
-                  <tr>
-                    <td>{{ rowIndex(i) }}</td>
-                    <td>{{ row.formCode }}</td>
-                    <td>{{ measureText(row.measures) }}</td>
-                    <td>{{ row.filingKind === 'new' ? 'ใหม่' : 'ทบทวน' }}</td>
-                    <td>{{ row.typicalApplicant }}</td>
-                    <td><app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="activeLabel(row.active)" /></td>
-                    <td>
-                      <div class="admin__acts">
-                        <button type="button" class="admin__switch" [class.admin__switch--on]="row.active" (click)="store.toggleForm(row.formCode)"><span class="admin__switch-knob"></span></button>
-                        <button type="button" class="admin__icon" aria-label="แก้ไข" (click)="openEdit('form', row.formCode)"><img src="assets/icons/edit.svg" width="20" height="20" alt="" /></button>
-                        @if (canDelete('form', row.formCode)) {
-
-                        <button type="button" class="admin__icon admin__icon--danger" aria-label="ลบ" (click)="askDelete('form', row.formCode, row.formCode)"><img src="assets/icons/delete.svg" width="20" height="20" alt="" /></button>
-
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                } @empty { <tr><td class="admin__empty" colspan="7">ไม่พบข้อมูลตามเงื่อนไข</td></tr> }
-              </tbody>
-            </table>
-          </div>
-          <footer class="org-table-foot">
-            <div class="org-table-foot__meta">
-            <label class="org-page-size">
-              <span>หน้าละ</span>
-              <select [value]="'' + pageSize()" (change)="setPageSize($any($event.target).value)" aria-label="หน้าละ">
-                @for (size of pageSizeOptions; track size) {
-                  <option [value]="size" [selected]="'' + pageSize() === size">{{ size }}</option>
-                }
-              </select>
-            </label>
-            <p>แสดง {{ formPage().length }} จาก {{ formFiltered().length }} รายการ</p>
-            </div>
-            <nav class="admin__pages" aria-label="หน้า">
-              <button type="button" class="admin__page-arrow" [disabled]="page() <= 1" (click)="setPage(page() - 1)" aria-label="ก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M14 6L8 12L14 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
-              @for (item of formPages(); track item) { <button type="button" class="admin__page" [class.admin__page--current]="item === page()" (click)="setPage(item)">{{ item }}</button> }
-              <button type="button" class="admin__page-arrow" [disabled]="page() >= formPages().length" (click)="setPage(page() + 1)" aria-label="ถัดไป"><svg viewBox="0 0 24 24"><path d="M10 6L16 12L10 18" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></button>
-            </nav>
-          </footer>
-        </section>
-      }
       </div>
     </main>
   </div>

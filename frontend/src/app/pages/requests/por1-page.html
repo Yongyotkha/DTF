@@ -134,6 +134,28 @@
           </div>
         }
       </header>
+      @if (!reviewRole && templateInfo; as tpl) {
+        <section class="tpl-bind" aria-label="แม่แบบที่ใช้กับแบบฟอร์มนี้">
+          <div>
+            <strong>ใช้แม่แบบ {{ tpl.code }} v{{ tpl.version }}</strong>
+            <p>
+              {{ tpl.fileName }} · ตัวแปร {{ tpl.varCount }} รายการ
+              @if (templateSnapNote) {
+                · {{ templateSnapNote }}
+              } @else {
+                · ข้อมูลที่กรอกในแบบฟอร์มนี้จะไปแทนจุดที่เป็นตัวแปรในแม่แบบ
+              }
+            </p>
+          </div>
+          <div class="tpl-bind__acts">
+            <app-button type="primary" label="ดูเอกสารที่เติมจากฟอร์มนี้" (click)="openMergedTemplatePreview()" />
+            <app-button type="outline" label="เปิดไฟล์แม่แบบ" (click)="openTemplateFile()" />
+            @if (fromTemplateAdmin) {
+              <app-button type="ghost" label="กลับไปตั้งค่าแม่แบบ" (click)="openTemplateAdmin()" />
+            }
+          </div>
+        </section>
+      }
       @if (reviewRole) {
         @if (caseStatus === 'approval') {
           <section class="approve-band" aria-label="ส่งมาขออนุมัติ">

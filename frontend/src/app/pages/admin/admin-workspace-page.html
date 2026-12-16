@@ -1,0 +1,95 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav [open]="page().open" [active]="page().active" />
+    <main>
+      <header class="admin__head">
+        <div>
+          <h1>{{ page().title }}</h1>
+          <p>{{ page().detail }}</p>
+        </div>
+        <div class="ws-actions">
+          @if (kindKey() === 'dashboard') {
+            <app-button type="outline" label="บันทึกการใช้งานระบบ" (click)="go('/admin/system/audit-log')" />
+            <app-button type="primary" label="ตั้งค่าระบบ" (click)="go('/admin/system')" />
+          } @else if (kindKey() === 'cases') {
+            <app-button type="outline" label="เปิดรายการคำขอเจ้าหน้าที่" (click)="go('/cases')" />
+          } @else if (kindKey() === 'confidential') {
+            <app-button type="primary" label="เปิดพื้นที่ความลับ (เคสตัวอย่าง)" (click)="go('/confidential')" />
+          } @else if (kindKey() === 'formTemplates') {
+            <app-button type="outline" label="แบบคำขอและมาตรการ" (click)="go('/admin/form-measure-map')" />
+            <app-status-tag variant="soft" tone="info" label="FM01" />
+          } @else if (kindKey() === 'notifyTemplates') {
+            <app-button type="outline" label="ตั้งค่าอีเมล (SMTP)" (click)="go('/admin/system?tab=smtp')" />
+            <app-status-tag variant="soft" tone="info" label="NT02" />
+          } @else {
+            <app-status-tag variant="soft" tone="info" label="ต้นแบบ" />
+          }
+        </div>
+      </header>
+
+      @if (kindKey() === 'dashboard') {
+        <section class="ws-stats" aria-label="ตัวชี้วัดระบบ">
+          @for (item of stats(); track item.label) {
+            <article class="ws-stat">
+              <strong>{{ item.value }}</strong>
+              <span>{{ item.label }}</span>
+            </article>
+          }
+        </section>
+        <section class="ws-card">
+          <h2>ทางลัดผู้ดูแลระบบ</h2>
+          <div class="ws-links">
+            <app-button type="outline" label="องค์กร / บทบาท" (click)="go('/admin/org-settings')" />
+            <app-button type="outline" label="กลุ่มสิทธิ์เมนู" (click)="go('/admin/users')" />
+            <app-button type="outline" label="บุคลากร" (click)="go('/admin/staff')" />
+            <app-button type="outline" label="ผู้ลงทะเบียน" (click)="go('/admin/registrants')" />
+            <app-button type="outline" label="แบบคำขอและมาตรการ" (click)="go('/admin/form-measure-map')" />
+            <app-button type="outline" label="Case ID" (click)="go('/admin/cases')" />
+          </div>
+        </section>
+      } @else if (kindKey() === 'formTemplates') {
+        <section class="ws-card">
+          <h2>แม่แบบฟอร์มไดนามิก (FM01_FormTemplates)</h2>
+          <ul class="ws-list">
+            <li>แบบคำขอ ปร.1–8 / SG ตามมาตรการ</li>
+            <li>แม่แบบแบบสอบถาม (QN) สำหรับผู้มีส่วนได้เสีย</li>
+            <li>กำหนดฟิลด์และเวอร์ชันแม่แบบ (FM02_FormFields)</li>
+          </ul>
+          <p class="ws-note">ตรงตามพจนานุกรมข้อมูล — ต้นแบบนี้เป็นจุดเข้าเมนู ยังไม่มีตัวแก้ไขฟิลด์เต็ม</p>
+        </section>
+      } @else if (kindKey() === 'notifyTemplates') {
+        <section class="ws-card">
+          <h2>แม่แบบการแจ้งเตือน (NT02_NotificationTemplates)</h2>
+          <ul class="ws-list">
+            <li>REG_APPROVED — อนุมัติลงทะเบียน</li>
+            <li>FEE_NOTIFY — แจ้งชำระค่าธรรมเนียม</li>
+            <li>OPENING — แจ้งเปิดไต่สวน / ทบทวน</li>
+            <li>ข้อความในระบบและทางอีเมล</li>
+          </ul>
+          <p class="ws-note">ตรงตามพจนานุกรมข้อมูล — ต้นแบบนี้เป็นจุดเข้าเมนู ยังไม่มีตัวแก้ไขข้อความเต็ม</p>
+        </section>
+      } @else if (kindKey() === 'cases') {
+        <section class="ws-card">
+          <h2>กำกับเคสระดับระบบ</h2>
+          <ul class="ws-list">
+            <li>ค้นหา Case ID ข้ามมาตรการ AD / CVD / SG / AC</li>
+            <li>ดูเจ้าของเรื่อง กลุ่มงาน และสถานะล่าสุด</li>
+            <li>เปิด–ปิดเคส หรือทำเครื่องหมายเก็บถาวร (วางแผน)</li>
+          </ul>
+          <p class="ws-note">กดปุ่มด้านบนเพื่อเปิดรายการคำขอของเจ้าหน้าที่ที่มีข้อมูลเคสจริงในต้นแบบ</p>
+        </section>
+      } @else {
+        <section class="ws-card">
+          <h2>นโยบายความลับ</h2>
+          <ul class="ws-list">
+            <li>แยกฉบับปกปิด / ฉบับเปิดเผย / SSR</li>
+            <li>กำหนดบทบาทที่เห็นตัวเลขดิบ</li>
+            <li>บันทึกการเข้าถึงข้อมูลลับลง audit log</li>
+          </ul>
+          <p class="ws-note">หน้าทำงานรายเคสอยู่ที่พื้นที่จัดการความลับของเจ้าหน้าที่ — ใช้ปุ่มด้านบนเพื่อเปิดตัวอย่าง</p>
+        </section>
+      }
+    </main>
+  </div>
+</div>
