@@ -180,7 +180,9 @@ app-top-header.fluid .top-header__name {
   text-overflow: ellipsis;
 }
 
-app-error-500-page app-top-header .top-header__actions {
+app-error-500-page app-top-header .top-header__actions,
+app-error-404-page app-top-header .top-header__actions,
+app-error-503-page app-top-header .top-header__actions {
   display: none;
 }
 
