@@ -1,36 +1,4 @@
-/* Sidebar 251:6629. Expanded 260px, collapsed 72px. */
-:host {
-  display: flex;
-  flex: 0 0 260px;
-  flex-direction: column;
-  align-self: flex-start;
-  position: sticky;
-  top: var(--top-header-offset, 65px);
-  z-index: 2;
-  width: 260px;
-  height: calc(100vh - var(--top-header-offset, 65px));
-  min-height: 0;
-  background: #2b3d5c;
-  transition:
-    width 180ms ease,
-    flex-basis 180ms ease,
-    top var(--motion-state),
-    height var(--motion-state);
-}
-
-:host(.side-nav--collapsed) {
-  flex-basis: 72px;
-  width: 72px;
-}
-
-:host(.side-nav--quiet) {
-  display: none;
-}
-
-:host ::ng-deep .menu-group,
-:host ::ng-deep .menu-group--compact {
-  width: 100%;
-}
+/* Sidebar 251:6629. Host layout/collapsed/quiet/open → styles/host-bridge.css */
 
 .side-nav__head,
 .side-nav__body,
@@ -48,11 +16,6 @@
   min-height: 48px;
   padding: 8px 12px 8px 16px;
   transition: padding 180ms ease;
-}
-
-:host(.side-nav--icons) .side-nav__head {
-  justify-content: center;
-  padding: 8px 0;
 }
 
 .side-nav__title {
@@ -129,11 +92,6 @@
   text-align: left;
 }
 
-:host(.side-nav--icons) .side-nav__version {
-  padding: 0 4px 12px;
-  text-align: center;
-}
-
 .side-nav__toggle:hover,
 .side-nav__toggle:active {
   background: #3e4f6b;
@@ -152,42 +110,4 @@
   border: 0;
   background: var(--color-overlay);
   cursor: pointer;
-}
-
-@media (max-width: 900px) {
-  :host {
-    position: fixed;
-    z-index: 4;
-    top: var(--top-header-offset, 65px);
-    bottom: 0;
-    left: 0;
-    width: min(260px, 100vw);
-    height: auto;
-    flex: none;
-    transform: translateX(-100%);
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      transform 180ms ease,
-      visibility 0s linear 180ms;
-  }
-
-  :host(.side-nav--open) {
-    transform: none;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      transform 180ms ease,
-      visibility 0s;
-  }
-
-  :host(.side-nav--quiet) {
-    display: flex;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host {
-    transition: none;
-  }
 }

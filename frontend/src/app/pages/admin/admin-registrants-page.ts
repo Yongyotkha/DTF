@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Accounts } from '../../accounts';
+import { emailOk } from '../../fields/field-rules';
 import { PrefixField } from '../../fields/prefix-field';
+import { DftButton } from '../../button/button';
 import { InputField } from '../../input-field/input-field';
 import { SideNav } from '../../menu-bar/side-nav';
 import { DftModal } from '../../modal/modal';
@@ -38,7 +40,7 @@ type FilterSnap = {
 
 @Component({
   selector: 'app-admin-registrants-page',
-  imports: [TopHeader, SideNav, DftModal, InputField, PrefixField, StatusTag],
+  imports: [TopHeader, SideNav, DftButton, DftModal, InputField, PrefixField, StatusTag],
   templateUrl: './admin-registrants-page.html',
   styleUrl: './admin-registrants-page.css',
 })
@@ -46,6 +48,8 @@ export class AdminRegistrantsPage implements OnInit {
   private readonly store = inject(Registrants);
   private readonly accounts = inject(Accounts);
   private readonly router = inject(Router);
+
+  @ViewChild('inviteInput') private inviteInput?: ElementRef<HTMLInputElement>;
 
   protected readonly kindLabel = kindLabel;
   protected readonly identityStatusLabel = identityStatusLabel;
@@ -69,6 +73,22 @@ export class AdminRegistrantsPage implements OnInit {
   protected readonly pendingActive = signal(false);
   protected readonly successOpen = signal(false);
   protected readonly deniedOpen = signal(false);
+  protected readonly inviteOpen = signal(false);
+  protected readonly inviteSuccessOpen = signal(false);
+  protected readonly inviteEmails = signal<string[]>([]);
+  protected readonly inviteDraft = signal('');
+  protected readonly inviteError = signal('');
+  protected readonly inviteSentCount = signal(0);
+  protected readonly filterOpen = signal(true);
+
+  protected readonly canInvite = computed(() => {
+    const draft = this.inviteDraft().trim();
+    if (draft) {
+      const parts = this.splitEmails(draft);
+      if (!parts.length || parts.some((part) => !emailOk(part))) return false;
+    }
+    return this.inviteEmails().length > 0 || !!draft;
+  });
 
   protected readonly kindOptions = ['ทั้งหมด', 'นิติบุคคล', 'บุคคลธรรมดา', 'สมาคมการค้า'];
   protected readonly identityOptions = ['ทั้งหมด', 'ยังไม่ยืนยัน', 'ยืนยันแล้ว'];
@@ -181,6 +201,10 @@ export class AdminRegistrantsPage implements OnInit {
     this.persistFilters();
   }
 
+  protected toggleFilter(): void {
+    this.filterOpen.update((open) => !open);
+  }
+
   protected setPage(value: number): void {
     this.page.set(Math.min(Math.max(1, value), this.pages().length));
     this.persistFilters();
@@ -189,6 +213,123 @@ export class AdminRegistrantsPage implements OnInit {
   protected openDetail(id: string): void {
     this.persistFilters();
     void this.router.navigate(['/admin/registrants', id]);
+  }
+
+  protected openInvite(): void {
+    if (!this.canManage()) {
+      this.deniedOpen.set(true);
+      return;
+    }
+    this.resetInviteForm();
+    this.inviteOpen.set(true);
+    queueMicrotask(() => this.focusInviteInput());
+  }
+
+  protected closeInvite(): void {
+    this.inviteOpen.set(false);
+    this.resetInviteForm();
+  }
+
+  protected focusInviteInput(): void {
+    this.inviteInput?.nativeElement.focus();
+  }
+
+  protected onInviteDraftInput(value: string): void {
+    this.inviteDraft.set(value);
+    if (this.inviteError()) this.inviteError.set('');
+  }
+
+  protected onInviteKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      this.commitInviteDraft();
+      return;
+    }
+    if (event.key === 'Backspace' && !this.inviteDraft() && this.inviteEmails().length) {
+      event.preventDefault();
+      this.inviteEmails.update((list) => list.slice(0, -1));
+      this.inviteError.set('');
+    }
+  }
+
+  protected onInvitePaste(event: ClipboardEvent): void {
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (!text || !/[,;\s]/.test(text)) return;
+    event.preventDefault();
+    const merged = `${this.inviteDraft()}${text}`;
+    this.inviteDraft.set(merged);
+    this.commitInviteDraft();
+  }
+
+  protected commitInviteDraft(): void {
+    const raw = this.inviteDraft().trim();
+    if (!raw) return;
+    const parts = this.splitEmails(raw);
+    let error = '';
+    const leftover: string[] = [];
+    const next = [...this.inviteEmails()];
+    for (const part of parts) {
+      const email = part.toLowerCase();
+      if (!emailOk(email)) {
+        leftover.push(part);
+        error = `รูปแบบอีเมลไม่ถูกต้อง: ${part}`;
+        continue;
+      }
+      if (next.includes(email)) {
+        error = `อีเมลนี้ถูกเพิ่มแล้ว: ${email}`;
+        continue;
+      }
+      next.push(email);
+    }
+    this.inviteEmails.set(next);
+    this.inviteDraft.set(leftover.join(', '));
+    this.inviteError.set(error);
+  }
+
+  protected removeInviteEmail(email: string, event: Event): void {
+    event.stopPropagation();
+    this.inviteEmails.update((list) => list.filter((item) => item !== email));
+    this.inviteError.set('');
+  }
+
+  protected submitInvite(): void {
+    if (!this.canInvite()) return;
+    this.commitInviteDraft();
+    const emails = this.inviteEmails();
+    if (!emails.length) {
+      this.inviteError.set('โปรดระบุอีเมลอย่างน้อย 1 รายการ');
+      this.focusInviteInput();
+      return;
+    }
+    if (!this.canManage()) {
+      this.closeInvite();
+      this.deniedOpen.set(true);
+      return;
+    }
+    this.inviteSentCount.set(emails.length);
+    this.closeInvite();
+    this.inviteSuccessOpen.set(true);
+  }
+
+  private readonly defaultInviteEmails = [
+    'phanphon@gmail.com',
+    'samida@gmail.com',
+    'ss@gmail.com',
+    'anna.lee@example.com',
+    'malee.s@example.com',
+  ] as const;
+
+  private resetInviteForm(): void {
+    this.inviteEmails.set([...this.defaultInviteEmails]);
+    this.inviteDraft.set('');
+    this.inviteError.set('');
+  }
+
+  private splitEmails(value: string): string[] {
+    return value
+      .split(/[,;\s]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
   }
 
   protected askToggle(row: Registrant): void {

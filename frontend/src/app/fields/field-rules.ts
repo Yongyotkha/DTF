@@ -143,7 +143,7 @@ export function fieldMessage(key: string, value: string, password = ''): string 
     case 'surnameEn':
       return 'โปรดกรอกนามสกุลภาษาอังกฤษให้ถูกต้อง';
     case 'nationality':
-      return 'โปรดกรอกสัญชาติให้ถูกต้อง';
+      return 'โปรดเลือกสัญชาติ';
     case 'mobile':
       return 'หมายเลขโทรศัพท์มือถือไม่ถูกต้อง';
     case 'cert':

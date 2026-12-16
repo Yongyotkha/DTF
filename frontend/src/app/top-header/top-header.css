@@ -1,44 +1,4 @@
-/* TopHeader 231:3162. Bar is 1440 by 65, with a 1px bottom border.
-   Sticky ใน flow; [hideOnScroll] เลื่อนลงแล้วเลื่อนขึ้นซ่อน (ไม่ใช้ fixed — ไม่พัง sidebar/review-pin) */
-:host,
-:host(.top-header--sticky) {
-  display: block;
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  width: 100%;
-  background: var(--color-white);
-}
-
-:host(.top-header--hide-scroll) {
-  transition: top var(--motion-state);
-}
-
-:host(.top-header--away) {
-  top: -65px;
-  pointer-events: none;
-  z-index: 3;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host(.top-header--hide-scroll) {
-    transition: none;
-  }
-}
-
-:host(.fluid) {
-  width: 100%;
-}
-
-:host(.fluid) .top-header {
-  width: 100%;
-}
-
-:host(.fluid) .top-header__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* TopHeader 231:3162. Host sticky/fluid/away → styles/host-bridge.css */
 
 .top-header {
   display: flex;

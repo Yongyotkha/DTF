@@ -42,7 +42,7 @@
             }
           </div>
           <span class="ask-avatar ask-avatar--user" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 19.5c.7-2.6 3.1-4.5 6.5-4.5s5.8 1.9 6.5 4.5" /></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 19.5c.7-2.6 3.1-4.5 6.5-4.5s5.8 1.9 6.5 4.5" /></svg>
           </span>
           <time>{{ line.time }} น.</time>
         </article>
@@ -71,17 +71,17 @@
             }
             <div class="ask-actions">
               <button type="button" aria-label="ถูกใจ" [class.is-on]="marks()[line.id] === 'up'" (click)="mark(line.id, 'up')">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v8H4v-8h3zm2 8h7.2a2 2 0 0 0 2-1.6l1.2-6A2 2 0 0 0 17.4 9H14V6.4A2.4 2.4 0 0 0 11.6 4L9 9v10z" /></svg>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11v8H4v-8h3zm2 8h7.2a2 2 0 0 0 2-1.6l1.2-6A2 2 0 0 0 17.4 9H14V6.4A2.4 2.4 0 0 0 11.6 4L9 9v10z" /></svg>
               </button>
               <button type="button" aria-label="ไม่ถูกใจ" [class.is-on]="marks()[line.id] === 'down'" (click)="mark(line.id, 'down')">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13V5h3v8h-3zm-2-8H7.8a2 2 0 0 0-2 1.6l-1.2 6A2 2 0 0 0 6.6 15H10v2.6A2.4 2.4 0 0 0 12.4 20L15 15V5z" /></svg>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M17 13V5h3v8h-3zm-2-8H7.8a2 2 0 0 0-2 1.6l-1.2 6A2 2 0 0 0 6.6 15H10v2.6A2.4 2.4 0 0 0 12.4 20L15 15V5z" /></svg>
               </button>
               <button type="button" aria-label="คัดลอก" (click)="copy(line.text)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 4h10v3H8v8H5z" /></svg>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 9h10v11H9zM5 4h10v3H8v8H5z" /></svg>
               </button>
               @if (line.id === lastAiId()) {
                 <button type="button" aria-label="ตอบใหม่" (click)="chat.retry(line.id)">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" /></svg>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" /></svg>
                 </button>
               }
               <time>{{ line.time }} น.</time>
@@ -144,10 +144,10 @@
     </div>
     <div class="ai-compose">
       <button type="button" aria-label="แนบไฟล์" (click)="filePicker.click()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.2 4.2l-7.6 7.6a4.5 4.5 0 0 1-6.4-6.4l7.1-7.1" /></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.2 4.2l-7.6 7.6a4.5 4.5 0 0 1-6.4-6.4l7.1-7.1" /></svg>
       </button>
       <button type="button" aria-label="จับภาพหน้าจอ" (click)="capture()" [disabled]="chat.capturing()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l1-2h6l1 2h4v11H4V7h4z" /><circle cx="12" cy="12.5" r="2.5" /></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 7l1-2h6l1 2h4v11H4V7h4z" /><circle cx="12" cy="12.5" r="2.5" /></svg>
       </button>
       <input #filePicker class="ai-picker" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" multiple (change)="onFiles($event)" />
       <textarea rows="1" name="question" placeholder="พิมพ์คำถามของคุณ..." [value]="chat.question()" (input)="chat.question.set($any($event.target).value)" (keydown)="onKey($event)"></textarea>

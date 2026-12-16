@@ -1,9 +1,5 @@
 /* Input Fields 115:474 and Buttons 115:475. The frame is the old case-search panel. */
-:host {
-  display: block;
-  width: 360px;
-  flex: none;
-}
+/* host box → styles/host-bridge.css */
 
 .search-frame,
 .sf-sort,
@@ -135,8 +131,4 @@
   gap: 8px;
 }
 
-@media (max-width: 1100px) {
-  :host {
-    width: 100%;
-  }
-}
+/* @media host width → styles/host-bridge.css */

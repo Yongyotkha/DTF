@@ -1,6 +1,4 @@
-:host {
-  display: contents;
-}
+/* host box → styles/host-bridge.css */
 
 .inq {
   position: fixed;

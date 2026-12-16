@@ -27,6 +27,51 @@
     </nav>
   }
 
+  @if (showOtpPage) {
+    <section class="otp-page" aria-labelledby="otp-page-title">
+      <div class="otp-page__card">
+        <svg class="otp-page__badge" viewBox="0 0 54 54" width="54" height="54" aria-hidden="true">
+          <circle cx="27" cy="27" r="27" fill="var(--color-info-bg)" />
+          <rect x="15" y="19" width="24" height="16" rx="2" fill="var(--color-primary)" />
+          <path d="M16 21l11 8 11-8" fill="none" stroke="var(--color-info-bg)" stroke-width="1.5" />
+        </svg>
+        <h2 id="otp-page-title">ยืนยันอีเมลด้วย OTP</h2>
+        <p class="otp-page__message">กรุณากรอกรหัส OTP 6 หลัก ที่ส่งไปยังอีเมล</p>
+        <p class="otp-page__email">{{ value('email') }}</p>
+        <app-otp-field
+          [required]="false"
+          [state]="otpFieldState()"
+          [helper]="otpFieldHelper()"
+          [value]="otp()"
+          (valueChange)="otp.set($event)"
+        />
+        <p class="otp-page__timer" [class.otp-page__timer--expired]="otpLeft() === 0">
+          @if (otpLeft() > 0) {
+            รหัสหมดอายุใน <b>{{ otpClockLabel() }}</b>
+          } @else {
+            รหัสหมดอายุแล้ว
+          }
+        </p>
+        @if (otpResent()) {
+          <p class="otp-page__sent">ส่งรหัสใหม่แล้ว</p>
+        }
+        <p class="otp-page__resend-row">
+          <span class="otp-page__resend-hint">ไม่ได้รับรหัส OTP ?</span>
+          <button type="button" class="otp-page__resend" (click)="resendOtp()">ส่งรหัสใหม่</button>
+        </p>
+        <div class="otp-page__actions">
+          <app-button type="outline" label="ยกเลิก" [full]="true" (click)="cancelOtp()" />
+          <app-button
+            type="primary"
+            label="ยืนยัน"
+            [full]="true"
+            [state]="otpLeft() === 0 ? 'disabled' : 'default'"
+            (click)="submitOtp()"
+          />
+        </div>
+      </div>
+    </section>
+  } @else {
   <section class="sheet" [class.sheet--form]="showFormChrome" [class.sheet--done]="registered()">
     @if (registered()) {
       <div class="done">
@@ -78,7 +123,7 @@
             <label><input type="radio" name="country" value="ต่างประเทศ" [checked]="value('country') === 'ต่างประเทศ'" (change)="setValue('country', 'ต่างประเทศ')" />ต่างประเทศ</label>
           </span>
         </fieldset>
-        <div class="regno">
+        <div class="regno span-2col">
           <app-id-number-field [label]="foreign ? 'เลขทะเบียนนิติบุคคล (ประเทศต้นทาง)' : 'เลขทะเบียนนิติบุคคล'" [placeholder]="foreign ? 'Business registration no.' : '0105538041238'" [digitsOnly]="!foreign" [maxLength]="foreign ? 30 : 13" [state]="foreign ? stateOf(fieldBy('regno')) : regnoState()" [helper]="foreign ? message('regno') : regnoHelper()" [value]="value('regno')" (valueChange)="setValue('regno', $event)" (blurred)="touch('regno')" />
           @if (!foreign) {
             <app-button type="secondary" label="ตรวจสอบข้อมูล" [loading]="checkingRegno()" (click)="checkRegno()" />
@@ -93,7 +138,7 @@
         <app-phone-field placeholder="02-348-8700" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
         <app-email-field placeholder="support@datamining.co.th" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
         <app-file-field label="หนังสือรับรองนิติบุคคล" [required]="true" [error]="invalid('cert')" [message]="message('cert')" [value]="value('cert')" (valueChange)="setValue('cert', $event)" (blurred)="touch('cert')" />
-        <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" [required]="true" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')">
+        <app-file-field class="span-2col" label="หนังสือยินยอมให้ใช้ข้อมูล" [required]="true" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')">
           <button type="button" class="download__link">ดาวน์โหลดเอกสารยินยอมใช้ข้อมูล</button>
         </app-file-field>
         <h3 class="part span-2">2. ที่อยู่</h3>
@@ -143,7 +188,7 @@
       </label>
       <h3 class="part">4. ข้อมูลผู้รับมอบอำนาจ</h3>
       <div class="form-grid">
-        <app-file-field label="หนังสือมอบอำนาจ" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
+        <app-file-field class="span-2" label="หนังสือมอบอำนาจ" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
       </div>
     } @else if (isIndividualForm) {
       <div class="form-grid">
@@ -171,7 +216,6 @@
               <span class="id-pick__copy">
                 <span class="id-pick__name">บัตรประจำตัวประชาชน</span>
                 <span class="id-pick__name-en">Thai National ID Card</span>
-                <span class="id-pick__desc">ใช้เลขประจำตัวประชาชน 13 หลัก และรหัสหลังบัตรในการลงทะเบียน</span>
               </span>
             </button>
             <button
@@ -191,40 +235,45 @@
               <span class="id-pick__copy">
                 <span class="id-pick__name">หนังสือเดินทาง</span>
                 <span class="id-pick__name-en">Passport</span>
-                <span class="id-pick__desc">สำหรับชาวต่างชาติหรือผู้ถือหนังสือเดินทางในการลงทะเบียน</span>
               </span>
             </button>
           </div>
           <p class="id-pick__hint">กรุณาเลือกเอกสารก่อนกรอกข้อมูลส่วนบุคคล</p>
         </div>
         <div class="name-group">
-          <div class="name-row">
-            <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ไทย)" [error]="invalid('prefix')" [message]="message('prefix')" [value]="value('prefix')" (valueChange)="setValue('prefix', $event)" (blurred)="touch('prefix')" />
-            <app-input-field class="block" label="ชื่อ (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('name'))" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
+          <div class="name-pair">
+            <app-prefix-field class="name-row__prefix" label="คำนำหน้า (TH)" [error]="invalid('prefix')" [message]="message('prefix')" [value]="value('prefix')" (valueChange)="setValue('prefix', $event)" (blurred)="touch('prefix')" />
+            <app-input-field class="block" label="ชื่อ (TH)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('name'))" [helper]="message('name')" [value]="value('name')" (valueChange)="setValue('name', $event)" (blurred)="touch('name')" />
           </div>
-          <div class="name-row">
-            <app-input-field class="block" label="ชื่อกลาง (ไทย)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middle'))" [helper]="message('middle')" [value]="value('middle')" (valueChange)="setValue('middle', $event)" (blurred)="touch('middle')" />
-            <app-input-field class="block" label="นามสกุล (ไทย)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surname'))" [helper]="message('surname')" [value]="value('surname')" (valueChange)="setValue('surname', $event)" (blurred)="touch('surname')" />
-          </div>
+          <app-input-field class="block" label="ชื่อกลาง (TH)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middle'))" [helper]="message('middle')" [value]="value('middle')" (valueChange)="setValue('middle', $event)" (blurred)="touch('middle')" />
+          <app-input-field class="block" label="นามสกุล (TH)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surname'))" [helper]="message('surname')" [value]="value('surname')" (valueChange)="setValue('surname', $event)" (blurred)="touch('surname')" />
         </div>
         <div class="name-group">
-          <div class="name-row">
-            <app-prefix-field class="name-row__prefix" label="คำนำหน้า (ภาษาอังกฤษ)" [options]="englishPrefixes" [error]="invalid('prefixEn')" [message]="message('prefixEn')" [value]="value('prefixEn')" (valueChange)="setValue('prefixEn', $event)" (blurred)="touch('prefixEn')" />
-            <app-input-field class="block" label="ชื่อ (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('givenEn'))" [helper]="message('givenEn')" [value]="value('givenEn')" (valueChange)="setValue('givenEn', $event)" (blurred)="touch('givenEn')" />
+          <div class="name-pair">
+            <app-prefix-field class="name-row__prefix" label="คำนำหน้า (EN)" [options]="englishPrefixes" [error]="invalid('prefixEn')" [message]="message('prefixEn')" [value]="value('prefixEn')" (valueChange)="setValue('prefixEn', $event)" (blurred)="touch('prefixEn')" />
+            <app-input-field class="block" label="ชื่อ (EN)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('givenEn'))" [helper]="message('givenEn')" [value]="value('givenEn')" (valueChange)="setValue('givenEn', $event)" (blurred)="touch('givenEn')" />
           </div>
-          <div class="name-row">
-            <app-input-field class="block" label="ชื่อกลาง (ภาษาอังกฤษ)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middleEn'))" [helper]="message('middleEn')" [value]="value('middleEn')" (valueChange)="setValue('middleEn', $event)" (blurred)="touch('middleEn')" />
-            <app-input-field class="block" label="นามสกุล (ภาษาอังกฤษ)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surnameEn'))" [helper]="message('surnameEn')" [value]="value('surnameEn')" (valueChange)="setValue('surnameEn', $event)" (blurred)="touch('surnameEn')" />
-          </div>
+          <app-input-field class="block" label="ชื่อกลาง (EN)" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('middleEn'))" [helper]="message('middleEn')" [value]="value('middleEn')" (valueChange)="setValue('middleEn', $event)" (blurred)="touch('middleEn')" />
+          <app-input-field class="block" label="นามสกุล (EN)" [required]="true" [editable]="true" placeholder="ระบุ" [state]="stateOf(fieldBy('surnameEn'))" [helper]="message('surnameEn')" [value]="value('surnameEn')" (valueChange)="setValue('surnameEn', $event)" (blurred)="touch('surnameEn')" />
         </div>
         @if (value('identity') === 'บัตรประจำตัวประชาชน') {
           <app-id-number-field label="เลขประจำตัวประชาชน" placeholder="1103700123456" [digitsOnly]="true" [maxLength]="13" [state]="stateOf(fieldBy('cardNo'))" [helper]="message('cardNo')" [value]="value('cardNo')" (valueChange)="setValue('cardNo', $event)" (blurred)="touch('cardNo')" />
           <app-input-field class="block" label="รหัสหลังบัตรประจำตัวประชาชน" [required]="true" [editable]="true" placeholder="JC0-1234567-89" [maxLength]="14" [state]="stateOf(fieldBy('laserCode'))" [helper]="message('laserCode')" [value]="value('laserCode')" (valueChange)="setValue('laserCode', $event)" (blurred)="touch('laserCode')" />
-          <app-input-field class="block" label="สัญชาติ" [required]="true" [editable]="true" placeholder="ไทย" [state]="stateOf(fieldBy('nationality'))" [helper]="message('nationality')" [value]="value('nationality')" (valueChange)="setValue('nationality', $event)" (blurred)="touch('nationality')" />
+          <app-country-field
+            label="สัญชาติ"
+            placeholder="เลือก"
+            [options]="nationalityOptions"
+            [error]="invalid('nationality')"
+            [message]="message('nationality')"
+            [value]="value('nationality')"
+            (valueChange)="setValue('nationality', $event)"
+            (blurred)="touch('nationality')"
+          />
           <app-thai-date-field label="วันเดือนปีเกิด" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('birth'))" [helper]="message('birth')" [value]="value('birth')" (valueChange)="setValue('birth', $event)" (blurred)="touch('birth')" />
           <app-thai-date-field label="วันที่ออกบัตร" placeholder="22/09/2569" limit="untilToday" [state]="stateOf(fieldBy('cardIssued'))" [helper]="message('cardIssued')" [value]="value('cardIssued')" (valueChange)="setValue('cardIssued', $event)" (blurred)="touch('cardIssued')" />
           <app-thai-date-field label="วันที่หมดอายุ" placeholder="22/09/2574" limit="any" [state]="stateOf(fieldBy('cardExpiry'))" [helper]="message('cardExpiry')" [value]="value('cardExpiry')" (valueChange)="setValue('cardExpiry', $event)" (blurred)="touch('cardExpiry')" />
           <app-address-select
+            class="issue-place"
             provinceLabel="จังหวัด ที่ออกบัตร"
             districtLabel="อำเภอ/เขต ที่ออกบัตร"
             [subdistrictHidden]="true"
@@ -251,73 +300,77 @@
           <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
         }
         <h3 class="part span-2">{{ addressPartTitle }}</h3>
-        <app-input-field class="block span-2" label="ที่อยู่" [required]="true" [editable]="true" placeholder="เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน" [state]="stateOf(fieldBy('address'))" [helper]="message('address')" [value]="value('address')" (valueChange)="setValue('address', $event)" (blurred)="touch('address')" />
-        <app-address-select
-          class="span-2"
-          [province]="value('province')"
-          [district]="value('district')"
-          [subdistrict]="value('subdistrict')"
-          [postcode]="value('postcode')"
-          [provinceError]="stateOf(fieldBy('province')) === 'error'"
-          [districtError]="stateOf(fieldBy('district')) === 'error'"
-          [subdistrictError]="stateOf(fieldBy('subdistrict')) === 'error'"
-          [postcodeError]="stateOf(fieldBy('postcode')) === 'error'"
-          [provinceMessage]="message('province')"
-          [districtMessage]="message('district')"
-          [subdistrictMessage]="message('subdistrict')"
-          [postcodeMessage]="message('postcode')"
-          (provinceChange)="setValue('province', $event)"
-          (districtChange)="setValue('district', $event)"
-          (subdistrictChange)="setValue('subdistrict', $event)"
-          (postcodeChange)="setValue('postcode', $event)"
-          (fieldBlur)="touch($event)"
-        />
-        <h3 class="part span-2">3. ประเภทผู้ลงทะเบียนและเอกสารประกอบ</h3>
-        <div class="proxy-forms span-2" role="group" aria-label="แบบฟอร์มดาวน์โหลด">
-          <span class="proxy-forms__label">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M3.5 8.5V7a2 2 0 0 1 2-2h4.2l1.6 1.6H18.5a2 2 0 0 1 2 2v1.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M3.5 10h17v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-              <path d="M12 12.2v5M12 17.2l-2-2M12 17.2l2-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            แบบฟอร์มดาวน์โหลด
-          </span>
-          <ul class="proxy-forms__list">
-            @for (doc of proxyFormDownloads; track doc.file) {
-              <li class="proxy-forms__item">
-                <button type="button" class="proxy-forms__link" (click)="downloadProxyForm(doc)">
-                  <span class="proxy-forms__name">{{ doc.name }}</span>
-                  <svg class="proxy-forms__dl" viewBox="0 0 12 13" width="14" height="14" aria-hidden="true">
-                    <path d="M6 1V9M6 9L3 6M6 9L9 6M1 12H11" fill="none" stroke="currentColor" stroke-linecap="round" />
-                  </svg>
-                </button>
-              </li>
-            }
-          </ul>
+        <div class="indiv-address span-2">
+          <app-input-field class="block" label="ที่อยู่" [required]="true" [editable]="true" placeholder="เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน" [state]="stateOf(fieldBy('address'))" [helper]="message('address')" [value]="value('address')" (valueChange)="setValue('address', $event)" (blurred)="touch('address')" />
+          <app-address-select
+            class="indiv-split"
+            [province]="value('province')"
+            [district]="value('district')"
+            [subdistrict]="value('subdistrict')"
+            [postcode]="value('postcode')"
+            [provinceError]="stateOf(fieldBy('province')) === 'error'"
+            [districtError]="stateOf(fieldBy('district')) === 'error'"
+            [subdistrictError]="stateOf(fieldBy('subdistrict')) === 'error'"
+            [postcodeError]="stateOf(fieldBy('postcode')) === 'error'"
+            [provinceMessage]="message('province')"
+            [districtMessage]="message('district')"
+            [subdistrictMessage]="message('subdistrict')"
+            [postcodeMessage]="message('postcode')"
+            (provinceChange)="setValue('province', $event)"
+            (districtChange)="setValue('district', $event)"
+            (subdistrictChange)="setValue('subdistrict', $event)"
+            (postcodeChange)="setValue('postcode', $event)"
+            (fieldBlur)="touch($event)"
+          />
         </div>
-        <fieldset class="choice span-2">
-          <legend>ประเภทผู้ลงทะเบียน <span>*</span></legend>
-          <span class="choice__row">
-            <label><input type="radio" name="registrantType" value="corporate" [checked]="registrantType === 'corporate'" (change)="setValue('registrantType', 'corporate'); touch('registrantType')" />นิติบุคคล</label>
-            <label><input type="radio" name="registrantType" value="individual" [checked]="registrantType === 'individual'" (change)="setValue('registrantType', 'individual'); touch('registrantType')" />บุคคลธรรมดา</label>
-            <label><input type="radio" name="registrantType" value="association" [checked]="registrantType === 'association'" (change)="setValue('registrantType', 'association'); touch('registrantType')" />สมาคมการค้า</label>
-          </span>
-          @if (tried() && invalid('registrantType')) {
-            <span class="meta">โปรดเลือกประเภทผู้ลงทะเบียน</span>
-          }
-        </fieldset>
-        <fieldset class="choice span-2">
-          <legend>ผู้รับมอบอำนาจ <span>*</span></legend>
-          <span class="choice__row">
-            <label><input type="radio" name="proxy" value="no" [checked]="value('proxy') === 'no'" (change)="setProxy('no')" />ไม่มีผู้รับมอบอำนาจ</label>
-            <label><input type="radio" name="proxy" value="yes" [checked]="value('proxy') === 'yes'" (change)="setProxy('yes')" />มีผู้รับมอบอำนาจ</label>
-          </span>
-        </fieldset>
+        <h3 class="part span-2">3. ประเภทผู้ลงทะเบียนและเอกสารประกอบ</h3>
+        <div class="type-row span-2">
+          <fieldset class="choice">
+            <legend>ประเภทผู้ลงทะเบียน <span>*</span></legend>
+            <span class="choice__row">
+              <label><input type="radio" name="registrantType" value="corporate" [checked]="registrantType === 'corporate'" (change)="setValue('registrantType', 'corporate'); touch('registrantType')" />นิติบุคคล</label>
+              <label><input type="radio" name="registrantType" value="individual" [checked]="registrantType === 'individual'" (change)="setValue('registrantType', 'individual'); touch('registrantType')" />บุคคลธรรมดา</label>
+              <label><input type="radio" name="registrantType" value="association" [checked]="registrantType === 'association'" (change)="setValue('registrantType', 'association'); touch('registrantType')" />สมาคมการค้า</label>
+            </span>
+            @if (tried() && invalid('registrantType')) {
+              <span class="meta">โปรดเลือกประเภทผู้ลงทะเบียน</span>
+            }
+          </fieldset>
+          <fieldset class="choice">
+            <legend>ผู้รับมอบอำนาจ <span>*</span></legend>
+            <span class="choice__row">
+              <label><input type="radio" name="proxy" value="no" [checked]="value('proxy') === 'no'" (change)="setProxy('no')" />ไม่มีผู้รับมอบอำนาจ</label>
+              <label><input type="radio" name="proxy" value="yes" [checked]="value('proxy') === 'yes'" (change)="setProxy('yes')" />มีผู้รับมอบอำนาจ</label>
+            </span>
+          </fieldset>
+        </div>
         @if (section3AttachTotal > 0) {
           <div class="docs-attach span-2">
             <div class="docs-attach__head">
               <h4 class="docs-attach__title">เอกสารประกอบการลงทะเบียน</h4>
               <span class="docs-attach__count">แนบแล้ว {{ section3AttachedCount }}/{{ section3AttachTotal }} รายการ</span>
+            </div>
+            <div class="proxy-forms" role="group" aria-label="แบบฟอร์มดาวน์โหลด">
+              <span class="proxy-forms__label">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M3.5 8.5V7a2 2 0 0 1 2-2h4.2l1.6 1.6H18.5a2 2 0 0 1 2 2v1.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M3.5 10h17v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V10Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  <path d="M12 12.2v5M12 17.2l-2-2M12 17.2l2-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                แบบฟอร์มดาวน์โหลด
+              </span>
+              <ul class="proxy-forms__list">
+                @for (doc of proxyFormDownloads; track doc.file) {
+                  <li class="proxy-forms__item">
+                    <button type="button" class="proxy-forms__link" (click)="downloadProxyForm(doc)">
+                      <span class="proxy-forms__name">{{ doc.name }}</span>
+                      <svg class="proxy-forms__dl" viewBox="0 0 12 13" width="14" height="14" aria-hidden="true">
+                        <path d="M6 1V9M6 9L3 6M6 9L9 6M1 12H11" fill="none" stroke="currentColor" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                  </li>
+                }
+              </ul>
             </div>
             <div class="docs-attach__grid">
               @if (hasProxy) {
@@ -364,7 +417,7 @@
         <app-file-field label="แนบลายเซ็น" [error]="invalid('signature')" [message]="message('signature')" [value]="value('signature')" (valueChange)="setValue('signature', $event)" (blurred)="touch('signature')" />
         <app-phone-field placeholder="ระบุ" [state]="stateOf(fieldBy('phone'))" [helper]="message('phone')" [value]="value('phone')" (valueChange)="setValue('phone', $event)" (blurred)="touch('phone')" />
         <app-email-field placeholder="ระบุ" [state]="stateOf(fieldBy('email'))" [helper]="message('email')" [value]="value('email')" (valueChange)="setValue('email', $event)" (blurred)="touch('email')" />
-        <app-file-field label="หนังสือยินยอมให้ใช้ข้อมูล" [required]="true" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')">
+        <app-file-field class="span-2col" label="หนังสือยินยอมให้ใช้ข้อมูล" [required]="true" [error]="invalid('consent')" [message]="message('consent')" [value]="value('consent')" (valueChange)="setValue('consent', $event)" (blurred)="touch('consent')">
           <button type="button" class="download__link">ดาวน์โหลดเอกสารยินยอมใช้ข้อมูล</button>
         </app-file-field>
         <h3 class="part span-2">2. ที่อยู่</h3>
@@ -423,7 +476,7 @@
       </div>
       <h3 class="part">4. ข้อมูลผู้รับมอบอำนาจ</h3>
       <div class="form-grid">
-        <app-file-field label="หนังสือมอบอำนาจ" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
+        <app-file-field class="span-2" label="หนังสือมอบอำนาจ" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" note="เฉพาะนามสกุล png, jpg, jpeg, pdf, doc, docx" [error]="invalid('proxyDoc')" [message]="message('proxyDoc')" [value]="value('proxyDoc')" (valueChange)="setValue('proxyDoc', $event)" (blurred)="touch('proxyDoc')" />
       </div>
     } @else if (isAccessForm) {
       <div class="access">
@@ -565,6 +618,11 @@
         </app-button>
       }
       @if (step < 4) {
+        @if (!(kind === 'individual' && step === 3)) {
+          <app-button class="icon-before" type="outline" [label]="t('backLogin')" (click)="goLogin()">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12H3" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M9 6L3 12L9 18" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+          </app-button>
+        }
         <app-button [label]="nextLabel" [state]="proceedState" (click)="next()">
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
         </app-button>
@@ -578,6 +636,7 @@
       <span>{{ t('doneOrgLine1') }}</span>
       <span>{{ t('doneOrgLine2') }}</span>
     </p>
+  }
   }
 </div>
 
@@ -644,23 +703,13 @@
     <app-modal kind="email" heading="ส่งรหัส OTP เรียบร้อยแล้ว" detail="otp" [email]="value('email')" />
   </div>
 }
-@if (step === 3 && otpEntry()) {
-  <div class="notice" (click)="confirmOtp($event)">
-    <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
-  </div>
-}
-@if (step === 4 && !registered() && kind !== 'individual') {
-  <div class="notice" (click)="confirmOtp($event)">
-    <app-modal kind="otp" [email]="value('email')" [otp]="otp()" [otpState]="otpFieldState()" [otpHelper]="otpFieldHelper()" [otpLeft]="otpLeft()" [otpClock]="otpClockLabel()" [otpResent]="otpResent()" (otpChange)="otp.set($event)" (otpResend)="resendOtp()" />
-  </div>
-}
 @if (showAgreementPopup) {
   <div class="agree-popup" role="dialog" aria-modal="true" [attr.aria-label]="t('agreementTitle')" (wheel)="onAgreeOverlayScroll($event)" (touchmove)="onAgreeOverlayScroll($event)">
     <div class="agree-popup__card">
       <h3 class="agree-popup__title">{{ t('agreementTitle') }}</h3>
       <div class="agree-popup__terms" #terms (scroll)="onTermsScroll(terms)">{{ agreement }}</div>
-      <label class="agree-popup__check">
-        <input type="checkbox" [checked]="agreeChecked()" (change)="accept($any($event.target).checked)" />
+      <label class="agree-popup__check" [class.agree-popup__check--wait]="!readToEnd">
+        <input type="checkbox" [checked]="agreeChecked()" [disabled]="!readToEnd" (change)="accept($any($event.target).checked)" />
         <span>{{ t('pledge') }}</span>
       </label>
       <div class="agree-popup__actions">

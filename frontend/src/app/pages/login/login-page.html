@@ -4,7 +4,7 @@
   <label class="role">
     <span>สิทธิ์เข้าใช้งาน</span>
     <span class="role__control">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 18.5c.7-3 2.8-4.5 6.5-4.5s5.8 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 18.5c.7-3 2.8-4.5 6.5-4.5s5.8 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       <select aria-label="สิทธิ์เข้าใช้งาน" [value]="rolePick" (change)="pickRole($any($event.target).value)">
         @for (group of roleGroups; track group) {
           <optgroup [label]="group">
@@ -14,20 +14,43 @@
           </optgroup>
         }
       </select>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10L12 16L18 10" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 10L12 16L18 10" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
     </span>
   </label>
+  @if (showDemoReset) {
+    <button type="button" class="demo-reset" [disabled]="busy()" (click)="resetDemo()">รีเซ็ตสถานะยืนยันอีเมล (ทดสอบ)</button>
+  }
   <app-input-field class="block" label="เลขประจำตัวผู้เสียภาษีอากร 13 หลัก / เลขประจำตัวประชาชน" placeholder="เลขประจำตัวผู้เสียภาษีอากร 13 หลัก" mark="card" [required]="true" [editable]="true" [state]="taxState" [value]="taxId" (valueChange)="taxId = $event" />
-  <app-input-field class="block" label="รหัสผ่าน" placeholder="ระบุรหัสผ่าน" inputType="password" mark="lock" [reveal]="true" [required]="true" [editable]="true" [state]="passwordState" [helper]="passwordHelp" [value]="password" (valueChange)="password = $event" />
-  <a class="forgot" routerLink="/forgot-password">ลืมรหัสผ่าน</a>
-  <app-button class="wide login-submit" size="lg" label="เข้าสู่ระบบ" (click)="submit()">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-  </app-button>
+  <app-input-field class="block" label="รหัสผ่าน" placeholder="ระบุรหัสผ่าน" inputType="password" mark="lock" [reveal]="true" [required]="true" [editable]="true" [state]="passwordState" [helper]="passwordHelp" [value]="password" (valueChange)="password = $event; accountNotice = ''" />
+  @if (accountNotice) {
+    <p class="form-error" role="alert">{{ accountNotice }}</p>
+  }
+  <a class="forgot" routerLink="/forgot-password">ลืมรหัสผ่าน ?</a>
+  <app-button
+    class="wide login-submit"
+    size="lg"
+    label="เข้าสู่ระบบ"
+    [loading]="busy()"
+    [state]="busy() ? 'disabled' : 'default'"
+    (click)="submit()"
+  />
   <p class="or">หรือ</p>
-  <app-button class="wide" type="outline" label="เข้าสู่ระบบด้วย SSO" (click)="continueWithSso()" />
+  <app-button class="wide" type="outline" label="เข้าสู่ระบบด้วย SSO" [state]="busy() ? 'disabled' : 'default'" (click)="continueWithSso()" />
   <a class="register" routerLink="/register/individual/2">ลงทะเบียนสมาชิก</a>
   <p class="legal"><span>นโยบายความเป็นส่วนตัว</span><span class="legal__bar">|</span><span>เงื่อนไขการใช้งาน</span><span class="legal__bar">|</span><span>ติดต่อสอบถาม</span></p>
 </app-auth-shell>
+
+@if (emailGate()) {
+  <div class="notice">
+    <app-modal
+      kind="warning"
+      heading="คุณยังไม่ยืนยันอีเมล"
+      detail="กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ เพื่อเปิดใช้งานบัญชีของคุณ"
+      primaryLabel="ยืนยันอีเมล"
+      (choose)="onEmailGate($event)"
+    />
+  </div>
+}
 
 @if (phase() === 'loading' || phase() === 'success') {
   <div class="notice">

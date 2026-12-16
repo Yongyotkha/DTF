@@ -1,5 +1,138 @@
-:host {
+/* host box → styles/host-bridge.css */
+
+.forgot {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100vh;
+  background: var(--color-white);
+}
+
+.forgot__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px 16px 32px;
+}
+
+.forgot__cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+}
+
+.reg-stepper {
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  margin: 0 0 40px;
+  padding: 4px 0 8px;
+}
+
+.reg-stepper__list {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reg-stepper__item {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.reg-stepper__item:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  right: calc(50% + 22px);
+  left: calc(-50% + 22px);
+  height: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+
+.reg-stepper__item--done:not(:first-child)::before,
+.reg-stepper__item--current:not(:first-child)::before {
+  background: var(--color-primary);
+}
+
+.reg-stepper__mark {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reg-stepper__mark svg {
   display: block;
+}
+
+.reg-stepper__item--current .reg-stepper__mark {
+  border-color: transparent;
+  background: var(--color-primary);
+  color: var(--color-white);
+  box-shadow: 0 0 0 6px #e1ebf7;
+}
+
+.reg-stepper__item--done .reg-stepper__mark {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.reg-stepper__title {
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.reg-stepper__item--current .reg-stepper__title {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.reg-stepper__item--done .reg-stepper__title {
+  color: var(--color-primary);
+}
+
+.forgot__panel {
+  width: min(520px, 100%);
+  max-width: 520px;
+  margin: 0;
+}
+
+.reset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   width: 100%;
 }
 
@@ -7,40 +140,251 @@ h1 {
   margin: 0;
   color: var(--color-primary);
   font-family: var(--font-sans-thai);
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 30px;
+  line-height: 32px;
   text-align: center;
 }
 
 .lead {
   margin: 0;
-  color: var(--color-primary);
+  color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 21px;
+  text-align: center;
+}
+
+.lead b {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.alert {
+  margin: 0;
+  color: var(--color-error-red);
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
   line-height: 18px;
   text-align: center;
 }
 
-.back {
+.text {
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-link);
   font-family: var(--font-sans-thai);
   font-size: 14px;
   line-height: 21px;
   text-align: center;
   text-decoration: none;
-  transition: color var(--motion-state);
+  cursor: pointer;
 }
 
-.back:hover {
+.text:hover:not(:disabled) {
   color: var(--color-link-hover);
 }
 
-.notice {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
+.text:disabled {
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.otp-spin {
+  animation: otp-spin 0.8s linear infinite;
+}
+
+@keyframes otp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.timer {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.timer--end {
+  color: var(--color-error-red);
+}
+
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.picks legend {
+  padding: 0 4px;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.picks label {
   display: flex;
   align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+}
+
+.picks label:hover {
+  background: color-mix(in srgb, var(--color-info-bg) 65%, var(--color-white));
+}
+
+.picks input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-secondary);
+}
+
+.picks span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picks b {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.picks small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Same password-requirements card as register access step. */
+.pass-check {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #f3f4f6;
+}
+
+.pass-check__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pass-check__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.pass-check__count {
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: color var(--motion-state);
+}
+
+.pass-check__count[data-complete='true'] {
+  color: var(--color-success);
+}
+
+.pass-check__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pass-check__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  line-height: 22px;
+  transition: color var(--motion-state);
+}
+
+.pass-check__item[data-tone='fail'] {
+  color: var(--color-error-red);
+}
+
+.pass-check__item[data-tone='pass'] {
+  color: var(--color-success);
+}
+
+.pass-check__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: center;
+  width: 18px;
+  height: 22px;
+  color: inherit;
+}
+
+.pass-check__mark svg {
+  display: block;
+}
+
+/* Success alerts use global `.notice` + app-modal (not an inline page). */
+
+@media (max-width: 800px) {
+  .reg-stepper {
+    margin-bottom: 32px;
+  }
+
+  .reg-stepper__title {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .reg-stepper__item:not(:first-child)::before {
+    right: calc(50% + 18px);
+    left: calc(-50% + 18px);
+  }
+}
+
+@media (max-width: 480px) {
+  .forgot__body {
+    padding: 16px 16px 24px;
+  }
+
+  h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
 }

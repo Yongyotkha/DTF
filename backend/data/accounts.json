@@ -1,0 +1,83 @@
+[
+  {
+    "username": "0105538041238",
+    "password": "Dft@2569",
+    "role": "corporate",
+    "email": "support@datamining.co.th",
+    "person": "บริษัท ดาต้า มายนิ่ง จำกัด",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 10
+  },
+  {
+    "username": "0125544004802",
+    "password": "Dft@2569",
+    "role": "corporate",
+    "email": "support@datamining.co.th",
+    "person": "",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 0
+  },
+  {
+    "username": "0105569012345",
+    "password": "Ssi@2569",
+    "role": "corporate",
+    "email": "kittikomp@ssi-steel.com",
+    "person": "บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 0
+  },
+  {
+    "username": "1103700123456",
+    "password": "Person@2569",
+    "role": "individual",
+    "email": "somchai.jaidee@example.com",
+    "person": "นายสมชาย ใจดี",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 0
+  },
+  {
+    "username": "0994000167890",
+    "password": "Assoc@2569",
+    "role": "association",
+    "email": "association@example.com",
+    "person": "สมาคมการค้า",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 0
+  },
+  {
+    "username": "1000000000125",
+    "password": "Agent@2569",
+    "role": "corporate",
+    "email": "apisith.s@weerawongcp.com",
+    "person": "นายอภิสิทธิ์ สุธัมม์",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 0
+  },
+  {
+    "username": "1000000000130",
+    "password": "Admin@2569",
+    "role": "admin",
+    "email": "admin@dft.go.th",
+    "person": "นางสาวอรุณี สุขสวัสดี",
+    "active": true,
+    "auth": "password",
+    "sessionVersion": 0
+  },
+  {
+    "username": "sso-thaid-001",
+    "password": "",
+    "role": "individual",
+    "email": "sso.user@example.com",
+    "person": "ผู้ใช้ ThaiD",
+    "provider": "ThaiD",
+    "active": true,
+    "auth": "sso",
+    "sessionVersion": 0
+  }
+]

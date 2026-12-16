@@ -13,73 +13,88 @@
         </app-button>
       </header>
       <section class="panel">
-        <app-tabs line [labels]="tabLabels" [selected]="listTab" (activeChange)="setListTab($event)" />
+        <div class="request-tabs" role="tablist" aria-label="รายการยื่นคำขอ">
+          <button
+            type="button"
+            class="request-tab"
+            role="tab"
+            [class.request-tab--active]="listTab === 0"
+            [attr.aria-selected]="listTab === 0"
+            (click)="setListTab(0)"
+          >
+            <svg class="request-tab__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M14 2v6h6M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="request-tab__label">รายการยื่นคำขอ</span>
+            <span class="request-tab__count">{{ filedRows.length }}</span>
+          </button>
+          <button
+            type="button"
+            class="request-tab"
+            role="tab"
+            [class.request-tab--active]="listTab === 1"
+            [attr.aria-selected]="listTab === 1"
+            (click)="setListTab(1)"
+          >
+            <svg class="request-tab__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M14 2v6h6M9 12h6M9 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="request-tab__label">ฉบับร่าง</span>
+            <span class="request-tab__count">{{ draftRows.length }}</span>
+          </button>
+        </div>
         @if (visibleRows.length === 0) {
           <p class="empty">ยังไม่มีคำขอ</p>
         } @else {
-          <div class="list">
+          <div class="list list--stack">
             @for (row of visibleRows; track row.id) {
-              <article class="item" [class.item--link]="row.ready" [attr.tabindex]="row.ready ? 0 : null" (click)="openRow(row)" (keydown)="openRowKey($event, row)">
+              <article class="item item--request" [class.item--link]="row.ready" [attr.tabindex]="row.ready ? 0 : null" (click)="openRow(row)" (keydown)="openRowKey($event, row)">
                 <header class="item__head">
-                  <div>
-                    <p class="item__code">{{ row.ref }}</p>
-                    @if (row.applicant) {
-                      <p class="item__who">{{ row.applicant }}</p>
-                    }
-                  </div>
+                  <p class="item__code">
+                    <img src="assets/icons/case-file.svg" width="16" height="16" alt="" />
+                    <span>{{ row.ref }}</span>
+                  </p>
                   <div class="item__tags">
-                    <app-status-tag [tone]="row.tone" [label]="row.status" />
+                    <app-status-tag variant="soft" [tone]="row.tone" [label]="row.status" />
                     @for (tag of row.tags; track tag.label) {
                       <app-status-tag variant="soft" [tone]="tag.tone" [label]="tag.label" />
                     }
                   </div>
                 </header>
-                <p class="item__ask">{{ row.result }}</p>
-                <dl class="item__facts item__facts--split">
-                  <div class="item__col">
-                    <div>
-                      <img src="assets/icons/case-file.svg" width="16" height="16" alt="" />
-                      <dt>มาตรการ</dt>
-                      <dd>{{ row.measure }}</dd>
-                    </div>
-                    <div>
-                      <img src="assets/icons/akar-icons-file.svg" width="16" height="16" alt="" />
-                      <dt>แบบคำขอ</dt>
-                      <dd>{{ row.kind }}</dd>
-                    </div>
-                    <div>
-                      <img src="assets/icons/menu-list.svg" width="16" height="16" alt="" />
-                      <dt>ชื่อสินค้า</dt>
-                      <dd>{{ row.goods }}</dd>
-                    </div>
+                <div class="item__main">
+                  <h2 class="item__ask">{{ row.result }}</h2>
+                  @if (row.applicant) {
+                    <p class="item__who">{{ row.applicant }}</p>
+                  }
+                </div>
+                <dl class="item__meta">
+                  <div>
+                    <dt>มาตรการ</dt>
+                    <dd>{{ row.measure }}</dd>
                   </div>
-                  <div class="item__col">
-                    <div>
-                      <img src="assets/icons/task-calendar.svg" width="16" height="16" alt="" />
-                      <dt>วันที่ยื่น</dt>
-                      <dd>{{ dateOnly(row.created) }}</dd>
-                    </div>
-                    <div>
-                      <img src="assets/icons/menu-folder.svg" width="16" height="16" alt="" />
-                      <dt>เลขเคส</dt>
-                      <dd>{{ caseNo(row) }}</dd>
-                    </div>
-                    <div>
-                      <img src="assets/icons/menu-list.svg" width="16" height="16" alt="" />
-                      <dt>ประเทศ</dt>
-                      <dd>{{ row.countries.length ? row.countries.join(', ') : '—' }}</dd>
-                    </div>
+                  <div>
+                    <dt>แบบคำขอ</dt>
+                    <dd>{{ row.kind }}</dd>
+                  </div>
+                  <div>
+                    <dt>เลขเคส</dt>
+                    <dd>{{ caseNo(row) }}</dd>
                   </div>
                 </dl>
-                <div class="item__foot">
-                  <p class="item__updated">
-                    <img src="assets/icons/clipboard-clock.svg" width="16" height="16" alt="" />
-                    อัปเดตล่าสุด {{ dateOnly(row.updated) }}
+                <footer class="item__foot">
+                  <p class="item__dates">
+                    <span>วันที่ยื่น {{ dateOnly(row.created) }}</span>
+                    <span class="item__dates-sep" aria-hidden="true">·</span>
+                    <span>อัปเดตล่าสุด {{ dateOnly(row.updated) }}</span>
                   </p>
-                  <app-button type="outline" [label]="row.ready ? 'ดูรายละเอียด' : 'ยกเลิกแล้ว'" [state]="row.ready ? 'default' : 'disabled'" (click)="openRow(row, $event)">
-                    <img src="assets/icons/chevron-right.svg" width="16" height="16" alt="" />
+                  <app-button class="item__detail-btn" type="outline" [label]="row.ready ? 'ดูรายละเอียด' : 'ยกเลิกแล้ว'" [state]="row.ready ? 'default' : 'disabled'" (click)="openRow(row, $event)">
+                    <svg class="item__detail-arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                   </app-button>
-                </div>
+                </footer>
               </article>
             }
           </div>

@@ -149,7 +149,10 @@ export class TopHeader implements OnInit {
   protected pick(label: string): void {
     this.menuOpen = false;
     if (label === 'ข้อมูลโปรไฟล์') {
-      void this.router.navigateByUrl('/profile');
+      void this.router.navigate(['/profile'], {
+        queryParams: { preview: '1' },
+        state: { profileReturnTo: this.router.url },
+      });
       return;
     }
     if (label === 'เปลี่ยนรหัสผ่าน') {

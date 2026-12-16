@@ -20,7 +20,7 @@ import { InputField, InputState } from '../input-field/input-field';
       (blurred)="blurred.emit()"
     />
   `,
-  styles: `:host { display: block; width: 100%; min-width: 0; }`,
+  host: { style: 'display: block; width: 100%; min-width: 0;' },
 })
 export class PhoneField {
   @Input() label = 'หมายเลขโทรศัพท์';

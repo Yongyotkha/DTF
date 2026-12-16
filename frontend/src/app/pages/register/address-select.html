@@ -1,125 +1,131 @@
-<div class="address">
-  <label [class.error]="provinceError">
+<div class="address" [class.address--flush]="flushLayout">
+  <label class="address__cell" [class.address__cell--half]="indivLayout" [class.error]="provinceError">
     <span>{{ provinceLabel }} <span>*</span></span>
-    <span class="combo" (focusout)="leave($event, 'province')">
-      <input
-        [class.placeholder]="!provinceQuery()"
-        [value]="provinceQuery()"
+    <span class="combo" #provinceCombo (focusout)="leave($event, 'province')">
+      <button
+        type="button"
+        class="combo__value"
+        [class.placeholder]="!province"
         [disabled]="locked('province')"
-        placeholder="เลือก"
         role="combobox"
-        aria-autocomplete="list"
+        aria-haspopup="listbox"
         [attr.aria-expanded]="open() === 'province'"
-        (pointerdown)="show('province')"
-        (focus)="show('province')"
-        (input)="type('province', $any($event.target).value)"
+        [attr.aria-controls]="open() === 'province' ? listId('province') : null"
+        (click)="toggle('province')"
         (keydown)="key('province', $event)"
-      />
+      >{{ province || 'เลือก' }}</button>
       @if (open() === 'province') {
-        <ul class="menu" role="listbox">
-          @for (name of provinceNames(); track name; let index = $index) {
-            <li>
-              <button type="button" role="option" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('province', name)">{{ name }}</button>
-            </li>
-          } @empty {
-            <li class="empty">ไม่พบข้อมูล</li>
-          }
-        </ul>
+        <div class="panel">
+          <div class="search">
+            <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 16.5L20 20.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input class="search__input" type="text" placeholder="ค้นหา" aria-label="ค้นหา" autocomplete="off" [value]="provinceQuery()" (input)="type('province', $any($event.target).value)" (keydown)="key('province', $event)" />
+          </div>
+          <ul class="menu" [id]="listId('province')" role="listbox">
+            @for (name of provinceNames(); track name; let index = $index) {
+              <li>
+                <button type="button" role="option" [attr.aria-selected]="name === province" [class.selected]="name === province" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('province', name)">
+                  {{ name }}
+                  @if (name === province) {
+                    <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.2l3 3 6.2-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  }
+                </button>
+              </li>
+            } @empty {
+              <li class="empty">ไม่พบข้อมูลที่ค้นหา</li>
+            }
+          </ul>
+        </div>
       }
     </span>
     @if (provinceError) { <span class="meta">{{ provinceMessage }}</span> }
   </label>
-  <label [class.error]="districtError">
+  <label class="address__cell" [class.address__cell--third]="indivLayout" [class.error]="districtError">
     <span>{{ districtLabel }} <span>*</span></span>
-    <span class="combo" (focusout)="leave($event, 'district')">
-      <input
-        [class.placeholder]="!districtQuery()"
-        [value]="districtQuery()"
+    <span class="combo" #districtCombo (focusout)="leave($event, 'district')">
+      <button
+        type="button"
+        class="combo__value"
+        [class.placeholder]="!district"
         [disabled]="locked('district')"
-        placeholder="เลือก"
         role="combobox"
-        aria-autocomplete="list"
+        aria-haspopup="listbox"
         [attr.aria-expanded]="open() === 'district'"
-        (pointerdown)="show('district')"
-        (focus)="show('district')"
-        (input)="type('district', $any($event.target).value)"
+        [attr.aria-controls]="open() === 'district' ? listId('district') : null"
+        (click)="toggle('district')"
         (keydown)="key('district', $event)"
-      />
+      >{{ district || 'เลือก' }}</button>
       @if (open() === 'district') {
-        <ul class="menu" role="listbox">
-          @for (name of districtNames(); track name; let index = $index) {
-            <li>
-              <button type="button" role="option" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('district', name)">{{ name }}</button>
-            </li>
-          } @empty {
-            <li class="empty">ไม่พบข้อมูล</li>
-          }
-        </ul>
+        <div class="panel">
+          <div class="search">
+            <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 16.5L20 20.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input class="search__input" type="text" placeholder="ค้นหา" aria-label="ค้นหา" autocomplete="off" [value]="districtQuery()" (input)="type('district', $any($event.target).value)" (keydown)="key('district', $event)" />
+          </div>
+          <ul class="menu" [id]="listId('district')" role="listbox">
+            @for (name of districtNames(); track name; let index = $index) {
+              <li>
+                <button type="button" role="option" [attr.aria-selected]="name === district" [class.selected]="name === district" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('district', name)">
+                  {{ name }}
+                  @if (name === district) {
+                    <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.2l3 3 6.2-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  }
+                </button>
+              </li>
+            } @empty {
+              <li class="empty">ไม่พบข้อมูลที่ค้นหา</li>
+            }
+          </ul>
+        </div>
       }
     </span>
     @if (districtError) { <span class="meta">{{ districtMessage }}</span> }
   </label>
   @if (!subdistrictHidden) {
-  <label [class.error]="subdistrictError">
+  <label class="address__cell" [class.address__cell--third]="indivLayout" [class.error]="subdistrictError">
     <span>ตำบล/แขวง <span>*</span></span>
-    <span class="combo" (focusout)="leave($event, 'subdistrict')">
-      <input
-        [class.placeholder]="!subdistrictQuery()"
-        [value]="subdistrictQuery()"
+    <span class="combo" #subdistrictCombo (focusout)="leave($event, 'subdistrict')">
+      <button
+        type="button"
+        class="combo__value"
+        [class.placeholder]="!subdistrict"
         [disabled]="locked('subdistrict')"
-        placeholder="เลือก"
         role="combobox"
-        aria-autocomplete="list"
+        aria-haspopup="listbox"
         [attr.aria-expanded]="open() === 'subdistrict'"
-        (pointerdown)="show('subdistrict')"
-        (focus)="show('subdistrict')"
-        (input)="type('subdistrict', $any($event.target).value)"
+        [attr.aria-controls]="open() === 'subdistrict' ? listId('subdistrict') : null"
+        (click)="toggle('subdistrict')"
         (keydown)="key('subdistrict', $event)"
-      />
+      >{{ subdistrict || 'เลือก' }}</button>
       @if (open() === 'subdistrict') {
-        <ul class="menu" role="listbox">
-          @for (name of subdistrictNames(); track name; let index = $index) {
-            <li>
-              <button type="button" role="option" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('subdistrict', name)">{{ name }}</button>
-            </li>
-          } @empty {
-            <li class="empty">ไม่พบข้อมูล</li>
-          }
-        </ul>
+        <div class="panel">
+          <div class="search">
+            <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 16.5L20 20.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input class="search__input" type="text" placeholder="ค้นหา" aria-label="ค้นหา" autocomplete="off" [value]="subdistrictQuery()" (input)="type('subdistrict', $any($event.target).value)" (keydown)="key('subdistrict', $event)" />
+          </div>
+          <ul class="menu" [id]="listId('subdistrict')" role="listbox">
+            @for (name of subdistrictNames(); track name; let index = $index) {
+              <li>
+                <button type="button" role="option" [attr.aria-selected]="name === subdistrict" [class.selected]="name === subdistrict" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('subdistrict', name)">
+                  {{ name }}
+                  @if (name === subdistrict) {
+                    <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.2l3 3 6.2-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  }
+                </button>
+              </li>
+            } @empty {
+              <li class="empty">ไม่พบข้อมูลที่ค้นหา</li>
+            }
+          </ul>
+        </div>
       }
     </span>
     @if (subdistrictError) { <span class="meta">{{ subdistrictMessage }}</span> }
   </label>
   }
   @if (!postcodeHidden) {
-  <label [class.error]="postcodeError">
+  <label class="address__cell" [class.address__cell--third]="indivLayout" [class.error]="postcodeError">
     <span>รหัสไปรษณีย์ <span>*</span></span>
-    <span class="combo" (focusout)="leave($event, 'postcode')">
-      <input
-        [class.placeholder]="!postcodeQuery()"
-        [value]="postcodeQuery()"
-        [disabled]="locked('postcode')"
-        placeholder="รหัสไปรษณีย์"
-        inputmode="numeric"
-        role="combobox"
-        aria-autocomplete="list"
-        [attr.aria-expanded]="open() === 'postcode'"
-        (pointerdown)="show('postcode')"
-        (focus)="show('postcode')"
-        (input)="type('postcode', $any($event.target).value)"
-        (keydown)="key('postcode', $event)"
-      />
-      @if (open() === 'postcode') {
-        <ul class="menu" role="listbox">
-          @for (name of postcodeNames(); track name; let index = $index) {
-            <li>
-              <button type="button" role="option" [class.current]="index === active()" (pointerdown)="$event.preventDefault()" (click)="pick('postcode', name)">{{ name }}</button>
-            </li>
-          } @empty {
-            <li class="empty">ไม่พบข้อมูล</li>
-          }
-        </ul>
-      }
+    <span class="combo combo--readonly">
+      <input [class.placeholder]="!postcode" [value]="postcode" disabled readonly placeholder="รหัสไปรษณีย์" tabindex="-1" />
     </span>
     @if (postcodeError) { <span class="meta">{{ postcodeMessage }}</span> }
   </label>

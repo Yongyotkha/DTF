@@ -91,7 +91,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "poll": 2000
+            "hmr": true
           },
           "configurations": {
             "production": {

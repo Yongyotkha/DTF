@@ -47,11 +47,4 @@
   background: var(--color-disabled-bg);
 }
 
-:host(.is-wide) {
-  display: block;
-  width: 100%;
-}
-
-:host(.is-wide) .steps-menu {
-  width: 100%;
-}
+/* .is-wide host modifier → styles/host-bridge.css */

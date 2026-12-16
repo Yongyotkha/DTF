@@ -1,7 +1,4 @@
-:host {
-  display: block;
-  min-width: 0;
-}
+/* host box → styles/host-bridge.css */
 
 /* —— Compact Upload Card —— */
 .card {
@@ -124,10 +121,11 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  margin-left: auto;
 }
 
-.card input {
+.card input[type='file'] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -136,6 +134,7 @@
 }
 
 .card__btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -160,29 +159,65 @@
   background: var(--color-bg-page);
 }
 
-.card__link {
+.card__action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
-  padding: 0;
+  padding: 6px 10px;
   border: 0;
+  border-radius: 8px;
   background: transparent;
   color: var(--color-primary);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
   line-height: 18px;
-  text-decoration: underline;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--motion-state);
 }
 
-.card__link--danger {
+.card__action:hover {
+  background: var(--color-bg-page);
+}
+
+.card__action svg {
+  display: block;
+  flex: none;
+}
+
+.card__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--color-error-red);
+  cursor: pointer;
+  transition: background-color var(--motion-state);
+}
+
+.card__icon-btn:hover {
+  background: var(--color-error-bg);
+}
+
+.card__icon-btn svg {
+  display: block;
 }
 
 .card__btn:focus-within,
-.card__link:focus-visible {
+.card__action:focus-within,
+.card__icon-btn:focus-visible {
   outline: none;
   box-shadow: var(--state-focus-ring);
-  border-radius: 4px;
 }
 
 @media (max-width: 700px) {

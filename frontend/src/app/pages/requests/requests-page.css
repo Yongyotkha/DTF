@@ -56,6 +56,101 @@ h1 {
   box-shadow: var(--shadow-card);
 }
 
+/* Soft Blue Tabs — /requests only */
+.request-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.request-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 44px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font-family: var(--font-sans-thai);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background-color var(--motion-state),
+    color var(--motion-state);
+}
+
+.request-tab:hover:not(.request-tab--active) {
+  background: color-mix(in srgb, var(--color-info-bg) 55%, var(--color-white));
+}
+
+.request-tab--active {
+  background: #e5eff9;
+  color: #102344;
+  font-weight: 600;
+}
+
+.request-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
+.request-tab__icon {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.request-tab__label {
+  min-width: 0;
+}
+
+.request-tab__count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #64748b 16%, var(--color-white));
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--motion-state),
+    color var(--motion-state);
+}
+
+.request-tab--active .request-tab__count {
+  background: #102344;
+  color: var(--color-white);
+}
+
+@media (max-width: 600px) {
+  .request-tab {
+    max-width: 100%;
+  }
+
+  .request-tab__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .list {
   display: grid;
   grid-template-columns: 1fr;
@@ -236,6 +331,263 @@ h1 {
   justify-content: space-between;
   gap: 8px;
   margin-top: auto;
+}
+
+/* —— Modern Compact Request Card (`/requests` only) —— */
+.list--stack {
+  grid-template-columns: 1fr;
+}
+
+.item--request {
+  gap: 14px;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.item--request:hover {
+  border-color: var(--color-border);
+}
+
+.item--request .item__head {
+  align-items: center;
+  gap: 12px;
+}
+
+.item--request .item__code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.item--request .item__code img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+
+.item--request .item__code span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item--request .item__tags {
+  max-width: none;
+}
+
+/* Soft Dot Badge — scoped to request cards only (does not change app-status-tag). */
+.item--request ::ng-deep .status-tag {
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.item--request ::ng-deep .status-tag__dot {
+  width: 6px;
+  height: 6px;
+  margin: 0;
+}
+
+.item--request ::ng-deep .status-tag--soft.status-tag--success,
+.item--request ::ng-deep .status-tag--soft.status-tag--info,
+.item--request ::ng-deep .status-tag--soft.status-tag--warning,
+.item--request ::ng-deep .status-tag--soft.status-tag--danger,
+.item--request ::ng-deep .status-tag--soft.status-tag--neutral {
+  border: 0;
+  box-shadow: none;
+}
+
+.item--request .item__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.item--request .item__ask {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-sans-thai);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.item--request .item__who {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.item--request .item__meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-info-bg) 45%, var(--color-white));
+}
+
+.item--request .item__meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.item--request .item__meta dt,
+.item--request .item__meta dd {
+  margin: 0;
+  font-family: var(--font-sans-thai);
+  overflow-wrap: anywhere;
+}
+
+.item--request .item__meta dt {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.item--request .item__meta dd {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+  text-align: left;
+}
+
+.item--request .item__foot {
+  gap: 12px;
+  padding-top: 2px;
+}
+
+/* Soft Blue Button — ดูรายละเอียด on request cards only */
+.item--request ::ng-deep app-button.item__detail-btn .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #e5eff8;
+  color: #153c66;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-in-out,
+    color 150ms ease-in-out,
+    box-shadow 150ms ease-in-out;
+}
+
+.item--request ::ng-deep app-button.item__detail-btn .btn:hover:not(:disabled),
+.item--request ::ng-deep app-button.item__detail-btn .btn[data-state='hover'] {
+  background: #d4e5f5;
+  border: 0;
+  color: #153c66;
+  box-shadow: none;
+}
+
+.item--request ::ng-deep app-button.item__detail-btn .btn:hover:not(:disabled) .item__detail-arrow,
+.item--request ::ng-deep app-button.item__detail-btn .btn[data-state='hover'] .item__detail-arrow {
+  transform: translateX(3px);
+}
+
+.item--request ::ng-deep app-button.item__detail-btn .btn:active:not(:disabled),
+.item--request ::ng-deep app-button.item__detail-btn .btn[data-state='pressed'] {
+  background: color-mix(in srgb, #d4e5f5 70%, #153c66);
+  border: 0;
+  color: #153c66;
+  box-shadow: none;
+}
+
+.item--request ::ng-deep app-button.item__detail-btn .btn:focus-visible,
+.item--request ::ng-deep app-button.item__detail-btn .btn[data-state='focus'] {
+  outline: none;
+  border: 0;
+  box-shadow: var(--state-focus-ring);
+}
+
+.item--request ::ng-deep app-button.item__detail-btn .btn:disabled,
+.item--request ::ng-deep app-button.item__detail-btn .btn[data-state='disabled'] {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: default;
+  box-shadow: none;
+}
+
+.item--request .item__detail-arrow {
+  display: block;
+  flex: none;
+  transition: transform 150ms ease-in-out;
+}
+
+.item--request .item__dates {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.item--request .item__dates-sep {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .item--request .item__meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .item--request {
+    padding: 16px;
+  }
+
+  .item--request .item__meta {
+    grid-template-columns: 1fr;
+  }
+
+  .item--request .item__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .item--request .item__foot app-button {
+    width: 100%;
+  }
 }
 
 .act {
@@ -787,9 +1139,13 @@ h2 {
 }
 
 @media (min-width: 700px) {
-  .list,
+  .list:not(.list--stack),
   .cards:not(.method-cards) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list--stack {
+    grid-template-columns: 1fr;
   }
 }
 

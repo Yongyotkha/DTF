@@ -1952,7 +1952,7 @@ main {
   min-width: 0;
 }
 
-:host ::ng-deep .ask-slot__date .picker {
+::ng-deep .ask-slot__date .picker {
   top: auto;
   bottom: calc(100% + 4px);
   z-index: 60;
@@ -6868,8 +6868,8 @@ body.workspace-split .head {
 }
 
 /* แก้ไขคำขอ — ป้าย AI / ผู้กระทำ ท้ายบรรทัด (CSS เท่านั้น; ::ng-deep เพราะเนื้อหาใส่ผ่าน innerHTML) */
-:host ::ng-deep .bundle-amend-editor [data-ai-label]::after,
-:host ::ng-deep .bundle-amend-editor [data-amend-label]::after {
+::ng-deep .bundle-amend-editor [data-ai-label]::after,
+::ng-deep .bundle-amend-editor [data-amend-label]::after {
   display: inline;
   margin-left: 6px;
   padding: 1px 6px;
@@ -6887,7 +6887,7 @@ body.workspace-split .head {
   user-select: none;
 }
 
-:host ::ng-deep .bundle-amend-editor [data-ai-label]::after {
+::ng-deep .bundle-amend-editor [data-ai-label]::after {
   content: attr(data-ai-label);
   border-color: var(--color-link);
   background: color-mix(in srgb, var(--color-link) 10%, var(--color-white));
@@ -6895,12 +6895,12 @@ body.workspace-split .head {
   font-weight: 700;
 }
 
-:host ::ng-deep .bundle-amend-editor [data-amend-label]::after {
+::ng-deep .bundle-amend-editor [data-amend-label]::after {
   content: attr(data-amend-label);
 }
 
 /* มีทั้ง AI และผู้กระทำ — แสดงทั้งคู่ท้ายบรรทัด */
-:host ::ng-deep .bundle-amend-editor [data-ai-label][data-amend-label]::after {
+::ng-deep .bundle-amend-editor [data-ai-label][data-amend-label]::after {
   content: attr(data-ai-label) ' ' attr(data-amend-label);
 }
 
@@ -8450,33 +8450,33 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   border: 0;
 }
 
-:host ::ng-deep .bundle-amend-editor mark.word-cmt-mark {
+::ng-deep .bundle-amend-editor mark.word-cmt-mark {
   background: var(--color-warning-bg);
   border-bottom: 2px solid var(--color-warning);
   color: inherit;
   cursor: pointer;
 }
 
-:host ::ng-deep .bundle-amend-editor mark.word-cmt-mark[data-cmt-hue='1'] {
+::ng-deep .bundle-amend-editor mark.word-cmt-mark[data-cmt-hue='1'] {
   background: var(--color-info-bg);
   border-bottom-color: var(--color-link);
 }
 
-:host ::ng-deep .bundle-amend-editor mark.word-cmt-mark[data-cmt-hue='2'] {
+::ng-deep .bundle-amend-editor mark.word-cmt-mark[data-cmt-hue='2'] {
   background: var(--color-error-bg);
   border-bottom-color: var(--color-error-red);
 }
 
-:host ::ng-deep .bundle-amend-editor mark.word-cmt-mark.is-active {
+::ng-deep .bundle-amend-editor mark.word-cmt-mark.is-active {
   outline: 2px solid var(--color-secondary);
   outline-offset: 1px;
 }
 
-:host ::ng-deep .bundle-amend-editor mark.word-cmt-mark--point {
+::ng-deep .bundle-amend-editor mark.word-cmt-mark--point {
   border-bottom-style: dashed;
 }
 
-:host ::ng-deep .bundle-amend-editor h1 {
+::ng-deep .bundle-amend-editor h1 {
   margin: 0 0 12px;
   font-family: var(--font-official);
   font-size: 22pt;
@@ -8485,7 +8485,7 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   text-align: left;
 }
 
-:host ::ng-deep .bundle-amend-editor h2 {
+::ng-deep .bundle-amend-editor h2 {
   margin: 0 0 10px;
   font-family: var(--font-official);
   font-size: 18pt;
@@ -8494,7 +8494,7 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   text-align: left;
 }
 
-:host ::ng-deep .bundle-amend-editor table.amend-table {
+::ng-deep .bundle-amend-editor table.amend-table {
   width: 100%;
   margin: 0 0 12px;
   border-collapse: collapse;
@@ -8502,14 +8502,14 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   font-size: 16pt;
 }
 
-:host ::ng-deep .bundle-amend-editor table.amend-table td,
-:host ::ng-deep .bundle-amend-editor table.amend-table th {
+::ng-deep .bundle-amend-editor table.amend-table td,
+::ng-deep .bundle-amend-editor table.amend-table th {
   padding: 6px 8px;
   border: 1px solid var(--color-border);
   vertical-align: top;
 }
 
-:host ::ng-deep .bundle-amend-editor hr {
+::ng-deep .bundle-amend-editor hr {
   margin: 16px 0;
   border: 0;
   border-top: 1px solid var(--color-border);
@@ -9157,8 +9157,8 @@ article.official-sheet.bundle-doc.por-word-sheet.bundle-amend-sheet {
   margin-bottom: 12px;
 }
 
-:host ::ng-deep .agency-word .bundle-amend-editor [data-ai-label]::after,
-:host ::ng-deep .agency-word .bundle-amend-editor [data-amend-label]::after {
+::ng-deep .agency-word .bundle-amend-editor [data-ai-label]::after,
+::ng-deep .agency-word .bundle-amend-editor [data-amend-label]::after {
   content: attr(data-ai-label);
   display: inline-block;
   margin-left: 8px;

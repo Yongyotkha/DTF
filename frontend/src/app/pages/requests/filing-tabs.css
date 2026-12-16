@@ -1,17 +1,4 @@
-:host {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-}
-
-:host:empty {
-  display: none;
-}
-
-:host:not(:empty) {
-  margin: 0 0 20px;
-  border-bottom: 1px solid var(--color-border);
-}
+/* host empty/not-empty → styles/host-bridge.css */
 
 .filing-source {
   margin: 0 0 12px;

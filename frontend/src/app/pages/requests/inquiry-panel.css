@@ -1,6 +1,4 @@
-:host {
-  display: block;
-}
+/* host box → styles/host-bridge.css */
 
 .proc {
   display: grid;

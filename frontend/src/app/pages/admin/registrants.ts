@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-const storageKey = 'dft-registrants';
+const storageKey = 'dft-registrants-v2';
 
 export type RegistrantKind = 'corporate' | 'individual' | 'association';
 export type IdentityStatus = 'none' | 'verified' | 'admin_verified';
@@ -25,11 +25,58 @@ export type RegistrantAudit = {
   note: string;
 };
 
+/** Fields collected on the public registration form (RegisterDraft.values + directors). */
+export type RegistrantDirector = {
+  name: string;
+  surname: string;
+  action: string;
+};
+
+export type RegistrantForm = {
+  /** บัตรประจำตัวประชาชน | หนังสือเดินทาง — individual only */
+  identity: string;
+  prefix: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  prefixEn: string;
+  firstNameEn: string;
+  middleNameEn: string;
+  lastNameEn: string;
+  laserCode: string;
+  birthDate: string;
+  cardIssued: string;
+  cardExpiry: string;
+  issueProvince: string;
+  issueDistrict: string;
+  mobile: string;
+  /** ชื่อนิติบุคคล / สมาคม (ไทย) */
+  nameTh: string;
+  nameEn: string;
+  registeredDate: string;
+  place: string;
+  addressLine: string;
+  province: string;
+  district: string;
+  subdistrict: string;
+  postcode: string;
+  certSame: boolean;
+  addressCert: string;
+  provinceCert: string;
+  districtCert: string;
+  subdistrictCert: string;
+  postcodeCert: string;
+  directors: RegistrantDirector[];
+  authority: string;
+  /** yes | no — individual */
+  proxy: string;
+};
+
 export type Registrant = {
   id: string;
   username: string;
   displayName: string;
-  /** ชื่อ-นามสกุลของผู้ที่สมัคร (ผู้ติดต่อ / ผู้รับมอบอำนาจ) */
+  /** ชื่อแสดงรวมสำหรับรายการ (บุคคล / ผู้ติดต่อ) */
   personName: string;
   kind: RegistrantKind;
   email: string;
@@ -51,6 +98,7 @@ export type Registrant = {
   country: string;
   nationality: string;
   address: string;
+  form: RegistrantForm;
   docs: RegistrantDoc[];
   audit: RegistrantAudit[];
 };
@@ -79,6 +127,46 @@ export const signupLabel: Record<SignupChannel, string> = {
   register_form: 'Register Form',
   sso: 'SSO',
 };
+
+export function emptyForm(partial: Partial<RegistrantForm> = {}): RegistrantForm {
+  return {
+    identity: '',
+    prefix: '',
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    prefixEn: '',
+    firstNameEn: '',
+    middleNameEn: '',
+    lastNameEn: '',
+    laserCode: '',
+    birthDate: '',
+    cardIssued: '',
+    cardExpiry: '',
+    issueProvince: '',
+    issueDistrict: '',
+    mobile: '',
+    nameTh: '',
+    nameEn: '',
+    registeredDate: '',
+    place: '',
+    addressLine: '',
+    province: '',
+    district: '',
+    subdistrict: '',
+    postcode: '',
+    certSame: true,
+    addressCert: '',
+    provinceCert: '',
+    districtCert: '',
+    subdistrictCert: '',
+    postcodeCert: '',
+    authority: '',
+    proxy: '',
+    ...partial,
+    directors: partial.directors ? partial.directors.map((d) => ({ ...d })) : [],
+  };
+}
 
 function stamp(): string {
   const now = new Date();
@@ -121,9 +209,24 @@ const seed: Registrant[] = [
     country: 'ประเทศไทย',
     nationality: 'ไทย',
     address: 'เลขที่ 102 ถนน ณ ระนอง แขวงคลองเตย เขตคลองเตย กรุงเทพมหานคร 10110',
+    form: emptyForm({
+      nameTh: 'บริษัท ดาต้า มายนิ่ง จำกัด',
+      nameEn: 'Data Mining Co., Ltd.',
+      registeredDate: '30/04/2538',
+      addressLine: 'เลขที่ 102 ถนน ณ ระนอง',
+      province: 'กรุงเทพมหานคร',
+      district: 'คลองเตย',
+      subdistrict: 'คลองเตย',
+      postcode: '10110',
+      directors: [
+        { name: 'วิชัย', surname: 'ใจดี', action: 'กรรมการผู้มีอำนาจลงนาม' },
+        { name: 'สุรช', surname: 'ล่ำซำ', action: 'กรรมการผู้จัดการ ลงลายมือชื่อและประทับตราสำคัญของบริษัท' },
+      ],
+      authority: 'นายวิชัย ใจดี และนายสุรช ล่ำซำ ลงลายมือชื่อร่วมกันและประทับตราสำคัญของบริษัท',
+    }),
     docs: [
-      { id: 'DOC-1', name: 'หนังสือรับรองนิติบุคคล.pdf', category: 'เอกสารอื่น ๆ', uploadedAt: '12/09/2569 10:19:11', href: 'assets/register/consent.pdf' },
-      { id: 'DOC-2', name: 'เอกสารยินยอมใช้ข้อมูล.pdf', category: 'หนังสือยินยอมใช้ข้อมูล', uploadedAt: '12/09/2569 10:19:40', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-1', name: 'หนังสือรับรองนิติบุคคล.pdf', category: 'หนังสือรับรองนิติบุคคล', uploadedAt: '12/09/2569 10:19:11', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-2', name: 'เอกสารยินยอมใช้ข้อมูล.pdf', category: 'หนังสือยินยอมให้ใช้ข้อมูล', uploadedAt: '12/09/2569 10:19:40', href: 'assets/register/consent.pdf' },
     ],
     audit: [
       {
@@ -144,7 +247,7 @@ const seed: Registrant[] = [
     personName: 'นายสมชาย ใจดี',
     kind: 'individual',
     email: 'somchai.j@example.com',
-    phone: '081-234-5678',
+    phone: '02-348-8700',
     emailVerified: true,
     emailVerifiedAt: '15/09/2569 14:05:33',
     identityStatus: 'none',
@@ -162,9 +265,33 @@ const seed: Registrant[] = [
     country: 'ประเทศไทย',
     nationality: 'ไทย',
     address: 'เลขที่ 88/12 ซอยสุขุมวิท 42 ถนนสุขุมวิท แขวงคลองเตย เขตคลองเตย กรุงเทพมหานคร 10110',
+    form: emptyForm({
+      identity: 'บัตรประจำตัวประชาชน',
+      prefix: 'นาย',
+      firstName: 'สมชาย',
+      middleName: '',
+      lastName: 'ใจดี',
+      prefixEn: 'Mr.',
+      firstNameEn: 'Somchai',
+      middleNameEn: '',
+      lastNameEn: 'Jaidee',
+      laserCode: 'JC0-1234567-89',
+      birthDate: '15/03/2535',
+      cardIssued: '10/06/2565',
+      cardExpiry: '09/06/2575',
+      issueProvince: 'กรุงเทพมหานคร',
+      issueDistrict: 'คลองเตย',
+      mobile: '081-234-5678',
+      addressLine: 'เลขที่ 88/12 ซอยสุขุมวิท 42 ถนนสุขุมวิท',
+      province: 'กรุงเทพมหานคร',
+      district: 'คลองเตย',
+      subdistrict: 'คลองเตย',
+      postcode: '10110',
+      proxy: 'no',
+    }),
     docs: [
-      { id: 'DOC-3', name: 'สำเนาบัตรประชาชน.pdf', category: 'สำเนาบัตรประชาชน / หนังสือเดินทาง', uploadedAt: '15/09/2569 14:00:12', href: 'assets/register/consent.pdf' },
-      { id: 'DOC-4', name: 'เอกสารยินยอมใช้ข้อมูล.pdf', category: 'หนังสือยินยอมใช้ข้อมูล', uploadedAt: '15/09/2569 14:00:40', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-3', name: 'สำเนาบัตรประชาชน.pdf', category: 'สำเนาบัตรประชาชนหรือหนังสือเดินทาง', uploadedAt: '15/09/2569 14:00:12', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-4', name: 'เอกสารยินยอมใช้ข้อมูล.pdf', category: 'หนังสือยินยอมให้ใช้ข้อมูล', uploadedAt: '15/09/2569 14:00:40', href: 'assets/register/consent.pdf' },
     ],
     audit: [
       {
@@ -185,7 +312,7 @@ const seed: Registrant[] = [
     personName: 'Ms. Anna Lee',
     kind: 'individual',
     email: 'anna.lee@example.com',
-    phone: '+66-89-111-2233',
+    phone: '',
     emailVerified: true,
     emailVerifiedAt: '18/09/2569 09:12:08',
     identityStatus: 'admin_verified',
@@ -203,9 +330,30 @@ const seed: Registrant[] = [
     country: 'สหรัฐอเมริกา',
     nationality: 'อเมริกัน',
     address: '88 Sukhumvit Rd, Khlong Toei, Bangkok 10110',
+    form: emptyForm({
+      identity: 'หนังสือเดินทาง',
+      prefix: '',
+      firstName: '',
+      middleName: '',
+      lastName: '',
+      prefixEn: 'Ms.',
+      firstNameEn: 'Anna',
+      middleNameEn: '',
+      lastNameEn: 'Lee',
+      birthDate: '20/05/2533',
+      cardIssued: '01/02/2566',
+      cardExpiry: '01/02/2571',
+      mobile: '+66-89-111-2233',
+      addressLine: '88 Sukhumvit Rd',
+      province: 'กรุงเทพมหานคร',
+      district: 'คลองเตย',
+      subdistrict: 'คลองเตย',
+      postcode: '10110',
+      proxy: 'no',
+    }),
     docs: [
-      { id: 'DOC-5', name: 'passport-scan.pdf', category: 'สำเนาบัตรประชาชน / หนังสือเดินทาง', uploadedAt: '18/09/2569 09:08:22', href: 'assets/register/consent.pdf' },
-      { id: 'DOC-6', name: 'consent-en.pdf', category: 'หนังสือยินยอมใช้ข้อมูล', uploadedAt: '18/09/2569 09:08:55', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-5', name: 'passport-scan.pdf', category: 'สำเนาบัตรประชาชนหรือหนังสือเดินทาง', uploadedAt: '18/09/2569 09:08:22', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-6', name: 'consent-en.pdf', category: 'หนังสือยินยอมให้ใช้ข้อมูล', uploadedAt: '18/09/2569 09:08:55', href: 'assets/register/consent.pdf' },
     ],
     audit: [
       {
@@ -244,8 +392,25 @@ const seed: Registrant[] = [
     country: 'ประเทศไทย',
     nationality: 'ไทย',
     address: '99 ถนนพระราม 4 แขวงคลองตัน เขตคลองเตย กรุงเทพมหานคร 10110',
+    form: emptyForm({
+      nameTh: 'สมาคมผู้ผลิตเหล็กไทย',
+      place: 'กรมพัฒนาธุรกิจการค้า',
+      registeredDate: '15/08/2555',
+      addressLine: '99 ถนนพระราม 4',
+      province: 'กรุงเทพมหานคร',
+      district: 'คลองเตย',
+      subdistrict: 'คลองตัน',
+      postcode: '10110',
+      certSame: true,
+      addressCert: '99 ถนนพระราม 4',
+      provinceCert: 'กรุงเทพมหานคร',
+      districtCert: 'คลองเตย',
+      subdistrictCert: 'คลองตัน',
+      postcodeCert: '10110',
+    }),
     docs: [
-      { id: 'DOC-7', name: 'association-cert.pdf', category: 'เอกสารอื่น ๆ', uploadedAt: '20/09/2569 16:41:00', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-7', name: 'association-cert.pdf', category: 'หนังสือรับรองสมาคมการค้า', uploadedAt: '20/09/2569 16:41:00', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-7b', name: 'เอกสารยินยอมใช้ข้อมูล.pdf', category: 'หนังสือยินยอมให้ใช้ข้อมูล', uploadedAt: '20/09/2569 16:41:20', href: 'assets/register/consent.pdf' },
     ],
     audit: [
       {
@@ -284,9 +449,22 @@ const seed: Registrant[] = [
     country: 'ประเทศไทย',
     nationality: 'ไทย',
     address: '28/1 ถนนมหากาฬ ตำบลบ้านโป่ง อำเภอบ้านโป่ง จังหวัดราชบุรี 70110',
+    form: emptyForm({
+      nameTh: 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)',
+      nameEn: 'Sahaviriya Steel Industries Public Company Limited',
+      registeredDate: '08/09/2533',
+      addressLine: '28/1 ถนนมหากาฬ',
+      province: 'ราชบุรี',
+      district: 'บ้านโป่ง',
+      subdistrict: 'บ้านโป่ง',
+      postcode: '70110',
+      directors: [{ name: 'กิตติคม', surname: 'พิพัฒน์', action: 'กรรมการผู้มีอำนาจลงนาม' }],
+      authority: 'นายกิตติคม พิพัฒน์ ลงลายมือชื่อและประทับตราสำคัญของบริษัท',
+    }),
     docs: [
-      { id: 'DOC-8', name: 'หนังสือมอบอำนาจ.pdf', category: 'เอกสารมอบอำนาจ', uploadedAt: '10/09/2569 10:55:00', href: 'assets/register/consent-proxy.pdf' },
-      { id: 'DOC-9', name: 'เอกสารยินยอมใช้ข้อมูล (ผู้รับมอบอำนาจ).pdf', category: 'หนังสือยินยอมใช้ข้อมูล (กรณีเป็นผู้รับมอบอำนาจ)', uploadedAt: '10/09/2569 10:55:30', href: 'assets/register/consent-proxy.pdf' },
+      { id: 'DOC-8', name: 'หนังสือมอบอำนาจ.pdf', category: 'หนังสือมอบอำนาจ', uploadedAt: '10/09/2569 10:55:00', href: 'assets/register/consent-proxy.pdf' },
+      { id: 'DOC-9', name: 'เอกสารยินยอมใช้ข้อมูล (ผู้รับมอบอำนาจ).pdf', category: 'หนังสือยินยอมให้ใช้ข้อมูล', uploadedAt: '10/09/2569 10:55:30', href: 'assets/register/consent-proxy.pdf' },
+      { id: 'DOC-9b', name: 'หนังสือรับรองนิติบุคคล.pdf', category: 'หนังสือรับรองนิติบุคคล', uploadedAt: '10/09/2569 10:54:00', href: 'assets/register/consent.pdf' },
     ],
     audit: [],
   },
@@ -297,7 +475,7 @@ const seed: Registrant[] = [
     personName: 'นางสาวมาลี ศรีสุข',
     kind: 'individual',
     email: 'malee.s@example.com',
-    phone: '092-445-7788',
+    phone: '',
     emailVerified: true,
     emailVerifiedAt: '22/09/2569 08:44:12',
     identityStatus: 'verified',
@@ -315,12 +493,56 @@ const seed: Registrant[] = [
     country: 'ประเทศไทย',
     nationality: 'ไทย',
     address: '12/4 หมู่ 3 ตำบลบางพลี อำเภอบางพลี จังหวัดสมุทรปราการ 10540',
+    form: emptyForm({
+      identity: 'บัตรประจำตัวประชาชน',
+      prefix: 'นางสาว',
+      firstName: 'มาลี',
+      middleName: '',
+      lastName: 'ศรีสุข',
+      prefixEn: 'Miss',
+      firstNameEn: 'Malee',
+      middleNameEn: '',
+      lastNameEn: 'Srisuk',
+      laserCode: 'AB1-9988776-54',
+      birthDate: '12/08/2538',
+      cardIssued: '01/01/2564',
+      cardExpiry: '31/12/2573',
+      issueProvince: 'สมุทรปราการ',
+      issueDistrict: 'บางพลี',
+      mobile: '092-445-7788',
+      addressLine: '12/4 หมู่ 3',
+      province: 'สมุทรปราการ',
+      district: 'บางพลี',
+      subdistrict: 'บางพลี',
+      postcode: '10540',
+      proxy: 'no',
+    }),
     docs: [
-      { id: 'DOC-10', name: 'id-card.jpg', category: 'สำเนาบัตรประชาชน / หนังสือเดินทาง', uploadedAt: '22/09/2569 08:35:00', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-10', name: 'id-card.jpg', category: 'สำเนาบัตรประชาชนหรือหนังสือเดินทาง', uploadedAt: '22/09/2569 08:35:00', href: 'assets/register/consent.pdf' },
+      { id: 'DOC-11', name: 'เอกสารยินยอมใช้ข้อมูล.pdf', category: 'หนังสือยินยอมให้ใช้ข้อมูล', uploadedAt: '22/09/2569 08:35:20', href: 'assets/register/consent.pdf' },
     ],
     audit: [],
   },
 ];
+
+function normalize(row: Registrant): Registrant {
+  const fromSeed = seed.find((item) => item.id === row.id);
+  const form = emptyForm({
+    ...(fromSeed?.form ?? {}),
+    ...(row.form ?? {}),
+    directors: row.form?.directors?.length
+      ? row.form.directors
+      : fromSeed?.form.directors ?? [],
+  });
+  return {
+    ...fromSeed,
+    ...row,
+    personName: row.personName || fromSeed?.personName || (row.kind === 'individual' ? row.displayName : ''),
+    form,
+    docs: Array.isArray(row.docs) ? row.docs : fromSeed?.docs ?? [],
+    audit: Array.isArray(row.audit) ? row.audit : fromSeed?.audit ?? [],
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class Registrants {
@@ -411,14 +633,7 @@ export class Registrants {
       if (!raw) return structuredClone(seed);
       const parsed = JSON.parse(raw) as Registrant[];
       if (!Array.isArray(parsed) || !parsed.length) return structuredClone(seed);
-      return parsed.map((row) => {
-        if (row.personName) return row;
-        const fromSeed = seed.find((item) => item.id === row.id);
-        return {
-          ...row,
-          personName: fromSeed?.personName || (row.kind === 'individual' ? row.displayName : ''),
-        };
-      });
+      return parsed.map((row) => normalize(row));
     } catch {
       return structuredClone(seed);
     }

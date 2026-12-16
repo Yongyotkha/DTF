@@ -16,7 +16,6 @@
               <div class="profile__avatar" aria-hidden="true">{{ row.displayName.slice(0, 1) }}</div>
               <div class="profile__copy">
                 <h1>{{ row.displayName }}</h1>
-                <p>{{ row.id }} · {{ row.username }} · {{ kindLabel[row.kind] }}</p>
                 <div class="profile__badges">
                   <app-status-tag variant="soft" [tone]="activeTone(row.active)" [label]="row.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'" />
                   <app-status-tag variant="soft" [tone]="emailTone(row.emailVerified)" [label]="row.emailVerified ? 'ยืนยันอีเมลแล้ว' : 'ยังไม่ยืนยันอีเมล'" />
@@ -64,40 +63,223 @@
 
           <div class="sheet__body">
             @if (tab() === 0) {
-              <div class="block">
-                <h2 class="block__head">
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                  </svg>
-                  ข้อมูลผู้ลงทะเบียน
-                </h2>
-                <dl class="rows">
-                  <div class="rows__item">
-                    <dt>ประเภทผู้ลงทะเบียน</dt>
-                    <dd>{{ kindLabel[row.kind] }}</dd>
+              @if (row.kind === 'individual') {
+                <div class="block">
+                  <h2 class="block__head">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      <circle cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    1. ข้อมูลบุคคลธรรมดา
+                  </h2>
+                  <dl class="rows">
+                    <div class="rows__item">
+                      <dt>ประเภทผู้ลงทะเบียน</dt>
+                      <dd>{{ kindLabel[row.kind] }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ยืนยันตัวตน</dt>
+                      <dd>{{ text(row.form.identity) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>คำนำหน้า (ไทย)</dt>
+                      <dd>{{ text(row.form.prefix) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อ (ไทย)</dt>
+                      <dd>{{ text(row.form.firstName) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อกลาง (ไทย)</dt>
+                      <dd>{{ text(row.form.middleName) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>นามสกุล (ไทย)</dt>
+                      <dd>{{ text(row.form.lastName) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>คำนำหน้า (ภาษาอังกฤษ)</dt>
+                      <dd>{{ text(row.form.prefixEn) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อ (ภาษาอังกฤษ)</dt>
+                      <dd>{{ text(row.form.firstNameEn) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อกลาง (ภาษาอังกฤษ)</dt>
+                      <dd>{{ text(row.form.middleNameEn) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>นามสกุล (ภาษาอังกฤษ)</dt>
+                      <dd>{{ text(row.form.lastNameEn) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>{{ idNumberLabel(row) }}</dt>
+                      <dd>{{ text(row.idNumber) }}</dd>
+                    </div>
+                    @if (row.form.identity === 'บัตรประจำตัวประชาชน') {
+                      <div class="rows__item">
+                        <dt>รหัสหลังบัตรประจำตัวประชาชน</dt>
+                        <dd>{{ text(row.form.laserCode) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>สัญชาติ</dt>
+                        <dd>{{ text(row.nationality) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>วันเดือนปีเกิด</dt>
+                        <dd>{{ text(row.form.birthDate) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>วันที่ออกบัตร</dt>
+                        <dd>{{ text(row.form.cardIssued) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>วันที่หมดอายุ</dt>
+                        <dd>{{ text(row.form.cardExpiry) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>จังหวัด ที่ออกบัตร</dt>
+                        <dd>{{ text(row.form.issueProvince) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>อำเภอ/เขต ที่ออกบัตร</dt>
+                        <dd>{{ text(row.form.issueDistrict) }}</dd>
+                      </div>
+                    } @else {
+                      <div class="rows__item">
+                        <dt>ประเทศ</dt>
+                        <dd>{{ text(row.country) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>ออกให้เมื่อวันที่</dt>
+                        <dd>{{ text(row.form.cardIssued) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>วันหมดอายุ</dt>
+                        <dd>{{ text(row.form.cardExpiry) }}</dd>
+                      </div>
+                      <div class="rows__item">
+                        <dt>วันเดือนปีเกิด</dt>
+                        <dd>{{ text(row.form.birthDate) }}</dd>
+                      </div>
+                    }
+                    <div class="rows__item">
+                      <dt>ผู้รับมอบอำนาจ</dt>
+                      <dd>{{ proxyLabel(row.form.proxy) }}</dd>
+                    </div>
+                  </dl>
+                </div>
+              } @else if (row.kind === 'corporate') {
+                <div class="block">
+                  <h2 class="block__head">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                    ข้อมูลนิติบุคคล
+                  </h2>
+                  <dl class="rows">
+                    <div class="rows__item">
+                      <dt>ประเภทผู้ลงทะเบียน</dt>
+                      <dd>{{ kindLabel[row.kind] }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ประเทศ</dt>
+                      <dd>{{ text(row.country) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>เลขทะเบียนนิติบุคคล</dt>
+                      <dd>{{ text(row.idNumber) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>วันที่จดทะเบียนนิติบุคคล</dt>
+                      <dd>{{ text(row.form.registeredDate) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อนิติบุคคล (ภาษาไทย)</dt>
+                      <dd>{{ text(row.form.nameTh || row.displayName) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อนิติบุคคล (ภาษาอังกฤษ)</dt>
+                      <dd>{{ text(row.form.nameEn) }}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                @if (row.form.directors.length) {
+                  <div class="block">
+                    <h2 class="block__head">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      </svg>
+                      กรรมการ
+                    </h2>
+                    <div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th scope="col">ชื่อ</th>
+                            <th scope="col">นามสกุล</th>
+                            <th scope="col">กระทำการ</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (dir of row.form.directors; track $index) {
+                            <tr>
+                              <td>{{ dir.name }}</td>
+                              <td>{{ dir.surname }}</td>
+                              <td>{{ dir.action }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                    <dl class="rows">
+                      <div class="rows__item rows__item--full">
+                        <dt>กรรมการลงชื่อผูกพัน</dt>
+                        <dd>{{ text(row.form.authority) }}</dd>
+                      </div>
+                    </dl>
                   </div>
-                  <div class="rows__item">
-                    <dt>ชื่อ-นามสกุล</dt>
-                    <dd>{{ row.personName || row.displayName }}</dd>
-                  </div>
-                  <div class="rows__item">
-                    <dt>ชื่อองค์กร</dt>
-                    <dd>{{ row.kind === 'individual' ? '—' : row.displayName }}</dd>
-                  </div>
-                  <div class="rows__item">
-                    <dt>เลขทะเบียน / เลขเอกสาร</dt>
-                    <dd>{{ row.idNumber || '—' }}</dd>
-                  </div>
-                  <div class="rows__item">
-                    <dt>ประเทศ / สัญชาติ</dt>
-                    <dd>{{ row.country || '—' }} / {{ row.nationality || '—' }}</dd>
-                  </div>
-                  <div class="rows__item rows__item--full">
-                    <dt>ที่อยู่</dt>
-                    <dd>{{ row.address || '—' }}</dd>
-                  </div>
-                </dl>
-              </div>
+                }
+              } @else {
+                <div class="block">
+                  <h2 class="block__head">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                    ข้อมูลสมาคมการค้า
+                  </h2>
+                  <dl class="rows">
+                    <div class="rows__item">
+                      <dt>ประเภทผู้ลงทะเบียน</dt>
+                      <dd>{{ kindLabel[row.kind] }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ประเทศ</dt>
+                      <dd>{{ text(row.country) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>เลขทะเบียนสมาคมการค้า</dt>
+                      <dd>{{ text(row.idNumber) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ชื่อสมาคมการค้า</dt>
+                      <dd>{{ text(row.form.nameTh || row.displayName) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>สถานที่จดทะเบียน</dt>
+                      <dd>{{ text(row.form.place) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>วันที่จดทะเบียน</dt>
+                      <dd>{{ text(row.form.registeredDate) }}</dd>
+                    </div>
+                  </dl>
+                </div>
+              }
 
               <div class="block">
                 <h2 class="block__head">
@@ -107,16 +289,97 @@
                   ข้อมูลติดต่อ
                 </h2>
                 <dl class="rows">
-                  <div class="rows__item">
-                    <dt>เบอร์โทรศัพท์</dt>
-                    <dd>{{ row.phone || '—' }}</dd>
-                  </div>
+                  @if (row.kind === 'individual') {
+                    <div class="rows__item">
+                      <dt>โทรศัพท์</dt>
+                      <dd>{{ text(row.phone) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>โทรศัพท์มือถือ</dt>
+                      <dd>{{ text(row.form.mobile) }}</dd>
+                    </div>
+                  } @else {
+                    <div class="rows__item">
+                      <dt>หมายเลขโทรศัพท์</dt>
+                      <dd>{{ text(row.phone) }}</dd>
+                    </div>
+                  }
                   <div class="rows__item">
                     <dt>อีเมล</dt>
-                    <dd>{{ row.email || '—' }}</dd>
+                    <dd>{{ text(row.email) }}</dd>
                   </div>
                 </dl>
               </div>
+
+              <div class="block">
+                <h2 class="block__head">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  </svg>
+                  ที่อยู่
+                </h2>
+                <dl class="rows">
+                  <div class="rows__item rows__item--full">
+                    <dt>ที่อยู่</dt>
+                    <dd>{{ text(row.form.addressLine || row.address) }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>จังหวัด</dt>
+                    <dd>{{ text(row.form.province) }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>อำเภอ/เขต</dt>
+                    <dd>{{ text(row.form.district) }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>ตำบล/แขวง</dt>
+                    <dd>{{ text(row.form.subdistrict) }}</dd>
+                  </div>
+                  <div class="rows__item">
+                    <dt>รหัสไปรษณีย์</dt>
+                    <dd>{{ text(row.form.postcode) }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              @if (row.kind === 'association') {
+                <div class="block">
+                  <h2 class="block__head">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      <path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                    ที่อยู่ตามหนังสือรับรอง
+                  </h2>
+                  <dl class="rows">
+                    <div class="rows__item rows__item--full">
+                      <dt>ใช้ที่อยู่เดียวกัน</dt>
+                      <dd>{{ row.form.certSame ? 'ใช่' : 'ไม่ใช่' }}</dd>
+                    </div>
+                    <div class="rows__item rows__item--full">
+                      <dt>ที่อยู่ตามหนังสือรับรอง</dt>
+                      <dd>{{ text(row.form.addressCert) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>จังหวัดตามหนังสือรับรอง</dt>
+                      <dd>{{ text(row.form.provinceCert) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>อำเภอ/เขตตามหนังสือรับรอง</dt>
+                      <dd>{{ text(row.form.districtCert) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>ตำบล/แขวงตามหนังสือรับรอง</dt>
+                      <dd>{{ text(row.form.subdistrictCert) }}</dd>
+                    </div>
+                    <div class="rows__item">
+                      <dt>รหัสไปรษณีย์ตามหนังสือรับรอง</dt>
+                      <dd>{{ text(row.form.postcodeCert) }}</dd>
+                    </div>
+                  </dl>
+                </div>
+              }
 
               <div class="block">
                 <h2 class="block__head">
@@ -128,12 +391,12 @@
                 </h2>
                 <dl class="rows">
                   <div class="rows__item">
-                    <dt>วันที่สมัคร</dt>
-                    <dd>{{ row.registeredAt }}</dd>
+                    <dt>ชื่อผู้ใช้งาน</dt>
+                    <dd>{{ row.username }}</dd>
                   </div>
                   <div class="rows__item">
-                    <dt>Username</dt>
-                    <dd>{{ row.username }}</dd>
+                    <dt>วันที่สมัคร</dt>
+                    <dd>{{ row.registeredAt }}</dd>
                   </div>
                   <div class="rows__item">
                     <dt>วันที่สร้างบัญชี</dt>
@@ -171,33 +434,46 @@
 
             @if (tab() === 1) {
               <div class="block">
-                <h2 class="block__head">
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                    <path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                  </svg>
-                  เอกสารแนบ
+                <h2 class="block__head docs-head">
+                  <span class="docs-head__label">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      <path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                    เอกสารแนบ
+                  </span>
+                  <span class="docs-head__count">{{ row.docs.length }} ไฟล์</span>
                 </h2>
-                @for (group of docGroups(); track group.category) {
-                  <div class="docs">
-                    <h3>{{ group.category }}</h3>
-                    <ul>
-                      @for (doc of group.docs; track doc.id) {
-                        <li>
-                          <div>
-                            <strong>{{ doc.name }}</strong>
-                            <span>{{ doc.uploadedAt }}</span>
+
+                @if (row.docs.length) {
+                  <ul class="doc-list">
+                    @for (doc of row.docs; track doc.id) {
+                      <li class="doc-list__item">
+                        <div class="doc-list__main">
+                          <span class="doc-list__icon" [attr.data-ext]="fileExt(doc.name)" aria-hidden="true">
+                            {{ fileExt(doc.name).toUpperCase() || 'FILE' }}
+                          </span>
+                          <div class="doc-list__copy">
+                            <span class="doc-list__category">{{ doc.category }}</span>
+                            <span class="doc-list__name">{{ doc.name }}</span>
+                            <span class="doc-list__meta">อัปโหลด {{ doc.uploadedAt }}</span>
                           </div>
-                          <div class="docs__acts">
-                            <app-button type="outline" size="sm" label="ดูไฟล์" (click)="viewDoc(doc)" />
-                            <app-button type="secondary" size="sm" label="ดาวน์โหลด" (click)="downloadDoc(doc)" />
-                          </div>
-                        </li>
-                      }
-                    </ul>
+                        </div>
+                        <div class="doc-list__acts">
+                          <app-button type="outline" size="sm" label="ดูไฟล์" (click)="viewDoc(doc)" />
+                          <app-button type="secondary" size="sm" label="ดาวน์โหลด" (click)="downloadDoc(doc)" />
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <div class="doc-empty">
+                    <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      <path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                    <p>ยังไม่มีเอกสารแนบ</p>
                   </div>
-                } @empty {
-                  <p class="empty">ยังไม่มีเอกสารแนบ</p>
                 }
               </div>
             }
@@ -361,5 +637,35 @@
       (click)="$event.stopPropagation()"
       (choose)="deniedOpen.set(false)"
     />
+  </div>
+}
+
+@if (previewDoc(); as doc) {
+  <div class="preview" (click)="closePreview()">
+    <div class="preview__panel" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" [attr.aria-label]="'ดูไฟล์ ' + doc.name">
+      <header class="preview__head">
+        <div class="preview__title">
+          <span class="doc-list__icon" [attr.data-ext]="fileExt(doc.name)" aria-hidden="true">{{ fileExt(doc.name).toUpperCase() || 'FILE' }}</span>
+          <strong>{{ doc.name }}</strong>
+        </div>
+        <div class="preview__acts">
+          <app-button type="secondary" size="sm" label="ดาวน์โหลด" (click)="downloadDoc(doc)" />
+          <button type="button" class="preview__close" aria-label="ปิด" (click)="closePreview()">✕</button>
+        </div>
+      </header>
+      <div class="preview__body">
+        @if (previewKind(doc) === 'pdf' && previewUrl(); as url) {
+          <iframe class="preview__frame" [src]="url" [title]="doc.name"></iframe>
+        } @else if (previewKind(doc) === 'image') {
+          <img class="preview__image" [src]="doc.href" [alt]="doc.name" />
+        } @else {
+          <div class="preview__unsupported">
+            <p>ไม่สามารถแสดงตัวอย่างไฟล์ประเภทนี้ในระบบได้</p>
+            <p>กรุณาดาวน์โหลดเพื่อเปิดดูด้วยโปรแกรมที่รองรับ</p>
+            <app-button type="primary" size="sm" label="ดาวน์โหลด" (click)="downloadDoc(doc)" />
+          </div>
+        }
+      </div>
+    </div>
   </div>
 }

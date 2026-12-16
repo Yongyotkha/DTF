@@ -1,7 +1,5 @@
 /* ให้ overlay เกาะโฮสต์ภายนอก (.loading-host) ไม่ใช่ตัว host ของคอมโพเนนต์ */
-:host {
-  display: contents;
-}
+/* host box → styles/host-bridge.css */
 
 /* Loading — spinner palette จาก Color Palette / Buttons */
 .dft-loading {

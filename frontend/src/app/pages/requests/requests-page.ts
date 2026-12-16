@@ -5,7 +5,6 @@ import { AskAiState } from '../../ask-ai/ask-ai';
 import { DftButton } from '../../button/button';
 import { InputField } from '../../input-field/input-field';
 import { SideNav } from '../../menu-bar/side-nav';
-import { Tabs } from '../../tabs/tabs';
 import { TopHeader } from '../../top-header/top-header';
 import { RequestForm, FilingKind, formOf, formsForKind, measureNoteFor, measuresForKind, purposeOf, requestForms, requestMeasures } from './form-catalog';
 import { applicantFilingLabel, applicantOptionTags, filingRefId, readCaseStatus, readFilingFiler, startFilingCase, writeFilingFiler } from './case-status';
@@ -22,7 +21,7 @@ const applicantRoles = new Set(['corporate', 'individual', 'association']);
 
 @Component({
   selector: 'app-requests-page',
-  imports: [TopHeader, SideNav, DftButton, Tabs, StatusTag, InputField],
+  imports: [TopHeader, SideNav, DftButton, StatusTag, InputField],
   templateUrl: './requests-page.html',
   styleUrl: './requests-page.css',
 })

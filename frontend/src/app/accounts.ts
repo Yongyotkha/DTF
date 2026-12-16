@@ -34,6 +34,14 @@ type Account = {
   identity?: IdentityVerify;
   /** หน่วยงานของเจ้าหน้าที่ — ใช้กรองกลุ่มงานที่มอบหมายได้ */
   unit?: string;
+  /** เพิ่มเมื่อตั้งรหัสผ่านใหม่ เพื่อยกเลิกเซสชันเดิม */
+  sessionVersion?: number;
+  /** แยกจากการยืนยันตัวตนและสถานะบัญชี — ไม่ระบุถือว่ายืนยันแล้ว เพื่อไม่กระทบผู้ใช้เดิม */
+  emailVerified?: boolean;
+  identityVerified?: boolean;
+  active?: boolean;
+  /** บัญชีทดสอบจากเซิร์ฟเวอร์พัฒนา ไม่นำไปแสดงในรายชื่อบุคคลของระบบ */
+  devOnly?: boolean;
 };
 
 export type SavedLogin = { username: string; password: string; email: string };
@@ -136,6 +144,7 @@ export class Accounts {
     ['1000000000125', { password: 'Agent@2569', role: 'corporate', email: 'apisith.s@weerawongcp.com', person: 'นายอภิสิทธิ์ สุธัมม์', personTitle: 'บริษัท วีระวงค์, ชินวัฒน์ และพาร์ทเนอร์ส จำกัด' }],
     ['1000000000130', { password: 'Admin@2569', role: 'admin', email: 'admin@dft.go.th', person: 'นางสาวอรุณี สุขสวัสดี', personTitle: 'ผู้ดูแลระบบ' }],
   ]);
+  private readonly extraMenu: { username: string; group: string }[] = [];
   private signedIn: AccountRole | '' = '';
   private person = '';
   private userId = '';
@@ -151,10 +160,17 @@ export class Accounts {
     }
     const session = sessionStorage.getItem(sessionKey);
     if (!session) return;
-    const current = JSON.parse(session) as { username?: string; role?: string; person?: string };
-    if (current.role && roles.includes(current.role as AccountRole)) this.signedIn = current.role as AccountRole;
+    const current = JSON.parse(session) as { username?: string; role?: string; person?: string; sessionVersion?: number };
+    const username = typeof current.username === 'string' ? current.username : '';
+    const storedVersion = this.users.get(username)?.sessionVersion ?? 0;
+    const sessionVersion = typeof current.sessionVersion === 'number' ? current.sessionVersion : 0;
+    if (!current.role || !roles.includes(current.role as AccountRole) || storedVersion !== sessionVersion) {
+      sessionStorage.removeItem(sessionKey);
+      return;
+    }
+    this.signedIn = current.role as AccountRole;
     this.person = typeof current.person === 'string' ? current.person : '';
-    this.userId = typeof current.username === 'string' ? current.username : '';
+    this.userId = username;
   }
 
   registerInterest(username: string, password: string, person: string, org: string): 'ok' | 'exists' | 'invalid' {
@@ -366,8 +382,59 @@ export class Accounts {
     sessionStorage.setItem(storageKey, JSON.stringify(stored));
   }
 
+  /** เพิ่มบัญชีทดสอบที่เซิร์ฟเวอร์พัฒนาส่งมา ไม่เขียนรหัสผ่านลงซอร์สของหน้าเข้าสู่ระบบ */
+  installDevApplicant(row: {
+    username: string;
+    password: string;
+    email: string;
+    person: string;
+    role: AccountRole;
+    group: string;
+    emailVerified: boolean;
+  }): void {
+    const id = row.username.trim();
+    if (!/^\d{13}$/.test(id) || !roles.includes(row.role)) return;
+    const existing = this.users.get(id);
+    const identity = existing?.identity;
+    const account: Account = {
+      password: row.password,
+      role: row.role,
+      email: row.email.trim(),
+      person: row.person.trim(),
+      personTitle: 'ผู้ยื่นคำขอ',
+      nationality: existing?.nationality || 'ไทย',
+      country: existing?.country || 'ประเทศไทย',
+      idType: existing?.idType || 'บัตรประจำตัวประชาชน',
+      identity: identity && (identity.status === 'verified' || identity.status === 'pending')
+        ? identity
+        : { path: 'thaiid', status: 'none' },
+      emailVerified: row.emailVerified,
+      identityVerified: false,
+      active: true,
+      devOnly: true,
+      sessionVersion: existing?.sessionVersion ?? 0,
+    };
+    this.users.set(id, account);
+    if (!demoMenu.some((item) => item.username === id) && !this.extraMenu.some((item) => item.username === id)) {
+      this.extraMenu.push({ username: id, group: row.group });
+    }
+    this.persist();
+  }
+
+  setEmailVerified(username: string, verified: boolean): void {
+    const account = this.users.get(username.trim());
+    if (!account) return;
+    account.emailVerified = verified;
+    this.users.set(username.trim(), account);
+    this.persist();
+  }
+
+  needsEmailVerification(username: string): boolean {
+    return this.users.get(username.trim())?.emailVerified === false;
+  }
+
   demoLogins(): DemoLogin[] {
-    return demoMenu.flatMap((item) => {
+    return [...demoMenu, ...this.extraMenu].flatMap((item) => {
       const account = this.users.get(item.username);
       if (!account) return [];
       const named = account.person ?? '';
@@ -415,7 +482,7 @@ export class Accounts {
     this.signedIn = account.role;
     this.person = account.person ?? '';
     this.userId = id;
-    sessionStorage.setItem(sessionKey, JSON.stringify({ username: this.userId, role: account.role, person: this.person }));
+    sessionStorage.setItem(sessionKey, JSON.stringify({ username: this.userId, role: account.role, person: this.person, sessionVersion: account.sessionVersion ?? 0 }));
     auditLogin({
       username: id,
       name: account.person || id,
@@ -423,6 +490,18 @@ export class Accounts {
       ok: true,
     });
     return account.role;
+  }
+
+  /** บันทึกรหัสผ่านใหม่หลัง Backend ยืนยันแล้ว และยกเลิกเซสชันของบัญชีนั้น */
+  applyPasswordReset(username: string, password: string): void {
+    const id = username.trim();
+    const account = this.users.get(id);
+    if (!account || !password) return;
+    account.password = password;
+    account.sessionVersion = (account.sessionVersion ?? 0) + 1;
+    this.users.set(id, account);
+    this.persist();
+    if (this.userId === id) this.signOut();
   }
 
   emailOf(username: string): string {
@@ -493,7 +572,7 @@ export class Accounts {
     const seen = new Set<string>();
     const rows: { name: string; role: AccountRole; title: string }[] = [];
     for (const account of this.users.values()) {
-      if (!account.person || seen.has(account.person)) continue;
+      if (!account.person || account.devOnly || seen.has(account.person)) continue;
       seen.add(account.person);
       rows.push({ name: account.person, role: account.role, title: account.personTitle || '' });
     }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DftButton } from '../../button/button';
@@ -7,11 +7,12 @@ import { InputField, InputKind, InputState } from '../../input-field/input-field
 import { DftModal } from '../../modal/modal';
 import { Tabs } from '../../tabs/tabs';
 import { TopHeader } from '../../top-header/top-header';
-import { CountryField, countryOptions } from '../../fields/country-field';
+import { CountryField, countryOptions, nationalityOptions } from '../../fields/country-field';
 import { EmailField } from '../../fields/email-field';
 import { FileField } from '../../fields/file-field';
 import { emailOk, englishPrefixes as englishPrefixOptions, fieldMessage, fileOk, latinNameOk, passwordOk, passwordRuleChecks, type PasswordRuleId, personNameOk, phoneOk, prefixOk, textOk, thaiDateOk, thaiIdOk, usernameOk } from '../../fields/field-rules';
 import { IdNumberField } from '../../fields/id-number-field';
+import { OtpField } from '../../fields/otp-field';
 import { PhoneField } from '../../fields/phone-field';
 import { PrefixField } from '../../fields/prefix-field';
 import { ThaiDateField } from '../../fields/thai-date-field';
@@ -80,7 +81,7 @@ const details: Record<Kind, Field[]> = {
     { key: 'cardNo', label: 'เลขประจำตัวประชาชน', required: true, placeholder: '1103700123456' },
     { key: 'laserCode', label: 'รหัสหลังบัตรประจำตัวประชาชน', required: true, placeholder: 'JC0-1234567-89' },
     { key: 'country', label: 'ประเทศ', kind: 'dropdown', required: true, placeholder: 'เลือก' },
-    { key: 'nationality', label: 'สัญชาติ', required: true, placeholder: 'ไทย' },
+    { key: 'nationality', label: 'สัญชาติ', kind: 'dropdown', required: true, placeholder: 'เลือก' },
     { key: 'birth', label: 'วันเดือนปีเกิด', kind: 'date', required: true, placeholder: '22/09/2569' },
     { key: 'cardIssued', label: 'วันที่ออกบัตร', kind: 'date', required: true, placeholder: '22/09/2569' },
     { key: 'cardExpiry', label: 'วันที่หมดอายุ', kind: 'date', required: true, placeholder: '22/09/2574' },
@@ -256,13 +257,14 @@ const proxyFormDownloads = [
 
 @Component({
   selector: 'app-register-step',
-  imports: [TopHeader, Tabs, InputField, DftButton, DataTable, DftModal, AddressSelect, CountryField, EmailField, PhoneField, IdNumberField, ThaiDateField, FileField, PrefixField, StatusTag],
+  imports: [TopHeader, Tabs, InputField, DftButton, DataTable, DftModal, AddressSelect, CountryField, EmailField, PhoneField, IdNumberField, OtpField, ThaiDateField, FileField, PrefixField, StatusTag],
   templateUrl: './register-step-page.html',
   styleUrl: './register-step-page.css',
 })
 export class RegisterStepPage implements OnInit, OnDestroy {
   private readonly locale = inject(Locale);
   protected readonly englishPrefixes = englishPrefixOptions;
+  protected readonly nationalityOptions = nationalityOptions;
   protected readonly proxyFormDownloads = proxyFormDownloads;
   protected kind: Kind = 'corporate';
   protected step = 1;
@@ -336,14 +338,10 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       }
       this.kind = kind;
       this.step = step;
-      this.readToEnd = !!this.draft.read[kind];
+      this.readToEnd = !!this.draft.accepted[kind];
       if (!this.draft.accepted[kind]) this.agreeChecked.set(false);
       this.tried.set(false);
-      queueMicrotask(() => {
-        this.lockPageScroll(this.showAgreementPopup);
-        const box = this.terms?.nativeElement;
-        if (box && this.showAgreementPopup) box.scrollTop = 0;
-      });
+      queueMicrotask(() => this.openConsentGate());
       this.touched.set({});
       this.failed = false;
       this.addingDirector.set(false);
@@ -384,6 +382,18 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       }
       if (step >= 3) this.assignUsername();
       if (step === 4 && !this.mailboxVerified && !this.otpDone() && !this.otpAlert()) this.ensureOtpClock();
+      // From login (unverified email): open OTP page directly, skip agreement gate.
+      if (step === 3 && this.route.snapshot.queryParamMap.get('verifyEmail') === '1') {
+        const email = this.route.snapshot.queryParamMap.get('email')?.trim();
+        if (email) this.draft.values['email'] = email;
+        this.draft.accepted[kind] = true;
+        this.readToEnd = true;
+        this.agreeChecked.set(false);
+        this.otpAlert.set(false);
+        this.otpEntry.set(true);
+        this.otpTried.set(false);
+        this.ensureOtpClock();
+      }
     });
   }
 
@@ -394,6 +404,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     clearTimeout(this.proxyTimer);
     clearInterval(this.otpClock);
     clearTimeout(this.otpResentTimer);
+    this.termsObserver?.disconnect();
     this.lockPageScroll(false);
   }
 
@@ -404,6 +415,16 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   @ViewChild('terms') private terms?: ElementRef<HTMLElement>;
 
   protected readonly agreeChecked = signal(false);
+  private readonly zone = inject(NgZone);
+  private readonly cd = inject(ChangeDetectorRef);
+  private termsObserver?: ResizeObserver;
+  private readonly remeasureTerms = effect(() => {
+    this.locale.lang();
+    queueMicrotask(() => {
+      const box = this.terms?.nativeElement;
+      if (box && this.showAgreementPopup) this.markTermsRead(box);
+    });
+  });
 
   protected get accepted(): boolean {
     return !!this.draft.accepted[this.kind];
@@ -418,15 +439,20 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   protected accept(checked: boolean): void {
+    if (!this.readToEnd) {
+      this.agreeChecked.set(false);
+      return;
+    }
     this.agreeChecked.set(checked);
   }
 
   protected consentYes(): void {
-    if (!this.agreeChecked()) return;
+    if (!this.readToEnd || !this.agreeChecked()) return;
     this.draft.accepted[this.kind] = true;
     this.readToEnd = true;
     this.draft.read[this.kind] = true;
     this.agreeChecked.set(false);
+    this.termsObserver?.disconnect();
     this.lockPageScroll(false);
   }
 
@@ -435,6 +461,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     this.draft.accepted[this.kind] = false;
     this.draft.read[this.kind] = false;
     this.readToEnd = false;
+    this.termsObserver?.disconnect();
     this.lockPageScroll(false);
     void this.router.navigate(['/login']);
   }
@@ -454,10 +481,51 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   }
 
   protected onTermsScroll(box: HTMLElement): void {
-    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) {
-      this.readToEnd = true;
-      this.draft.read[this.kind] = true;
+    this.markTermsRead(box);
+  }
+
+  private openConsentGate(attempt = 0): void {
+    this.lockPageScroll(this.showAgreementPopup);
+    if (!this.showAgreementPopup) {
+      this.termsObserver?.disconnect();
+      return;
     }
+    const box = this.terms?.nativeElement;
+    if (!box) {
+      if (attempt < 10) requestAnimationFrame(() => this.openConsentGate(attempt + 1));
+      return;
+    }
+    box.scrollTop = 0;
+    this.readToEnd = false;
+    this.agreeChecked.set(false);
+    this.watchTermsBox(box);
+    requestAnimationFrame(() => {
+      const el = this.terms?.nativeElement;
+      if (!el || !this.showAgreementPopup) return;
+      this.markTermsRead(el);
+    });
+  }
+
+  private watchTermsBox(box: HTMLElement): void {
+    this.termsObserver?.disconnect();
+    this.termsObserver = new ResizeObserver(() => {
+      this.zone.run(() => {
+        const el = this.terms?.nativeElement;
+        if (el) this.markTermsRead(el);
+      });
+    });
+    this.termsObserver.observe(box);
+  }
+
+  /** Checkbox stays locked until the terms box is scrolled to the end (re-locks if content grows). */
+  private markTermsRead(box: HTMLElement): void {
+    if (!this.showAgreementPopup) return;
+    const overflow = box.scrollHeight > box.clientHeight + 2;
+    const atEnd = !overflow || box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    if (this.readToEnd === atEnd) return;
+    this.readToEnd = atEnd;
+    if (!atEnd) this.agreeChecked.set(false);
+    this.cd.markForCheck();
   }
 
   protected get fields(): Field[] {
@@ -616,6 +684,13 @@ export class RegisterStepPage implements OnInit, OnDestroy {
 
   protected get isAccessForm(): boolean {
     return this.step === 3;
+  }
+
+  /** Full-page OTP verification (replaces OTP modal overlay). */
+  protected get showOtpPage(): boolean {
+    if (this.step === 3 && this.otpEntry()) return true;
+    if (this.step === 4 && !this.registered() && this.kind !== 'individual') return true;
+    return false;
   }
 
   protected get showFormChrome(): boolean {
@@ -1139,7 +1214,7 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       case 'middleEn':
         return !value || latinNameOk(value);
       case 'nationality':
-        return textOk(value, 2);
+        return (nationalityOptions as readonly string[]).includes(value);
       case 'issueProvince':
         if (this.places.provinces().length === 0) return value.length > 0;
         return this.places.provinces().some((item) => item.name.th === value);
@@ -1272,6 +1347,27 @@ export class RegisterStepPage implements OnInit, OnDestroy {
   protected confirmOtp(event: Event): void {
     const target = event.target as HTMLElement;
     if (!target.closest('.modal__button')) return;
+    this.submitOtp();
+  }
+
+  /** Cancel on the login email-verify link returns to the previous page. */
+  protected cancelOtp(): void {
+    if (this.route.snapshot.queryParamMap.get('verifyEmail') === '1') {
+      if (window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+      void this.router.navigateByUrl('/login');
+      return;
+    }
+    this.otpEntry.set(false);
+    this.otpTried.set(false);
+    if (this.step === 4 && this.kind !== 'individual') {
+      void this.router.navigate(['/register', this.kind, 3]);
+    }
+  }
+
+  protected submitOtp(): void {
     this.otpTried.set(true);
     if (this.otpLeft() === 0) return;
     if (this.otp().trim() === this.sampleOtp) {

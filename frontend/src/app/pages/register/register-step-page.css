@@ -177,43 +177,182 @@
 
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
+  align-items: start;
+}
+
+.form-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.form-grid ::ng-deep .field {
+  width: 100%;
+}
+
+.form-grid ::ng-deep .field__label,
+.form-grid ::ng-deep label > span:first-child,
+.form-grid ::ng-deep .upload__label,
+.form-grid ::ng-deep .card__label {
+  display: block;
+  min-height: 21px;
+  line-height: 21px;
+}
+
+.form-grid ::ng-deep .field__control,
+.form-grid ::ng-deep select,
+.form-grid ::ng-deep .combo > input,
+.form-grid ::ng-deep .combo__value {
+  height: 40px;
+}
+
+.form-grid ::ng-deep .field__meta,
+.form-grid ::ng-deep .meta {
+  min-height: 16px;
+  line-height: 16px;
 }
 
 .span-2 {
   grid-column: 1 / -1;
 }
 
+.span-2col {
+  grid-column: span 2;
+}
+
+/* Individual address: 3 equal cols — row1 ที่อยู่ span2 + จังหวัด; row2 อำเภอ|ตำบล|รหัส */
+.indiv-address {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.indiv-address > app-input-field {
+  grid-column: span 2;
+  width: 100%;
+  min-width: 0;
+}
+
+.indiv-address > .address__error {
+  grid-column: 1 / -1;
+}
+
 .place {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
 }
 
 .name-group {
   grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 4px;
+  align-items: stretch;
   min-width: 0;
 }
 
-.name-group + .name-group {
-  padding-top: 8px;
-  border-top: 1px solid var(--color-border);
+.name-group > app-input-field {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.name-group > app-input-field ::ng-deep .field {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+  gap: 0;
+  min-width: 0;
 }
 
 .name-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
   min-width: 0;
 }
 
 .name-row__prefix {
   display: block;
   min-width: 0;
+}
+
+.name-pair {
+  display: grid;
+  grid-template-columns: minmax(5.75rem, 3fr) minmax(0, 7fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  column-gap: 8px;
+  row-gap: 4px;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.name-pair > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.name-group ::ng-deep .name-pair .field__label,
+.name-group ::ng-deep .name-pair label > span:first-child {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.name-group ::ng-deep .name-pair select {
+  padding-right: 28px;
+  padding-left: 8px;
+  background-position: right 4px center;
+}
+
+.name-group ::ng-deep .name-pair > app-prefix-field,
+.name-group ::ng-deep .name-pair > app-input-field {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.name-group ::ng-deep .name-pair label,
+.name-group ::ng-deep .name-pair .field,
+.name-group > app-input-field ::ng-deep .field {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-content: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.name-group ::ng-deep .field__control,
+.name-group ::ng-deep .field__control input,
+.name-group ::ng-deep select {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.name-group ::ng-deep .field__label,
+.name-group ::ng-deep label > span:first-child,
+.name-group ::ng-deep .field__control,
+.name-group ::ng-deep select,
+.name-group ::ng-deep .field__meta,
+.name-group ::ng-deep .meta {
+  align-self: start;
 }
 
 .joined {
@@ -298,21 +437,21 @@
 .id-pick__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
 .id-pick__card {
   position: relative;
   box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  min-height: 112px;
+  min-height: 0;
   margin: 0;
-  padding: 18px 20px;
+  padding: 12px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--color-white);
   color: var(--color-primary);
   text-align: left;
@@ -336,7 +475,7 @@
 .id-pick__card--on {
   border: 2px solid var(--color-primary);
   background: var(--color-info-bg);
-  padding: 17px 19px;
+  padding: 11px 13px;
 }
 
 .id-pick__card--on:hover {
@@ -346,13 +485,13 @@
 
 .id-pick__check {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 8px;
+  right: 8px;
   display: none;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--color-primary);
   color: var(--color-white);
@@ -363,8 +502,8 @@
 }
 
 .id-pick__check svg {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
 }
 
 .id-pick__icon {
@@ -372,9 +511,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   background: var(--color-info-bg);
   color: var(--color-primary);
 }
@@ -384,40 +523,32 @@
 }
 
 .id-pick__icon svg {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 .id-pick__copy {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
-  padding-right: 20px;
+  padding-right: 18px;
 }
 
 .id-pick__name {
   color: var(--color-primary);
   font-family: var(--font-sans-thai);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  line-height: 22px;
+  line-height: 21px;
 }
 
 .id-pick__name-en {
   color: var(--color-text-muted);
   font-family: var(--font-sans-thai);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.id-pick__desc {
-  margin-top: 4px;
-  color: var(--color-text-muted);
-  font-family: var(--font-sans-thai);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .id-pick__hint {
@@ -488,6 +619,40 @@
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
+}
+
+.type-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: start;
+  min-width: 0;
+}
+
+.type-row > .choice {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Section 3 — stack options; keep radio + text on one row.
+   Bare `label { flex-direction: column }` from field CSS can leak (Angular 22
+   leaves component styles unscoped), so pin direction here. */
+.type-row .choice__row {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.type-row .choice__row > label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
 }
 
 .choice__row label {
@@ -697,8 +862,13 @@
 .docs-attach__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  column-gap: 16px;
+  row-gap: 16px;
   min-width: 0;
+}
+
+.docs-attach__grid ::ng-deep .card__label {
+  font-weight: 400;
 }
 
 .docs-attach__note {
@@ -790,10 +960,12 @@ h2 {
   inset: 0;
   z-index: 50;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: stretch;
   box-sizing: border-box;
-  padding: 48px 24px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
   background: rgb(14 35 70 / 45%);
@@ -805,15 +977,18 @@ h2 {
   flex-direction: column;
   gap: 24px;
   box-sizing: border-box;
-  width: min(960px, calc(100% - 48px));
-  max-height: calc(100vh - 96px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
   padding: 28px 40px;
-  border-radius: 16px;
+  border-radius: 0;
   background: var(--color-white);
   box-shadow: var(--shadow-card);
 }
 
 .agree-popup__title {
+  flex: none;
   margin: 0;
   color: var(--color-primary);
   font-family: var(--font-sans-thai);
@@ -826,8 +1001,8 @@ h2 {
 .agree-popup__terms {
   box-sizing: border-box;
   flex: 1 1 auto;
-  min-height: 220px;
-  max-height: min(320px, 38vh);
+  min-height: 0;
+  max-height: none;
   margin: 0;
   padding: 20px 24px;
   overflow-y: auto;
@@ -857,6 +1032,7 @@ h2 {
 
 .agree-popup__check {
   display: flex;
+  flex: none;
   gap: 12px;
   align-items: flex-start;
   justify-content: center;
@@ -870,6 +1046,16 @@ h2 {
   cursor: pointer;
 }
 
+.agree-popup__check--wait {
+  color: var(--color-disabled-text);
+  cursor: default;
+  pointer-events: none;
+}
+
+.agree-popup__check--wait input {
+  cursor: default;
+}
+
 .agree-popup__check input {
   flex: none;
   width: 20px;
@@ -880,6 +1066,7 @@ h2 {
 
 .agree-popup__actions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   gap: 16px;
   align-items: center;
@@ -940,8 +1127,9 @@ h2 {
 
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
 }
 
 .directors {
@@ -952,6 +1140,33 @@ h2 {
 @media (max-width: 960px) {
   .access__row {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .form-grid,
+  .name-group,
+  .name-row,
+  .place,
+  .fields,
+  .type-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .name-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .indiv-address {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .indiv-address > app-input-field {
+    grid-column: span 1;
+  }
+
+  .span-2col {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1012,12 +1227,34 @@ h2 {
   }
 
   .form-grid,
+  .name-group,
   .name-row,
   .place,
   .fields,
+  .type-row,
   .access__row,
   .id-pick__grid {
     grid-template-columns: 1fr;
+  }
+
+  .indiv-address {
+    grid-template-columns: 1fr;
+  }
+
+  .indiv-address > app-input-field {
+    grid-column: auto;
+  }
+
+  .span-2col {
+    grid-column: 1 / -1;
+  }
+
+  .name-pair {
+    grid-template-columns: minmax(5.75rem, 3fr) minmax(0, 7fr);
+  }
+
+  .name-group > app-input-field {
+    margin-top: 12px;
   }
 
   .docs-attach__grid {
@@ -1711,4 +1948,176 @@ h2 {
   background: var(--color-info-bg);
   color: var(--color-primary);
   font-size: var(--type-body-size);
+}
+
+/* OTP verification — full page section under stepper (not a floating modal) */
+.otp-page {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  margin: 0 0 -48px;
+  padding: 8px 24px 80px;
+  background: var(--color-white);
+}
+
+.otp-page__card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 8px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans-thai);
+}
+
+.otp-page__badge {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+}
+
+.otp-page__card h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.otp-page__message {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.otp-page__email {
+  margin: 6px 0 0;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  word-break: break-all;
+}
+
+.otp-page__card app-otp-field {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.otp-page__timer,
+.otp-page__sent {
+  margin: 16px 0 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.otp-page__timer b {
+  color: var(--color-primary);
+  font-weight: 400;
+}
+
+.otp-page__timer--expired {
+  color: var(--color-error-red);
+}
+
+.otp-page__sent {
+  margin-top: 6px;
+  color: var(--color-success);
+}
+
+.otp-page__resend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.otp-page__resend-hint {
+  color: var(--color-text-muted);
+}
+
+.otp-page__resend {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.otp-page__resend:hover {
+  color: var(--color-link-hover);
+}
+
+.otp-page__resend:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+  border-radius: 4px;
+}
+
+.otp-page__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 32px;
+}
+
+@media (max-width: 768px) {
+  .otp-page {
+    padding: 8px 20px 64px;
+  }
+}
+
+@media (max-width: 480px) {
+  .otp-page {
+    align-items: flex-start;
+    min-height: 0;
+    padding: 28px 16px 48px;
+  }
+
+  .otp-page__card {
+    max-width: 100%;
+    padding-top: 0;
+  }
+
+  .otp-page__badge {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 12px;
+  }
+
+  .otp-page__card app-otp-field {
+    margin-top: 20px;
+  }
+
+  .otp-page__actions {
+    max-width: none;
+    gap: 8px;
+    margin-top: 28px;
+  }
 }
