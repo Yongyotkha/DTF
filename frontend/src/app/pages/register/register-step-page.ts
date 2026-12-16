@@ -496,6 +496,8 @@ export class RegisterStepPage implements OnInit, OnDestroy {
       return;
     }
     box.scrollTop = 0;
+    this.readToEnd = false;
+    this.agreeChecked.set(false);
     this.watchTermsBox(box);
     requestAnimationFrame(() => {
       const el = this.terms?.nativeElement;
@@ -515,11 +517,14 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     this.termsObserver.observe(box);
   }
 
+  /** Checkbox stays locked until the terms box is scrolled to the end (re-locks if content grows). */
   private markTermsRead(box: HTMLElement): void {
-    if (this.readToEnd || !this.showAgreementPopup) return;
-    const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
-    if (!atEnd) return;
-    this.readToEnd = true;
+    if (!this.showAgreementPopup) return;
+    const overflow = box.scrollHeight > box.clientHeight + 2;
+    const atEnd = !overflow || box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    if (this.readToEnd === atEnd) return;
+    this.readToEnd = atEnd;
+    if (!atEnd) this.agreeChecked.set(false);
     this.cd.markForCheck();
   }
 

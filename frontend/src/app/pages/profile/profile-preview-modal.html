@@ -1,0 +1,227 @@
+@if (open) {
+  <div class="notice notice--profile-preview">
+    <section
+      class="profile-preview"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-preview-title"
+    >
+      <header class="profile-preview__head">
+        <div class="profile-preview__titles">
+          <h2 id="profile-preview-title">ข้อมูลโปรไฟล์</h2>
+          <p class="profile-preview__lead">รายละเอียดบัญชีและข้อมูลส่วนบุคคลของคุณ</p>
+        </div>
+        <button type="button" class="profile-preview__close" aria-label="ปิด" (click)="close()">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="profile-preview__body">
+        <section class="preview-group">
+          <div class="preview-group__head">
+            <h3>ข้อมูลบัญชีผู้ใช้งาน</h3>
+            <span
+              class="preview-badge"
+              [class.preview-badge--ok]="identity.status === 'verified'"
+              [class.preview-badge--thaiid]="verifyBadgeThaiId"
+              role="status"
+            >
+              @if (verifyBadgeThaiId) {
+                <img src="assets/auth/thaid.webp" width="16" height="16" alt="" />
+              }
+              <span>{{ verifyBadgeLabel }}</span>
+            </span>
+          </div>
+          <div class="preview-grid">
+            <div class="preview-field">
+              <span class="preview-field__label">Username</span>
+              <span class="preview-field__value">{{ dash(username) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-group">
+          <h3>สถานะและช่องทางการยืนยันตัวตน</h3>
+          <div class="preview-grid">
+            <div class="preview-field">
+              <span class="preview-field__label">สถานะยืนยันตัวตน</span>
+              <span class="preview-field__value">{{ verifyBadgeLabel }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">ช่องทางการยืนยัน</span>
+              <span class="preview-field__value">{{ verifyChannelLabel }}</span>
+            </div>
+            @if (identity.at) {
+              <div class="preview-field">
+                <span class="preview-field__label">อัปเดตล่าสุด</span>
+                <span class="preview-field__value">{{ identity.at }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="preview-group">
+          <h3>ข้อมูลส่วนบุคคล</h3>
+          <div class="preview-grid">
+            <div class="preview-field">
+              <span class="preview-field__label">ประเภทเอกสารยืนยันตัวตน</span>
+              <span class="preview-field__value">{{ dash(draft.identityDocType) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">ชื่อ–นามสกุล (TH)</span>
+              <span class="preview-field__value">{{ dash(fullNameTh) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">ชื่อ–นามสกุล (EN)</span>
+              <span class="preview-field__value">{{ dash(fullNameEn) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">{{ cardNoLabel }}</span>
+              <span class="preview-field__value">{{ dash(draft.cardNo) }}</span>
+            </div>
+            @if (draft.identityDocType === 'บัตรประจำตัวประชาชน') {
+              <div class="preview-field">
+                <span class="preview-field__label">สัญชาติ</span>
+                <span class="preview-field__value">{{ dash(draft.nationality) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">วันเดือนปีเกิด</span>
+                <span class="preview-field__value">{{ dash(draft.birth) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">วันที่ออกบัตร</span>
+                <span class="preview-field__value">{{ dash(draft.cardIssued) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">วันที่หมดอายุ</span>
+                <span class="preview-field__value">{{ dash(draft.cardExpiry) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">จังหวัดที่ออกบัตร</span>
+                <span class="preview-field__value">{{ dash(draft.issueProvince) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">อำเภอ/เขตที่ออกบัตร</span>
+                <span class="preview-field__value">{{ dash(draft.issueDistrict) }}</span>
+              </div>
+            } @else {
+              <div class="preview-field">
+                <span class="preview-field__label">ประเทศ</span>
+                <span class="preview-field__value">{{ dash(draft.country) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">ออกให้เมื่อวันที่</span>
+                <span class="preview-field__value">{{ dash(draft.cardIssued) }}</span>
+              </div>
+              <div class="preview-field">
+                <span class="preview-field__label">วันหมดอายุ</span>
+                <span class="preview-field__value">{{ dash(draft.cardExpiry) }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="preview-group">
+          <h3>ข้อมูลการติดต่อ</h3>
+          <div class="preview-grid">
+            <div class="preview-field">
+              <span class="preview-field__label">โทรศัพท์</span>
+              <span class="preview-field__value">{{ dash(draft.phone) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">โทรศัพท์มือถือ</span>
+              <span class="preview-field__value">{{ dash(draft.mobile) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">อีเมล</span>
+              <span class="preview-field__value">{{ dash(draft.email) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-group">
+          <h3>ข้อมูลที่อยู่</h3>
+          <div class="preview-grid">
+            <div class="preview-field preview-field--span2">
+              <span class="preview-field__label">ที่อยู่</span>
+              <span class="preview-field__value">{{ dash(draft.address) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">จังหวัด</span>
+              <span class="preview-field__value">{{ dash(draft.province) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">อำเภอ/เขต</span>
+              <span class="preview-field__value">{{ dash(draft.district) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">ตำบล/แขวง</span>
+              <span class="preview-field__value">{{ dash(draft.subdistrict) }}</span>
+            </div>
+            <div class="preview-field">
+              <span class="preview-field__label">รหัสไปรษณีย์</span>
+              <span class="preview-field__value">{{ dash(draft.postcode) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-group">
+          <h3>ประเภทผู้ลงทะเบียน</h3>
+          <div class="preview-grid">
+            <div class="preview-field">
+              <span class="preview-field__label">ประเภทผู้ลงทะเบียน</span>
+              <span class="preview-field__value">{{ registrantLabel }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-group">
+          <h3>ข้อมูลผู้รับมอบอำนาจ</h3>
+          <div class="preview-grid">
+            <div class="preview-field">
+              <span class="preview-field__label">ผู้รับมอบอำนาจ</span>
+              <span class="preview-field__value">{{ proxyLabel }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-group preview-group--last">
+          <h3>เอกสารประกอบการลงทะเบียน</h3>
+          @if (docs.length) {
+            <ul class="preview-docs">
+              @for (doc of docs; track doc.key) {
+                <li class="preview-docs__item">
+                  <div class="preview-docs__meta">
+                    <span class="preview-docs__icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      </svg>
+                    </span>
+                    <div class="preview-docs__copy">
+                      <span class="preview-docs__label">{{ doc.label }}</span>
+                      <span class="preview-docs__file">{{ doc.file }}</span>
+                    </div>
+                  </div>
+                  <div class="preview-docs__acts">
+                    <button type="button" class="preview-docs__btn" (click)="previewDoc(doc.file)">Preview</button>
+                    <button type="button" class="preview-docs__btn preview-docs__btn--primary" (click)="downloadDoc(doc.file)">ดาวน์โหลด</button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="preview-empty">ไม่มีเอกสารแนบ</p>
+          }
+        </section>
+      </div>
+
+      <footer class="profile-preview__foot">
+        <app-button type="outline" label="ปิด" (click)="close()" />
+        <app-button type="primary" label="แก้ไขข้อมูล" (click)="edit()" />
+      </footer>
+    </section>
+  </div>
+}

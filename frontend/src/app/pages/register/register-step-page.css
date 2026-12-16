@@ -222,10 +222,10 @@
   grid-column: span 2;
 }
 
-/* Individual address: row1 = ที่อยู่ | จังหวัด ; row2 = อำเภอ | ตำบล | รหัสไปรษณีย์ */
+/* Individual address: 3 equal cols — row1 ที่อยู่ span2 + จังหวัด; row2 อำเภอ|ตำบล|รหัส */
 .indiv-address {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 16px;
   row-gap: 16px;
   align-items: start;
@@ -234,7 +234,7 @@
 }
 
 .indiv-address > app-input-field {
-  grid-column: span 3;
+  grid-column: span 2;
   width: 100%;
   min-width: 0;
 }
@@ -1046,9 +1046,13 @@ h2 {
   cursor: pointer;
 }
 
-.agree-popup__check--wait,
-.agree-popup__check--wait input {
+.agree-popup__check--wait {
   color: var(--color-disabled-text);
+  cursor: default;
+  pointer-events: none;
+}
+
+.agree-popup__check--wait input {
   cursor: default;
 }
 

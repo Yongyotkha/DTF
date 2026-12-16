@@ -47,7 +47,7 @@ export class AddressSelect implements OnInit, AfterViewInit {
     return c.contains('split') || c.contains('issue-place') || c.contains('indiv-split');
   }
 
-  /** 6-column indiv-address cells: province half-row, others thirds. */
+  /** 3-column indiv-address cells: province / district / subdistrict / postcode = 1 col each. */
   protected get indivLayout(): boolean {
     return this.hostEl.nativeElement.classList.contains('indiv-split');
   }

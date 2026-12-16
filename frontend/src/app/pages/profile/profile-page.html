@@ -4,191 +4,560 @@
     <app-side-nav />
     <main>
       <header class="profile__head">
-        <h1>ข้อมูลทั่วไป</h1>
-        <app-button label="เปลี่ยนรหัสผ่าน" (click)="openPassword()" />
+        <div class="profile__head-copy">
+          <h1>ข้อมูลโปรไฟล์</h1>
+          <p class="profile__head-note">จัดการข้อมูลส่วนตัวและการยืนยันตัวตนของคุณ</p>
+        </div>
       </header>
 
-      <section class="card id-verify" aria-label="สถานะยืนยันตัวตน">
-        <div class="id-verify__head">
-          <div>
-            <h2>สถานะยืนยันตัวตน</h2>
-            <p class="id-verify__lead">สมัครบัญชียืนยันแค่ OTP อีเมล — ต้องยืนยันตัวตนก่อนกดยื่นคำขอหรือทำกระบวนการ</p>
-          </div>
-          <app-status-tag [tone]="verifyTone" [label]="verifyLabel" />
-        </div>
-        <div class="id-verify__chips">
-          <span class="id-verify__chip">สัญชาติจากสมัคร · {{ nationalityLabel }}</span>
-          <span class="id-verify__chip id-verify__chip--path">
-            {{ identity.path === 'thaiid' ? 'วิธียืนยัน · ThaiID' : 'วิธียืนยัน · แนบเอกสารบัตร' }}
-          </span>
-        </div>
-        @if (identity.at || identity.note) {
-          <p class="id-verify__meta">
-            @if (identity.at) { อัปเดตล่าสุด {{ identity.at }} }
-            @if (identity.note) { · {{ identity.note }} }
-          </p>
-        }
-        @if (identity.status === 'verified') {
-          <p class="id-verify__ok">บัญชีนี้ยืนยันตัวตนแล้ว สามารถยื่นคำขอและดำเนินการในระบบได้</p>
-        } @else if (identity.path === 'thaiid' && identity.status !== 'pending') {
-          <div class="id-verify__panel">
-            <strong>ยืนยันด้วย ThaiID</strong>
-            <p>ตามสัญชาติจากสมัคร — ยืนยันแล้วใช้งานได้ทันที</p>
-            <button type="button" class="id-verify__thai-btn" [disabled]="verifyBusy" (click)="verifyThaiId()">
-              <img src="assets/auth/thaid.webp" width="28" height="28" alt="" />
-              <span>{{ verifyBusy ? 'กำลังยืนยัน…' : 'ดำเนินการต่อด้วย ThaiID' }}</span>
-            </button>
-          </div>
-        } @else if (identity.path === 'foreign' && identity.status !== 'pending') {
-          <div class="id-verify__panel">
-            <strong>แนบเอกสารยืนยันตัวตน</strong>
-            <p>ตามสัญชาติจากสมัคร — ส่งเอกสารให้เจ้าหน้าที่ตรวจก่อนจึงยื่นได้</p>
-            <app-file-field
-              label="เอกสารบัตร / หนังสือเดินทาง"
-              [required]="true"
-              accept=".pdf,.png,.jpg,.jpeg"
-              note="เฉพาะนามสกุล pdf, png, jpg, jpeg"
-              [value]="foreignDoc"
-              (valueChange)="foreignDoc = $event"
-            />
-            <label class="id-verify__ack">
-              <input type="checkbox" [checked]="foreignAck" (change)="foreignAck = $any($event.target).checked" />
-              <span>ข้าพเจ้ายืนยันว่าเอกสารแนบเป็นของข้าพเจ้าและถูกต้องตามความเป็นจริง</span>
-            </label>
-            <div class="id-verify__actions">
-              <app-button type="primary" label="ส่งให้เจ้าหน้าที่ตรวจสอบ" (click)="submitForeignDocs()" />
-            </div>
-          </div>
-        } @else if (identity.status === 'pending') {
-          <div class="id-verify__panel id-verify__panel--pending">
-            <strong>เอกสารอยู่ระหว่างเจ้าหน้าที่ตรวจสอบ</strong>
-            <p>ยังยื่นคำขอไม่ได้จนกว่าจะผ่าน</p>
-            @if (identity.docs?.length) {
-              <ul>
-                @for (doc of identity.docs; track doc) {
-                  <li>{{ doc }}</li>
-                }
-              </ul>
-            }
-            <div class="id-verify__demo">
-              <span>จำลองผลตรวจ (prototype)</span>
-              <app-button type="outline" label="ผ่าน" (click)="demoStaffApprove(true)" />
-              <app-button type="outline" label="ไม่ผ่าน" (click)="demoStaffApprove(false)" />
-            </div>
-          </div>
-        }
-        @if (verifyMessage) {
-          <p class="id-verify__msg">{{ verifyMessage }}</p>
-        }
-      </section>
-
-      <section class="card">
-        <div class="grid">
-          <app-input-field class="block span-2" label="ชื่อนิติบุคคล" [required]="true" [editable]="true" value="บริษัท ดาต้า มายนิ่ง จำกัด" />
-          <app-input-field class="block span-2" label="ที่อยู่" [required]="true" [editable]="true" value="เลขที่ 102 ถนน ณ ระนอง" />
-          <app-input-field class="block" label="ตำบล/แขวง" kind="dropdown" [required]="true" [editable]="true" value="คลองเตย" />
-          <app-input-field class="block" label="รหัสไปรษณีย์" [required]="true" state="disabled" value="10110" />
-          <app-input-field class="block" label="อีเมล" [required]="true" [editable]="true" value="support@datamining.co.th" />
-          <app-input-field class="block" label="หมายเลขโทรศัพท์" [required]="true" [editable]="true" value="02-348-8700" />
-          <div class="file">
-            <span class="file__label">หนังสือรับรองนิติบุคคล <span>*</span></span>
-            <app-button type="outline" label="เลือกไฟล์" />
-            <button type="button" class="file__name">หนังสือรับรองนิติบุคคล.pdf</button>
-          </div>
-          <app-input-field class="block" label="วันที่จดทะเบียน" kind="date" [required]="true" [editable]="true" value="30/04/2538" />
-          <fieldset class="choice">
-            <legend>ประเทศ <span>*</span></legend>
-            <label><input type="radio" name="country" value="ประเทศไทย" [checked]="country === 'ประเทศไทย'" (change)="country = 'ประเทศไทย'" />ประเทศไทย</label>
-            <label><input type="radio" name="country" value="ต่างประเทศ" [checked]="country === 'ต่างประเทศ'" (change)="country = 'ต่างประเทศ'" />ต่างประเทศ</label>
-          </fieldset>
-          <app-input-field class="block" label="จังหวัด" kind="dropdown" [required]="true" [editable]="true" value="กรุงเทพมหานคร" />
-          <app-input-field class="block" label="อำเภอ/เขต" kind="dropdown" [required]="true" [editable]="true" value="คลองเตย" />
-          <div class="downloads">
-            <button type="button">ดาวน์โหลดเอกสารยินยอมใช้ข้อมูล (กรณีเป็นผู้มอบอำนาจ)</button>
-            <button type="button">ดาวน์โหลดเอกสารยินยอมใช้ข้อมูล</button>
-          </div>
-          <div class="regno">
-            <app-input-field class="block" label="เลขทะเบียนนิติบุคคล" [required]="true" [editable]="true" value="0105538041238" />
-            <app-button type="secondary" label="ตรวจสอบข้อมูล" />
-          </div>
-          <div class="file">
-            <span class="file__label">หนังสือยินยอมให้ใช้ข้อมูล <span>*</span></span>
-            <app-button type="outline" label="เลือกไฟล์" />
-            <button type="button" class="file__name">หนังสือยินยอมให้ใช้ข้อมูล.pdf</button>
-          </div>
-        </div>
-
-        <hr />
-
-        <div class="section-head">
-          <h2>ข้อมูลกรรมการบริษัท</h2>
-          <app-button type="outline" label="เพิ่มข้อมูล" />
-        </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>ลำดับ</th>
-                <th>ชื่อ</th>
-                <th>นามสกุล</th>
-                <th>กระทำ</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of directors; track row[0]) {
-                <tr>
-                  <td>{{ row[0] }}</td>
-                  <td>{{ row[1] }}</td>
-                  <td>{{ row[2] }}</td>
-                  <td>{{ row[3] }}</td>
-                </tr>
+      <section class="card profile-card" aria-label="แก้ไขข้อมูล">
+        <div class="profile-block profile-block--head">
+          <div class="profile-block__heading">
+            <h2 class="profile-block__title">แก้ไขข้อมูล</h2>
+            <span
+              class="verify-badge"
+              [class.verify-badge--ok]="identity.status === 'verified'"
+              [class.verify-badge--thaiid]="verifyBadgeThaiId"
+              [class.verify-badge--pending]="identity.status !== 'verified'"
+              role="status"
+            >
+              @if (verifyBadgeThaiId) {
+                <img class="verify-badge__thaiid" src="assets/auth/thaid.webp" width="18" height="18" alt="" />
+              } @else if (identity.status === 'verified') {
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="M5 8.1l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              } @else {
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="M8 5v4.2M8 11.2h.01" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
               }
-            </tbody>
-          </table>
+              <span>{{ verifyBadgeLabel }}</span>
+            </span>
+          </div>
         </div>
 
-        <h2>กรรมการลงชื่อผูกพัน</h2>
-        <app-input-field class="block" kind="textarea" label="ระบุอำนาจกรรมการลงชื่อผูกพันตามหนังสือรับรองกระทรวงพาณิชย์" [editable]="true" helper="อาทิ กรรมการหนึ่งคนลงลายมือชื่อ และประทับตราสำคัญของบริษัท/" [value]="authority" [counter]="authority.length + ' / 200'" />
+        <div class="profile-block">
+          <h3 class="profile-block__section">ข้อมูลบัญชีผู้ใช้งาน</h3>
+          <div class="profile-grid profile-grid--account">
+            <app-input-field class="block" label="Username" [editable]="true" state="readonly" [value]="username" />
+            <div class="profile-account__password">
+              <app-input-field class="block" label="Password" [editable]="true" state="readonly" [value]="passwordMask" />
+              <button type="button" class="profile-soft-btn" (click)="openPassword()">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M4 20h4.5L19 9.5 14.5 5 4 15.5V20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                  <path d="M12.5 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <span>เปลี่ยนรหัสผ่าน</span>
+              </button>
+            </div>
+          </div>
+        </div>
 
-        <hr />
+        <div class="profile-block">
+          <h3 class="profile-block__section">ข้อมูลส่วนบุคคล</h3>
+          <fieldset class="choice choice--inline">
+            <legend>ยืนยันตัวตน<span>*</span></legend>
+            <span class="choice__row choice__row--inline">
+              <label>
+                <input
+                  type="radio"
+                  name="identityDocType"
+                  value="บัตรประจำตัวประชาชน"
+                  [checked]="identityDocType === 'บัตรประจำตัวประชาชน'"
+                  [disabled]="identityLocked"
+                  (change)="setIdentityDocType('บัตรประจำตัวประชาชน')"
+                />
+                บัตรประจำตัวประชาชน
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="identityDocType"
+                  value="หนังสือเดินทาง"
+                  [checked]="identityDocType === 'หนังสือเดินทาง'"
+                  [disabled]="identityLocked"
+                  (change)="setIdentityDocType('หนังสือเดินทาง')"
+                />
+                หนังสือเดินทาง
+              </label>
+            </span>
+          </fieldset>
 
-        <fieldset class="choice">
-          <legend>ต้องการมอบหมายผู้ทำการแทนหรือไม่ <span>*</span></legend>
-          <label><input type="radio" name="delegate" value="ไม่มอบหมาย" [checked]="delegate === 'ไม่มอบหมาย'" (change)="delegate = 'ไม่มอบหมาย'" />ไม่มอบหมาย</label>
-          <label><input type="radio" name="delegate" value="มอบหมาย" [checked]="delegate === 'มอบหมาย'" (change)="delegate = 'มอบหมาย'" />มอบหมาย</label>
-        </fieldset>
-        <fieldset class="choice choice--wrap">
-          <legend>ประเภทการแสดงตราประทับบริษัทและลายเซ็นของผู้มีอำนาจลงนามซึ่งจะปรากฏอยู่บนหนังสือ <span>*</span></legend>
-          <label><input type="radio" name="stamp" value="แบบและแสดงตราประทับบริษัทและลายเซ็น" [checked]="stamp === 'แบบและแสดงตราประทับบริษัทและลายเซ็น'" (change)="stamp = 'แบบและแสดงตราประทับบริษัทและลายเซ็น'" />แบบและแสดงตราประทับบริษัทและลายเซ็น</label>
-          <label><input type="radio" name="stamp" value="แบบและแสดงเฉพาะตราประทับบริษัท" [checked]="stamp === 'แบบและแสดงเฉพาะตราประทับบริษัท'" (change)="stamp = 'แบบและแสดงเฉพาะตราประทับบริษัท'" />แบบและแสดงเฉพาะตราประทับบริษัท</label>
-          <label><input type="radio" name="stamp" value="แบบและแสดงเฉพาะลายเซ็น" [checked]="stamp === 'แบบและแสดงเฉพาะลายเซ็น'" (change)="stamp = 'แบบและแสดงเฉพาะลายเซ็น'" />แบบและแสดงเฉพาะลายเซ็น</label>
-          <label><input type="radio" name="stamp" value="ไม่แนบ" [checked]="stamp === 'ไม่แนบ'" (change)="stamp = 'ไม่แนบ'" />ไม่แนบตราประทับบริษัทและลายเซ็น (แต่ต้องแนบหนังสือนำส่งเองทุกครั้ง)</label>
-        </fieldset>
-        <div class="card__footer">
-          <app-button label="บันทึก" (click)="save()" />
+          <div class="name-group">
+            <div class="name-pair">
+              <app-prefix-field
+                class="name-row__prefix"
+                label="คำนำหน้า (TH)"
+                [value]="prefix"
+                (valueChange)="prefix = $event"
+              />
+              <app-input-field
+                class="block"
+                label="ชื่อ (TH)"
+                [required]="true"
+                [editable]="true"
+                placeholder="ระบุ"
+                [value]="nameTh"
+                (valueChange)="nameTh = $event"
+              />
+            </div>
+            <app-input-field
+              class="block"
+              label="ชื่อกลาง (TH)"
+              [editable]="true"
+              placeholder="ระบุ"
+              [value]="middleTh"
+              (valueChange)="middleTh = $event"
+            />
+            <app-input-field
+              class="block"
+              label="นามสกุล (TH)"
+              [required]="true"
+              [editable]="true"
+              placeholder="ระบุ"
+              [value]="surnameTh"
+              (valueChange)="surnameTh = $event"
+            />
+          </div>
+
+          <div class="name-group">
+            <div class="name-pair">
+              <app-prefix-field
+                class="name-row__prefix"
+                label="คำนำหน้า (EN)"
+                [options]="englishPrefixes"
+                [value]="prefixEn"
+                (valueChange)="prefixEn = $event"
+              />
+              <app-input-field
+                class="block"
+                label="ชื่อ (EN)"
+                [required]="true"
+                [editable]="true"
+                placeholder="ระบุ"
+                [value]="nameEn"
+                (valueChange)="nameEn = $event"
+              />
+            </div>
+            <app-input-field
+              class="block"
+              label="ชื่อกลาง (EN)"
+              [editable]="true"
+              placeholder="ระบุ"
+              [value]="middleEn"
+              (valueChange)="middleEn = $event"
+            />
+            <app-input-field
+              class="block"
+              label="นามสกุล (EN)"
+              [required]="true"
+              [editable]="true"
+              placeholder="ระบุ"
+              [value]="surnameEn"
+              (valueChange)="surnameEn = $event"
+            />
+          </div>
+
+          <div class="profile-grid profile-grid--personal">
+            @if (identityDocType === 'บัตรประจำตัวประชาชน') {
+              <app-input-field
+                class="block"
+                label="เลขประจำตัวประชาชน"
+                [required]="true"
+                state="disabled"
+                [value]="cardNo"
+              />
+              <app-input-field
+                class="block"
+                label="รหัสหลังบัตรประจำตัวประชาชน"
+                [required]="true"
+                state="disabled"
+                [value]="laserCode"
+              />
+              <app-country-field
+                label="สัญชาติ"
+                placeholder="เลือก"
+                [options]="nationalityOptions"
+                [value]="nationality"
+                (valueChange)="nationality = $event"
+              />
+              <app-thai-date-field
+                label="วันเดือนปีเกิด"
+                placeholder="22/09/2569"
+                limit="untilToday"
+                [value]="birth"
+                (valueChange)="birth = $event"
+              />
+              <app-thai-date-field
+                label="วันที่ออกบัตร"
+                placeholder="22/09/2569"
+                limit="untilToday"
+                [value]="cardIssued"
+                (valueChange)="cardIssued = $event"
+              />
+              <app-thai-date-field
+                label="วันที่หมดอายุ"
+                placeholder="22/09/2574"
+                limit="any"
+                [value]="cardExpiry"
+                (valueChange)="cardExpiry = $event"
+              />
+              <div class="profile-issue-row">
+                <app-address-select
+                  class="issue-place"
+                  provinceLabel="จังหวัด ที่ออกบัตร"
+                  districtLabel="อำเภอ/เขต ที่ออกบัตร"
+                  [subdistrictHidden]="true"
+                  [postcodeHidden]="true"
+                  [province]="issueProvince"
+                  [district]="issueDistrict"
+                  (provinceChange)="issueProvince = $event"
+                  (districtChange)="issueDistrict = $event"
+                />
+                <app-phone-field
+                  label="โทรศัพท์"
+                  [required]="false"
+                  placeholder="ระบุ"
+                  [value]="phone"
+                  (valueChange)="phone = $event"
+                />
+              </div>
+              <app-phone-field
+                label="โทรศัพท์มือถือ"
+                placeholder="ระบุ"
+                [value]="mobile"
+                (valueChange)="mobile = $event"
+              />
+              <app-email-field
+                placeholder="ระบุ"
+                state="disabled"
+                [value]="email"
+              />
+            } @else {
+              <app-input-field
+                class="block"
+                label="เลขหนังสือเดินทาง"
+                [required]="true"
+                state="disabled"
+                [value]="cardNo"
+              />
+              <app-country-field
+                [value]="country"
+                (valueChange)="country = $event"
+              />
+              <app-thai-date-field
+                label="ออกให้เมื่อวันที่"
+                placeholder="22/09/2569"
+                limit="untilToday"
+                [value]="cardIssued"
+                (valueChange)="cardIssued = $event"
+              />
+              <app-thai-date-field
+                label="วันหมดอายุ"
+                placeholder="22/09/2574"
+                limit="any"
+                [value]="cardExpiry"
+                (valueChange)="cardExpiry = $event"
+              />
+              <app-phone-field
+                label="โทรศัพท์มือถือ"
+                placeholder="ระบุ"
+                [value]="mobile"
+                (valueChange)="mobile = $event"
+              />
+              <app-email-field
+                placeholder="ระบุ"
+                state="disabled"
+                [value]="email"
+              />
+            }
+          </div>
+        </div>
+
+        <div class="profile-block">
+          <h3 class="profile-block__section">ข้อมูลที่อยู่</h3>
+          <div class="indiv-address">
+            <app-input-field
+              class="block"
+              label="ที่อยู่"
+              [required]="true"
+              [editable]="true"
+              placeholder="เลขที่, อาคาร/หมู่บ้าน, ซอย, ถนน"
+              [value]="address"
+              (valueChange)="address = $event"
+            />
+            <app-address-select
+              class="indiv-split"
+              [province]="province"
+              [district]="district"
+              [subdistrict]="subdistrict"
+              [postcode]="postcode"
+              (provinceChange)="province = $event"
+              (districtChange)="district = $event"
+              (subdistrictChange)="subdistrict = $event"
+              (postcodeChange)="postcode = $event"
+            />
+          </div>
+        </div>
+
+        <div class="profile-block">
+          <h3 class="profile-block__section">ประเภทผู้ลงทะเบียนและผู้รับมอบอำนาจ</h3>
+          <div class="type-row">
+            <fieldset class="choice choice--locked" disabled>
+              <legend>ประเภทผู้ลงทะเบียน <span>*</span></legend>
+              <span class="choice__row">
+                <label>
+                  <input
+                    type="radio"
+                    name="registrantType"
+                    value="corporate"
+                    [checked]="registrantType === 'corporate'"
+                    disabled
+                  />
+                  นิติบุคคล
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="registrantType"
+                    value="individual"
+                    [checked]="registrantType === 'individual'"
+                    disabled
+                  />
+                  บุคคลธรรมดา
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="registrantType"
+                    value="association"
+                    [checked]="registrantType === 'association'"
+                    disabled
+                  />
+                  สมาคมการค้า
+                </label>
+              </span>
+            </fieldset>
+            <fieldset class="choice choice--locked" disabled>
+              <legend>ผู้รับมอบอำนาจ <span>*</span></legend>
+              <span class="choice__row">
+                <label>
+                  <input type="radio" name="proxy" value="no" [checked]="proxy === 'no'" disabled />
+                  ไม่มีผู้รับมอบอำนาจ
+                </label>
+                <label>
+                  <input type="radio" name="proxy" value="yes" [checked]="proxy === 'yes'" disabled />
+                  มีผู้รับมอบอำนาจ
+                </label>
+              </span>
+            </fieldset>
+          </div>
+        </div>
+
+        @if (section3AttachTotal > 0) {
+          <div class="profile-block">
+            <div class="docs-attach">
+              <div class="docs-attach__head">
+                <h3 class="profile-block__section">เอกสารประกอบ</h3>
+                <span class="docs-attach__count">แนบแล้ว {{ section3AttachedCount }}/{{ section3AttachTotal }} รายการ</span>
+              </div>
+              <div class="docs-attach__grid">
+                @if (hasProxy) {
+                  <app-file-field
+                    variant="card"
+                    label="หนังสือมอบอำนาจ"
+                    [required]="true"
+                    accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                    [value]="proxyDoc"
+                    (valueChange)="proxyDoc = $event"
+                  />
+                  <app-file-field
+                    variant="card"
+                    label="ลายเซ็นผู้รับมอบอำนาจ"
+                    [required]="true"
+                    accept=".png,.jpg,.jpeg"
+                    [value]="proxySign"
+                    (valueChange)="proxySign = $event"
+                  />
+                }
+                @if (registrantType === 'corporate') {
+                  <app-file-field
+                    variant="card"
+                    label="หนังสือรับรองนิติบุคคล"
+                    [required]="true"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    [value]="cert"
+                    (valueChange)="cert = $event"
+                  />
+                  <app-file-field
+                    variant="card"
+                    label="หนังสือยินยอมให้ใช้ข้อมูล"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    [value]="consent"
+                    (valueChange)="consent = $event"
+                  />
+                } @else if (registrantType === 'individual') {
+                  <app-file-field
+                    variant="card"
+                    label="หนังสือยินยอมให้ใช้ข้อมูล"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    [value]="consent"
+                    (valueChange)="consent = $event"
+                  />
+                  <app-file-field
+                    variant="card"
+                    [label]="identityCopyLabel"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    [value]="identityDoc"
+                    (valueChange)="identityDoc = $event"
+                  />
+                } @else if (registrantType === 'association') {
+                  <app-file-field
+                    variant="card"
+                    [label]="certLabel"
+                    [required]="true"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    [value]="cert"
+                    (valueChange)="cert = $event"
+                  />
+                  <app-file-field
+                    variant="card"
+                    label="ไฟล์ลายเซ็น"
+                    accept=".png,.jpg,.jpeg"
+                    [value]="signature"
+                    (valueChange)="signature = $event"
+                  />
+                  <app-file-field
+                    variant="card"
+                    label="หนังสือยินยอมให้ใช้ข้อมูล"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    [value]="consent"
+                    (valueChange)="consent = $event"
+                  />
+                }
+              </div>
+              <p class="docs-attach__note">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                  <path d="M8 7v4M8 5.2v.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <span>รองรับไฟล์ PDF, PNG, JPG, JPEG ตามประเภทเอกสาร (ขนาดตามเงื่อนไขระบบเดิม)</span>
+              </p>
+            </div>
+          </div>
+        }
+
+        <div class="profile-block profile-block--last">
+          <div class="card__footer">
+            <app-button class="icon-before" label="บันทึก" (click)="save()">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 3h11l3 3v15H5V3z" /><path d="M8 3v6h8V3M8 17h8" /></svg>
+            </app-button>
+          </div>
         </div>
       </section>
     </main>
   </div>
 </div>
 
+<app-profile-preview-modal [open]="previewOpen" (closed)="closePreview()" />
+
 @if (passwordOpen) {
-  <div class="notice">
-    <section class="password" role="dialog" aria-label="เปลี่ยนรหัสผ่าน">
-      <header>
-        <h2>เปลี่ยนรหัสผ่าน</h2>
-        <button type="button" class="password__close" aria-label="ปิด" (click)="closePassword()">✕</button>
+  <div class="notice notice--password">
+    <section class="password" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+      <header class="password__head">
+        <div class="password__intro">
+          <span class="password__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="12" cy="16" r="1.2" fill="currentColor"/>
+            </svg>
+          </span>
+          <div class="password__titles">
+            <h2 id="password-modal-title">เปลี่ยนรหัสผ่าน</h2>
+            <p class="password__lead">กำหนดรหัสผ่านใหม่สำหรับบัญชีของคุณ</p>
+          </div>
+        </div>
+        <button type="button" class="password__close" aria-label="ปิด" (click)="closePassword()">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
       </header>
-      <div class="password__fields">
-        <app-input-field class="block" label="รหัสผ่านปัจจุบัน" inputType="password" [editable]="true" placeholder="123456" [state]="passwordState(currentPassword)" [value]="currentPassword" (valueChange)="currentPassword = $event" />
-        <app-input-field class="block" label="รหัสผ่านใหม่" inputType="password" [editable]="true" placeholder="123456" [state]="passwordState(nextPassword)" [value]="nextPassword" (valueChange)="nextPassword = $event" />
-        <app-input-field class="block" label="ยืนยันรหัสผ่านใหม่" inputType="password" [editable]="true" placeholder="123456" [state]="passwordState(confirmPassword, true)" [value]="confirmPassword" (valueChange)="confirmPassword = $event" />
+
+      <div class="password__body">
+        <div class="password__current">
+          <app-input-field
+            class="block"
+            label="รหัสผ่านปัจจุบัน"
+            inputType="password"
+            [reveal]="true"
+            [required]="true"
+            [editable]="true"
+            placeholder="ระบุรหัสผ่านปัจจุบัน"
+            [state]="passwordState(currentPassword)"
+            [value]="currentPassword"
+            (valueChange)="currentPassword = $event"
+          />
+          <a class="password__forgot" routerLink="/forgot-password">ลืมรหัสผ่าน</a>
+        </div>
+        <app-input-field
+          class="block"
+          label="รหัสผ่านใหม่"
+          inputType="password"
+          [reveal]="true"
+          [required]="true"
+          [editable]="true"
+          placeholder="ระบุรหัสผ่านใหม่"
+          [state]="passwordState(nextPassword)"
+          [value]="nextPassword"
+          (valueChange)="nextPassword = $event"
+        />
+
+        <div class="pass-check" aria-live="polite">
+          <p class="pass-check__title">เงื่อนไขการตั้งรหัสผ่าน</p>
+          <ul class="pass-check__list">
+            @for (rule of passwordChecklist; track rule.id) {
+              <li class="pass-check__item" [attr.data-tone]="rule.tone">
+                <span class="pass-check__mark" aria-hidden="true">
+                  @if (rule.tone === 'pass') {
+                    <svg viewBox="0 0 20 20" width="16" height="16">
+                      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                      <path d="M6.2 10.2l2.4 2.4 5-5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 20 20" width="16" height="16">
+                      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    </svg>
+                  }
+                </span>
+                <span>{{ rule.label }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <app-input-field
+          class="block"
+          label="ยืนยันรหัสผ่านใหม่"
+          inputType="password"
+          [reveal]="true"
+          [required]="true"
+          [editable]="true"
+          placeholder="ยืนยันรหัสผ่านใหม่"
+          [state]="confirmPasswordState"
+          [helper]="confirmPasswordHelper"
+          [value]="confirmPassword"
+          (valueChange)="confirmPassword = $event"
+        />
       </div>
-      <p>รหัสผ่านต้องมีความยาว 8-16 ตัวอักษร และประกอบด้วยตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข</p>
-      <a class="forgot" routerLink="/forgot-password">ลืมรหัสผ่าน</a>
+
       <div class="password__actions">
-        <app-button type="outline" label="ยกเลิก" (click)="closePassword()" />
-        <app-button label="ยืนยัน" (click)="confirmPasswordChange()" />
+        <app-button class="wide" type="outline" label="ยกเลิก" (click)="closePassword()" />
+        <app-button class="wide" type="primary" label="เปลี่ยนรหัสผ่าน" (click)="confirmPasswordChange()" />
       </div>
     </section>
   </div>

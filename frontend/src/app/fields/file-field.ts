@@ -34,17 +34,17 @@ export class FileField implements OnChanges {
   protected picked(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    this.clearPreview();
-    if (file) {
-      this.previewUrl = URL.createObjectURL(file);
-      this.fileSize = this.formatSize(file.size);
-      this.valueChange.emit(file.name);
-      this.fileChange.emit(file);
-    } else {
-      this.fileSize = '';
-      this.valueChange.emit('');
-      this.fileChange.emit(null);
+    // Cancel / empty pick keeps the current attachment (replace only on success).
+    if (!file) {
+      input.value = '';
+      this.blurred.emit();
+      return;
     }
+    this.clearPreview();
+    this.previewUrl = URL.createObjectURL(file);
+    this.fileSize = this.formatSize(file.size);
+    this.valueChange.emit(file.name);
+    this.fileChange.emit(file);
     this.blurred.emit();
   }
 

@@ -13,14 +13,10 @@
   display: contents;
 }
 
-/* indiv-address 6-col parent: half = 3/6, third = 2/6 */
-.address__cell--half {
-  grid-column: span 3;
-  min-width: 0;
-}
-
+/* indiv-address 3-col parent: province + district/subdistrict/postcode = 1 col each */
+.address__cell--half,
 .address__cell--third {
-  grid-column: span 2;
+  grid-column: span 1;
   min-width: 0;
 }
 

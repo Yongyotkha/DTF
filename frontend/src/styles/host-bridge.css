@@ -7,12 +7,34 @@ app-button.wide {
   display: block;
 }
 
+.profile-preview__foot app-button {
+  min-width: 120px;
+}
+
+@media (max-width: 640px) {
+  .profile-preview__foot app-button,
+  .profile-preview__foot app-button .btn {
+    width: 100%;
+  }
+}
+
 app-button.wide .btn {
   width: 100%;
 }
 
 app-button.icon-before .btn {
   flex-direction: row-reverse;
+}
+
+app-button.icon-before .btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 app-button.soft-shadow .btn {
@@ -263,6 +285,128 @@ app-steps-menu-item.is-fill .steps-item {
   width: 100%;
 }
 
+/* Soft Blue — profile password button */
+app-profile-page .profile__pwd-btn .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #e5eff8;
+  color: #153c66;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-in-out, color 150ms ease-in-out, box-shadow 150ms ease-in-out;
+}
+
+app-profile-page .profile__pwd-btn .btn:hover:not(:disabled) {
+  background: #d4e5f5;
+  border: 0;
+  color: #153c66;
+  box-shadow: none;
+}
+
+app-profile-page .profile__pwd-btn .btn:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
+app-profile-page .id-verify .status-tag {
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+/* Soft Blue detail button — /requests request cards only */
+.item--request app-button.item__detail-btn .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #e5eff8;
+  color: #153c66;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-in-out,
+    color 150ms ease-in-out,
+    box-shadow 150ms ease-in-out;
+}
+
+.item--request app-button.item__detail-btn .btn:hover:not(:disabled) {
+  background: #d4e5f5;
+  border: 0;
+  color: #153c66;
+  box-shadow: none;
+}
+
+.item--request app-button.item__detail-btn .btn:hover:not(:disabled) .item__detail-arrow {
+  transform: translateX(3px);
+}
+
+.item--request app-button.item__detail-btn .btn:active:not(:disabled) {
+  background: color-mix(in srgb, #d4e5f5 70%, #153c66);
+  border: 0;
+  color: #153c66;
+}
+
+.item--request app-button.item__detail-btn .btn:focus-visible {
+  outline: none;
+  box-shadow: var(--state-focus-ring);
+}
+
+.item--request app-button.item__detail-btn .btn:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.item--request .item__detail-arrow {
+  display: block;
+  flex: none;
+  transition: transform 150ms ease-in-out;
+}
+
+/* Soft Dot Badge on /requests request cards only */
+.item--request app-status-tag .status-tag {
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.item--request app-status-tag .status-tag__dot {
+  width: 6px;
+  height: 6px;
+}
+
 /* —— app-status-tag —— */
 .head__actions app-status-tag .status-tag {
   height: 40px;
@@ -313,6 +457,44 @@ app-prefix-field {
   min-width: 0;
 }
 
+/* Profile docs: flatten Soft Card chrome (Angular 22 ::ng-deep is unreliable). */
+.docs-attach .card {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.docs-attach .card__label {
+  font-weight: 400 !important;
+}
+
+.docs-attach .card__box--filled,
+.docs-attach .card__box--filled:hover {
+  min-height: 0 !important;
+  padding: 4px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Profile inputs: defeat stale/leaked `.card input { height:1px }` clip. */
+.profile .field__control input,
+.profile .field__control textarea {
+  position: static !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 21px !important;
+  overflow: visible !important;
+  clip: auto !important;
+  clip-path: none !important;
+  opacity: 1 !important;
+  flex: 1 1 auto;
+}
+
 app-search-select {
   display: block;
   position: relative;
@@ -346,6 +528,67 @@ app-text-editor-toolbar {
 app-address-select {
   display: block;
   min-width: 0;
+}
+
+/* Flatten into parent grids — must beat the block host above.
+   Inline [style.display] alone is unreliable when host-bridge loads after. */
+app-address-select.indiv-split,
+app-address-select.split,
+app-address-select.issue-place {
+  display: contents;
+}
+
+/* Profile issue row: province + district flatten into the 3-col issue row */
+.profile-issue-row app-address-select.issue-place {
+  display: contents;
+}
+
+/* Individual register address: 3 equal cols (global — page :host CSS can miss). */
+.indiv-address {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.indiv-address > app-input-field {
+  display: block;
+  grid-column: span 2;
+  width: 100%;
+  min-width: 0;
+}
+
+.indiv-address .address--flush {
+  display: contents;
+}
+
+.indiv-address .address__cell--half,
+.indiv-address .address__cell--third {
+  grid-column: span 1;
+  min-width: 0;
+}
+
+@media (max-width: 1024px) {
+  .indiv-address {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .indiv-address > app-input-field {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 800px) {
+  .indiv-address {
+    grid-template-columns: 1fr;
+  }
+
+  .indiv-address > app-input-field {
+    grid-column: auto;
+  }
 }
 
 app-case-dossier,
