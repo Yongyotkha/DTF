@@ -61,8 +61,8 @@ const otherCommitteeMenus: NavMenu[] = [
 ];
 
 const interestMenus: NavMenu[] = [
-  { title: 'กระบวนการไต่สวน', items: ['ลงทะเบียนผู้มีส่วนได้ส่วนเสีย', 'Case ID', 'แบบสอบถาม', 'รับ–ส่งข้อมูลอื่น ๆ'] },
-  { title: 'คำร้อง', items: ['ขอข้อมูลข่าวสาร'] },
+  { title: 'กระบวนการไต่สวน', items: ['ลงทะเบียนผู้มีส่วนได้ส่วนเสีย', 'Case ID', 'แบบสอบถาม', 'รับ–ส่งข้อมูลอื่น ๆ', 'มอบหมายผู้กระทำการแทน'] },
+  { title: 'คำร้อง', items: ['ขอพบเจ้าหน้าที่', 'ขอข้อมูลข่าวสาร'] },
 ];
 
 const directorMenus: NavMenu[] = [
@@ -120,7 +120,7 @@ const adminMenus: NavMenu[] = [
   },
   {
     title: 'ตั้งค่าระบบ',
-    items: ['ตั้งค่าที่เก็บไฟล์ (S3)', 'ตั้งค่าอีเมล (SMTP)'],
+    items: ['ตั้งค่าระบบ', 'บันทึกการใช้งานระบบ'],
   },
 ];
 
@@ -329,10 +329,10 @@ export class SideNav implements OnInit, OnDestroy {
       void this.router.navigateByUrl('/admin/staff');
     } else if (label === 'จัดการผู้ลงทะเบียน') {
       void this.router.navigateByUrl('/admin/registrants');
-    } else if (label === 'ตั้งค่าที่เก็บไฟล์ (S3)') {
-      void this.router.navigateByUrl('/admin/system/s3');
-    } else if (label === 'ตั้งค่าอีเมล (SMTP)') {
-      void this.router.navigateByUrl('/admin/system/smtp');
+    } else if (label === 'ตั้งค่าระบบ' || label === 'ตั้งค่าที่เก็บไฟล์ (S3)' || label === 'ตั้งค่าอีเมล (SMTP)') {
+      void this.router.navigateByUrl('/admin/system');
+    } else if (label === 'บันทึกการใช้งานระบบ') {
+      void this.router.navigateByUrl('/admin/system/audit-log');
     }
     this.chosen.emit(label);
     this.submenu.set(null);

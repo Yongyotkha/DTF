@@ -10,9 +10,10 @@ import { StatusTag, StatusTone } from '../../status-tag/status-tag';
 import { Tabs } from '../../tabs/tabs';
 import { TopHeader } from '../../top-header/top-header';
 import { Accounts } from '../../accounts';
-import { InterestFiling, InterestKind, interestKindLabel, joinedCaseIds, joinedFor, invitePath as interestInvitePath, readInterestFilings, rememberJoined, saveInterestFiling } from './interest-invite';
+import { InterestFiling, InterestKind, ensureInterestDemoSeed, interestDemoCaseIds, interestKindLabel, joinedCaseIds, joinedFor, invitePath as interestInvitePath, readInterestFilings, rememberJoined, saveInterestFiling } from './interest-invite';
 import { addGrant, allowedCaseIds, invitePath, isActingAgent, listGrants, powerLabel, proxyPowerChoices, ProxyGrant, ProxyPower, setGrantUse } from './proxy-grant';
-import { qnForUser, qnState } from './qn-exchange';
+import { auditAction } from '../../audit/audit-log';
+import { ensureInterestQnDemo, qnForUser, qnState } from './qn-exchange';
 import { archiveCases, caseKey, caseNumberLabel, ListedCase } from './request-cases';
 import { InquiryDialog } from './inquiry-dialog';
 import { inquiryPhase, readInquiries } from './inquiry-actions';
@@ -23,8 +24,8 @@ import { thaiToday } from './inquiry-actions';
 
 type Desk = 'proxy' | 'interest' | 'cases' | 'exchange' | 'info';
 
-/** เคสตัวอย่างที่เปิดลงทะเบียนผู้มีส่วนได้เสียในหน้าผู้ยื่น: เปิดไต่สวน 1 เคส และรับฟังความคิดเห็น 1 เคส */
-const registerDemoIds = ['ac1002', 'ad1020'];
+/** เคสตัวอย่างที่เปิดลงทะเบียนผู้มีส่วนได้เสีย (เปิดไต่สวน / รับฟัง / แบบสอบถาม) */
+const registerDemoIds: string[] = [...interestDemoCaseIds];
 type Band = 'wait' | 'done' | 'late';
 
 type Card = {
@@ -97,9 +98,18 @@ export class ApplicantDeskPage implements OnDestroy {
   ) {
     this.desk = (route.snapshot.data['desk'] as Desk) || 'cases';
     this.compose = route.snapshot.queryParamMap.get('compose') === '1';
+    if (this.accounts.role === 'interest') {
+      ensureInterestDemoSeed(this.accounts.username);
+      ensureInterestQnDemo(this.accounts.username);
+      this.filings = readInterestFilings();
+    }
     if (this.desk === 'info') this.infoRequests = readInfoRequests(this.scopedCases());
     if (this.desk === 'interest' && !this.registers && !this.staffNotice) {
       void this.router.navigateByUrl('/requests');
+    }
+    if (this.desk === 'interest' && this.accounts.role === 'interest') {
+      const rows = this.applicantRegisterRows;
+      if (!rows.some((row) => row.band === 'wait') && rows.some((row) => row.band === 'done')) this.interestTab = 1;
     }
   }
 
@@ -186,6 +196,7 @@ export class ApplicantDeskPage implements OnDestroy {
     if (this.desk === 'interest') return 'ลงทะเบียนผู้มีส่วนได้ส่วนเสีย';
     if (this.desk === 'cases') return 'Case ID';
     if (this.desk === 'exchange') return 'รับ–ส่งข้อมูลอื่น ๆ';
+    if (this.desk === 'info') return 'ขอข้อมูลข่าวสาร';
     return 'ขอข้อมูลข่าวสาร';
   }
 
@@ -221,28 +232,36 @@ export class ApplicantDeskPage implements OnDestroy {
     if (status === 'approved') {
       rememberJoined({ caseId: row.caseId, name: row.name, org: row.company || interestKindLabel(this.filingGroup), username: row.taxId });
     }
+    auditAction({
+      category: 'interest',
+      action: status === 'approved' ? 'อนุมัติผู้มีส่วนได้เสีย' : status === 'conditional' ? 'อนุมัติแบบมีเงื่อนไข' : 'แจ้งแก้ไขผู้มีส่วนได้เสีย',
+      target: row.caseId,
+      detail: `${row.name} · ใบนำส่ง ${row.receipt}`,
+      username: this.accounts.username,
+      name: this.accounts.displayName,
+      role: this.accounts.role,
+    });
     this.filings = readInterestFilings();
   }
 
   protected get interestLabels(): string[] {
-    if (this.applicantRegister) {
-      const rows = this.applicantRegisterRows;
-      return [
-        `เปิดให้ลงทะเบียน (${rows.filter((row) => row.band === 'wait').length})`,
-        `ลงทะเบียนแล้ว (${rows.filter((row) => row.band === 'done').length})`,
-        `เกินระยะเวลาการลงทะเบียน (${rows.filter((row) => row.band === 'late').length})`,
-      ];
+    const rows = this.interestUser || this.applicantRegister ? this.applicantRegisterRows : this.interestRows;
+    const wait = rows.filter((row) => row.band === 'wait').length;
+    const done = rows.filter((row) => row.band === 'done').length;
+    const late = rows.filter((row) => row.band === 'late').length;
+    if (this.interestUser || this.applicantRegister) {
+      return [`เปิดให้ลงทะเบียน (${wait})`, `ลงทะเบียนแล้ว (${done})`, `เกินระยะเวลาการลงทะเบียน (${late})`];
     }
-    const rows = this.interestRows;
-    return [
-      `รอลงทะเบียน (${rows.filter((row) => row.band === 'wait').length})`,
-      `ลงทะเบียนแล้ว (${rows.filter((row) => row.band === 'done').length})`,
-      `เกินระยะเวลาการลงทะเบียน (${rows.filter((row) => row.band === 'late').length})`,
-    ];
+    return [`รอลงทะเบียน (${wait})`, `ลงทะเบียนแล้ว (${done})`, `เกินระยะเวลาการลงทะเบียน (${late})`];
   }
 
   protected get canGrant(): boolean {
-    return !!this.accounts.username && !isActingAgent(this.accounts.username) && this.accounts.role !== 'interest';
+    return !!this.accounts.username && !isActingAgent(this.accounts.username);
+  }
+
+  /** ลงทะเบียนในระบบได้ทั้งผู้มีส่วนได้เสียและผู้ยื่นที่เข้า desk interest */
+  protected get canRegisterInterest(): boolean {
+    return this.interestUser || this.applicantRegister;
   }
 
   protected get caseChoices(): ListedCase[] {
@@ -263,8 +282,9 @@ export class ApplicantDeskPage implements OnDestroy {
 
   protected get cards(): Card[] {
     if (this.desk === 'proxy') return this.proxyRows;
-    if (this.desk === 'interest' && this.accounts.role === 'interest') return this.interestRows;
-    if (this.applicantRegister) return this.applicantRegisterRows.filter((row) => row.band === (['wait', 'done', 'late'] as Band[])[this.interestTab]);
+    if (this.desk === 'interest' && (this.interestUser || this.applicantRegister)) {
+      return this.applicantRegisterRows.filter((row) => row.band === (['wait', 'done', 'late'] as Band[])[this.interestTab]);
+    }
     if (this.desk === 'interest') return this.interestRows.filter((row) => row.band === (['wait', 'done', 'late'] as Band[])[this.interestTab]);
     if (this.desk === 'cases') return this.caseRows;
     if (this.desk === 'exchange') return this.exchangeRows;
@@ -588,39 +608,51 @@ export class ApplicantDeskPage implements OnDestroy {
   private get applicantRegisterRows(): Card[] {
     const mine = this.accounts.username;
     const joined = joinedCaseIds(mine);
-    return archiveCases.filter((item) => registerDemoIds.includes(item.id) && item.filer !== mine && this.opened(item)).map((item) => {
+    return archiveCases.filter((item) => registerDemoIds.includes(item.id) && (this.interestUser || item.filer !== mine) && this.opened(item)).map((item) => {
       if (joined && (joined.has(item.id) || joined.has(item.code))) {
-        return this.fromCase(item, { status: 'ลงทะเบียนแล้ว', tone: 'success', band: 'done', result: item.note || item.kind });
+        return this.fromCase(item, {
+          status: 'ลงทะเบียนแล้ว',
+          tone: 'success',
+          band: 'done',
+          openId: item.id,
+          result: 'อนุมัติแล้ว · เข้า Case ID เพื่อรับฟังความคิดเห็น ตอบแบบสอบถาม และส่งความเห็นได้ตาม e-TR บทที่ 6',
+        });
       }
       const sent = this.filings.filter((row) => row.caseId === item.id && row.taxId === mine).at(-1);
       if (sent) {
         const label = sent.status === 'approved' ? 'อนุมัติแล้ว' : sent.status === 'conditional' ? 'อนุมัติแบบมีเงื่อนไข' : sent.status === 'fix' ? 'แจ้งแก้ไข' : 'รอพิจารณา';
         const tone: StatusTone = sent.status === 'approved' ? 'success' : sent.status === 'fix' ? 'danger' : 'warning';
         const extra = sent.status === 'fix' && sent.fixNote ? ` · แจ้งแก้ไข: ${sent.fixNote}` : '';
-        return this.fromCase(item, { status: label, tone, band: 'done', result: `ใบนำส่ง ${sent.receipt} · ${(sent.partyTypes ?? []).join(', ') || 'ลงทะเบียนแล้ว'}${extra}` });
+        return this.fromCase(item, {
+          status: label,
+          tone,
+          band: 'done',
+          openId: item.id,
+          result: `ใบนำส่ง ${sent.receipt} · ${(sent.partyTypes ?? []).join(', ') || 'ลงทะเบียนแล้ว'}${extra}`,
+        });
       }
       if (item.status.includes('ประกาศ')) {
-        return this.fromCase(item, { status: 'เกินระยะเวลาการลงทะเบียน', tone: 'neutral', band: 'late', invite: interestInvitePath(item.id), result: 'พ้นระยะลงทะเบียนผู้มีส่วนได้เสีย ลงทะเบียนได้โดยยื่นเป็นคำร้องขอลงทะเบียน' });
+        return this.fromCase(item, {
+          status: 'เกินระยะเวลาการลงทะเบียน',
+          tone: 'neutral',
+          band: 'late',
+          invite: interestInvitePath(item.id),
+          result: 'พ้นระยะลงทะเบียนผู้มีส่วนได้เสีย ลงทะเบียนได้โดยยื่นเป็นคำร้องขอลงทะเบียน',
+        });
       }
       const link = interestInvitePath(item.id);
-      return this.fromCase(item, { status: 'เปิดให้ลงทะเบียน', tone: 'info', band: 'wait', invite: link, result: `ลงทะเบียนเป็นผู้มีส่วนได้เสียของเคสนี้ได้จนกว่าจะประกาศผล` });
+      return this.fromCase(item, {
+        status: 'เปิดให้ลงทะเบียน',
+        tone: 'info',
+        band: 'wait',
+        invite: link,
+        result: `ลงทะเบียนเป็นผู้มีส่วนได้เสียของเคสนี้ได้จนกว่าจะประกาศผล`,
+      });
     });
   }
 
   private get interestRows(): Card[] {
     if (!this.canGrant && this.accounts.role !== 'interest') return [];
-    if (this.accounts.role === 'interest') {
-      const joined = joinedCaseIds(this.accounts.username);
-      return this.scopedCases().filter((item) => this.opened(item)).map((item) => {
-        const mine = !!joined && (joined.has(item.id) || joined.has(item.code));
-        return this.fromCase(item, {
-          status: mine ? 'ลงทะเบียนแล้ว' : item.status,
-          tone: mine ? 'success' : item.tone,
-          band: 'done',
-          result: mine ? 'ลงทะเบียนจากลิงก์เชิญแล้ว' : item.note || item.kind,
-        });
-      });
-    }
     return archiveCases.filter((item) => !item.draft && this.opened(item)).map((item) => {
       const joined = joinedFor(item.id);
       const late = item.status.includes('ประกาศ');
@@ -656,8 +688,7 @@ export class ApplicantDeskPage implements OnDestroy {
     if (own.length) return own;
     if (this.accounts.role === 'corporate') rows = rows.filter((item) => !item.filer);
     if (this.accounts.role !== 'interest') return rows;
-    const joined = joinedCaseIds(this.accounts.username);
-    if (!joined) return rows;
+    const joined = joinedCaseIds(this.accounts.username) ?? new Set<string>();
     return rows.filter((item) => joined.has(item.id) || joined.has(item.code));
   }
 

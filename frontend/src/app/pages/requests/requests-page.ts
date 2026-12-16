@@ -166,8 +166,7 @@ export class RequestsPage implements OnDestroy {
     if (own.length) return own;
     if (this.accounts.role === 'corporate') next = next.filter((item) => !item.filer);
     if (this.accounts.role !== 'interest') return next;
-    const joined = joinedCaseIds(this.accounts.username);
-    if (!joined) return next;
+    const joined = joinedCaseIds(this.accounts.username) ?? new Set<string>();
     return next.filter((item) => joined.has(item.id) || joined.has(item.code));
   }
 

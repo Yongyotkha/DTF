@@ -1,15 +1,485 @@
 <div class="admin">
   <app-top-header class="fluid" />
   <div class="admin__body">
-    <app-side-nav open="ตั้งค่าระบบ" [active]="page().active" />
+    <app-side-nav open="ตั้งค่าระบบ" active="ตั้งค่าระบบ" />
     <main>
       <header class="admin__head">
-        <h1>{{ page().title }}</h1>
-        <p>{{ page().detail }}</p>
+        <div>
+          <h1>ตั้งค่าระบบ</h1>
+          <p>กำหนดค่าพื้นฐาน การเชื่อมต่อ ความปลอดภัย และการแจ้งเตือนของระบบในเมนูเดียว</p>
+        </div>
+        <div class="sys-head-actions">
+          <app-button type="outline" label="คืนค่าเริ่มต้น" (click)="resetDefaults()" />
+          <app-button type="outline" label="โหลดค่าที่บันทึก" (click)="reload()" />
+          <app-button type="primary" label="บันทึก" (click)="save()" />
+        </div>
       </header>
-      <section class="sys-placeholder" aria-label="สถานะหน้าตั้งค่า">
-        <p>ยังไม่มีแบบฟอร์มตั้งค่าในต้นแบบนี้ — ใช้เมนูนี้จัดกลุ่มการตั้งค่าระบบแยกจากโครงสร้างองค์กรและผู้ใช้งาน</p>
+
+      @if (flash()) {
+        <p class="sys-flash" role="status">{{ flash() }}</p>
+      }
+
+      <app-tabs line [labels]="tabLabels" [selected]="tab()" (activeChange)="setTab($event)" />
+
+      <section class="sys-card" [attr.aria-label]="tabLabels[tab()]">
+        @if (tabKey() === 'general') {
+          <div class="sys-section">
+            <h2>ข้อมูลทั่วไปของระบบ</h2>
+            <div class="sys-grid">
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="ชื่อระบบ (ไทย)"
+                [editable]="true"
+                [value]="settings().general.appNameTh"
+                (valueChange)="patchGeneral({ appNameTh: $event })"
+              />
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="ชื่อระบบ (อังกฤษ)"
+                [editable]="true"
+                [value]="settings().general.appNameEn"
+                (valueChange)="patchGeneral({ appNameEn: $event })"
+              />
+              <label class="sys-pick">
+                <span>เขตเวลา</span>
+                <app-prefix-field
+                  [bare]="true"
+                  [includeBlank]="false"
+                  [options]="timezoneOptions"
+                  [value]="settings().general.timezone"
+                  (valueChange)="patchGeneral({ timezone: $event })"
+                />
+              </label>
+              <label class="sys-pick">
+                <span>ภาษาเริ่มต้น</span>
+                <app-prefix-field
+                  [bare]="true"
+                  [includeBlank]="false"
+                  [options]="localeOptions"
+                  [value]="settings().general.locale"
+                  (valueChange)="patchGeneral({ locale: $event })"
+                />
+              </label>
+              <app-input-field
+                class="block"
+                kind="text"
+                label="อีเมลติดต่อสนับสนุน"
+                [editable]="true"
+                [value]="settings().general.supportEmail"
+                (valueChange)="patchGeneral({ supportEmail: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="โทรศัพท์สนับสนุน"
+                [editable]="true"
+                [value]="settings().general.supportPhone"
+                (valueChange)="patchGeneral({ supportPhone: $event })"
+              />
+            </div>
+            <label class="sys-check">
+              <input
+                type="checkbox"
+                [checked]="settings().general.maintenance"
+                (change)="patchGeneral({ maintenance: $any($event.target).checked })"
+              />
+              <span>เปิดโหมดปิดปรับปรุงระบบ (Maintenance)</span>
+            </label>
+          </div>
+        } @else if (tabKey() === 's3') {
+          <div class="sys-section">
+            <div class="sys-section__head">
+              <h2>ที่เก็บไฟล์ (S3 / Object Storage)</h2>
+              <app-button
+                type="outline"
+                [label]="testing() ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมต่อ'"
+                [state]="testing() ? 'disabled' : 'default'"
+                (click)="testConnection()"
+              />
+            </div>
+            <div class="sys-grid">
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="Endpoint"
+                [editable]="true"
+                [value]="settings().s3.endpoint"
+                (valueChange)="patchS3({ endpoint: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Region"
+                [editable]="true"
+                [value]="settings().s3.region"
+                (valueChange)="patchS3({ region: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Bucket"
+                [editable]="true"
+                [value]="settings().s3.bucket"
+                (valueChange)="patchS3({ bucket: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Access Key"
+                [editable]="true"
+                [value]="settings().s3.accessKey"
+                (valueChange)="patchS3({ accessKey: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Secret Key"
+                inputType="password"
+                [reveal]="true"
+                mark="lock"
+                [editable]="true"
+                [value]="settings().s3.secretKey"
+                (valueChange)="patchS3({ secretKey: $event })"
+              />
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="Public Base URL"
+                placeholder="https://cdn.example.com"
+                [editable]="true"
+                [value]="settings().s3.publicBaseUrl"
+                (valueChange)="patchS3({ publicBaseUrl: $event })"
+              />
+            </div>
+            <label class="sys-check">
+              <input
+                type="checkbox"
+                [checked]="settings().s3.forcePathStyle"
+                (change)="patchS3({ forcePathStyle: $any($event.target).checked })"
+              />
+              <span>ใช้ Path-style URL (Force path style)</span>
+            </label>
+            @if (lastOk() !== null) {
+              <div class="sys-test-result">
+                <app-status-tag
+                  variant="soft"
+                  [tone]="lastOk() ? 'success' : 'danger'"
+                  [label]="lastOk() ? 'ทดสอบผ่าน' : 'ทดสอบไม่ผ่าน'"
+                />
+                <p>{{ lastDetail() }}</p>
+              </div>
+            }
+          </div>
+        } @else if (tabKey() === 'smtp') {
+          <div class="sys-section">
+            <div class="sys-section__head">
+              <h2>อีเมล (SMTP)</h2>
+              <app-button
+                type="outline"
+                [label]="testing() ? 'กำลังทดสอบ…' : 'ทดสอบการเชื่อมต่อ'"
+                [state]="testing() ? 'disabled' : 'default'"
+                (click)="testConnection()"
+              />
+            </div>
+            <div class="sys-grid">
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Host"
+                [editable]="true"
+                [value]="settings().smtp.host"
+                (valueChange)="patchSmtp({ host: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Port"
+                [editable]="true"
+                [value]="settings().smtp.port"
+                (valueChange)="patchSmtp({ port: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Username"
+                [editable]="true"
+                [value]="settings().smtp.username"
+                (valueChange)="patchSmtp({ username: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Password"
+                inputType="password"
+                [reveal]="true"
+                mark="lock"
+                [editable]="true"
+                [value]="settings().smtp.password"
+                (valueChange)="patchSmtp({ password: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="ชื่อผู้ส่ง (From name)"
+                [editable]="true"
+                [value]="settings().smtp.fromName"
+                (valueChange)="patchSmtp({ fromName: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="อีเมลผู้ส่ง (From email)"
+                [editable]="true"
+                [value]="settings().smtp.fromEmail"
+                (valueChange)="patchSmtp({ fromEmail: $event })"
+              />
+            </div>
+            <label class="sys-check">
+              <input
+                type="checkbox"
+                [checked]="settings().smtp.useTls"
+                (change)="patchSmtp({ useTls: $any($event.target).checked })"
+              />
+              <span>ใช้ TLS / STARTTLS</span>
+            </label>
+            @if (lastOk() !== null) {
+              <div class="sys-test-result">
+                <app-status-tag
+                  variant="soft"
+                  [tone]="lastOk() ? 'success' : 'danger'"
+                  [label]="lastOk() ? 'ทดสอบผ่าน' : 'ทดสอบไม่ผ่าน'"
+                />
+                <p>{{ lastDetail() }}</p>
+              </div>
+            }
+          </div>
+        } @else if (tabKey() === 'integrations') {
+          <div class="sys-section">
+            <div class="sys-section__head">
+              <h2>เชื่อมต่อระบบภายนอก</h2>
+              <app-button
+                type="outline"
+                [label]="testing() ? 'กำลังทดสอบ…' : 'ทดสอบ e-Office'"
+                [state]="testing() ? 'disabled' : 'default'"
+                (click)="testConnection()"
+              />
+            </div>
+            <div class="sys-grid">
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="e-Office Base URL"
+                [editable]="true"
+                [value]="settings().integrations.eOfficeBaseUrl"
+                (valueChange)="patchIntegrations({ eOfficeBaseUrl: $event })"
+              />
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="e-Office API Key"
+                inputType="password"
+                [reveal]="true"
+                mark="lock"
+                [editable]="true"
+                [value]="settings().integrations.eOfficeApiKey"
+                (valueChange)="patchIntegrations({ eOfficeApiKey: $event })"
+              />
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="ThaiTR Base URL"
+                [editable]="true"
+                [value]="settings().integrations.thaiTrBaseUrl"
+                (valueChange)="patchIntegrations({ thaiTrBaseUrl: $event })"
+              />
+              <app-input-field
+                class="block sys-span-2"
+                kind="text"
+                label="e-TR Base URL"
+                [editable]="true"
+                [value]="settings().integrations.eTrBaseUrl"
+                (valueChange)="patchIntegrations({ eTrBaseUrl: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="Timeout (วินาที)"
+                [editable]="true"
+                [value]="settings().integrations.timeoutSec"
+                (valueChange)="patchIntegrations({ timeoutSec: $event })"
+              />
+            </div>
+            @if (lastOk() !== null) {
+              <div class="sys-test-result">
+                <app-status-tag
+                  variant="soft"
+                  [tone]="lastOk() ? 'success' : 'danger'"
+                  [label]="lastOk() ? 'ทดสอบผ่าน' : 'ทดสอบไม่ผ่าน'"
+                />
+                <p>{{ lastDetail() }}</p>
+              </div>
+            }
+          </div>
+        } @else if (tabKey() === 'security') {
+          <div class="sys-section">
+            <h2>ความปลอดภัยและการเข้าสู่ระบบ</h2>
+            <div class="sys-grid">
+              <app-input-field
+                class="block"
+                kind="text"
+                label="หมดอายุ Session (นาที)"
+                [editable]="true"
+                [value]="settings().security.sessionMinutes"
+                (valueChange)="patchSecurity({ sessionMinutes: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="จำนวนครั้งล็อกอินผิดสูงสุด"
+                [editable]="true"
+                [value]="settings().security.maxLoginAttempts"
+                (valueChange)="patchSecurity({ maxLoginAttempts: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="ล็อกบัญชี (นาที)"
+                [editable]="true"
+                [value]="settings().security.lockMinutes"
+                (valueChange)="patchSecurity({ lockMinutes: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="ความยาวรหัสผ่านขั้นต่ำ"
+                [editable]="true"
+                [value]="settings().security.passwordMinLength"
+                (valueChange)="patchSecurity({ passwordMinLength: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="เชื่อถืออุปกรณ์ (วัน)"
+                [editable]="true"
+                [value]="settings().security.trustDeviceDays"
+                (valueChange)="patchSecurity({ trustDeviceDays: $event })"
+              />
+            </div>
+            <label class="sys-check">
+              <input
+                type="checkbox"
+                [checked]="settings().security.requireOtp"
+                (change)="patchSecurity({ requireOtp: $any($event.target).checked })"
+              />
+              <span>บังคับยืนยันตัวตนด้วย OTP เมื่อเข้าสู่ระบบ</span>
+            </label>
+          </div>
+        } @else if (tabKey() === 'notify') {
+          <div class="sys-section">
+            <h2>ช่องทางและการแจ้งเตือน</h2>
+            <div class="sys-checks">
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().notify.mailEnabled"
+                  (change)="patchNotify({ mailEnabled: $any($event.target).checked })"
+                />
+                <span>เปิดการแจ้งเตือนทางอีเมล</span>
+              </label>
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().notify.smsEnabled"
+                  (change)="patchNotify({ smsEnabled: $any($event.target).checked })"
+                />
+                <span>เปิดการแจ้งเตือนทาง SMS</span>
+              </label>
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().notify.lineEnabled"
+                  (change)="patchNotify({ lineEnabled: $any($event.target).checked })"
+                />
+                <span>เปิดการแจ้งเตือนทาง LINE</span>
+              </label>
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().notify.alertOnLoginFail"
+                  (change)="patchNotify({ alertOnLoginFail: $any($event.target).checked })"
+                />
+                <span>แจ้งเตือนเมื่อล็อกอินล้มเหลวซ้ำ</span>
+              </label>
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().notify.alertOnIntegrateFail"
+                  (change)="patchNotify({ alertOnIntegrateFail: $any($event.target).checked })"
+                />
+                <span>แจ้งเตือนเมื่อเชื่อมต่อระบบภายนอกล้มเหลว</span>
+              </label>
+            </div>
+          </div>
+        } @else {
+          <div class="sys-section">
+            <div class="sys-section__head">
+              <h2>นโยบายบันทึกระบบ</h2>
+              <app-button type="outline" label="เปิดบันทึกการใช้งานระบบ" (click)="goAuditLog()" />
+            </div>
+            <div class="sys-grid">
+              <app-input-field
+                class="block"
+                kind="text"
+                label="เก็บ Audit log (วัน)"
+                [editable]="true"
+                [value]="settings().logging.retainDays"
+                (valueChange)="patchLogging({ retainDays: $event })"
+              />
+              <app-input-field
+                class="block"
+                kind="text"
+                label="เก็บ Integration log (วัน)"
+                [editable]="true"
+                [value]="settings().logging.integrateRetainDays"
+                (valueChange)="patchLogging({ integrateRetainDays: $event })"
+              />
+            </div>
+            <div class="sys-checks">
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().logging.maskSecrets"
+                  (change)="patchLogging({ maskSecrets: $any($event.target).checked })"
+                />
+                <span>ปกปิดค่าลับใน log (API key / password)</span>
+              </label>
+              <label class="sys-check">
+                <input
+                  type="checkbox"
+                  [checked]="settings().logging.captureBodies"
+                  (change)="patchLogging({ captureBodies: $any($event.target).checked })"
+                />
+                <span>บันทึก request/response body ของการเชื่อมต่อระบบ</span>
+              </label>
+            </div>
+            <p class="sys-hint">{{ defaultsHint() }}</p>
+          </div>
+        }
       </section>
     </main>
   </div>
 </div>
+
+@if (saveSuccess()) {
+  <div class="notice" (click)="finishSave()">
+    <app-modal
+      kind="success"
+      heading="บันทึกข้อมูลสำเร็จ"
+      detail="ระบบได้ทำการบันทึกการตั้งค่าเรียบร้อยแล้ว"
+      (click)="$event.stopPropagation()"
+      (choose)="finishSave()"
+    />
+  </div>
+}

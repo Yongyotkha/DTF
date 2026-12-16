@@ -107,6 +107,30 @@ export function qnSeed(caseId: string): void {
   writeQn([...rows, ...added]);
 }
 
+/**
+ * เติมแบบสอบถามรอตอบให้บัญชีผู้มีส่วนได้เสียเดโม (เช่น ไทยสตีล)
+ * เพื่อให้เมนูแบบสอบถามใช้งานได้ครบตาม flow e-TR
+ */
+export function ensureInterestQnDemo(username: string): void {
+  if (!username) return;
+  const demoCases = ['ac1002', 'sg1008'];
+  for (const caseId of demoCases) {
+    qnSeed(caseId);
+    const mine = readQn().find((row) => row.caseId === caseId && row.username === username && row.via === 'system');
+    if (!mine) continue;
+    if (mine.events.some((event) => event.step === 'send' || event.step === 'revise')) continue;
+    qnAct(mine.id, {
+      step: 'send',
+      by: 'officer',
+      via: 'system',
+      at: qnToday(),
+      note: 'ส่งแบบสอบถามผู้มีส่วนได้เสียผ่านระบบ (เดโม e-TR)',
+      due: qnAddDays('', 30),
+      files: [`แบบสอบถาม_${qnPartyLabel[mine.party]}_${caseId.toUpperCase()}.docx`],
+    });
+  }
+}
+
 export function qnReset(caseId: string): void {
   writeQn(readQn().filter((row) => row.caseId !== caseId));
 }

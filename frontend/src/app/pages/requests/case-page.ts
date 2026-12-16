@@ -22,6 +22,7 @@ import { joinedCaseIds } from './interest-invite';
 import { allows, isActingAgent, powersOnCase, powerLabel, ProxyPower } from './proxy-grant';
 import { phoneOk } from '../../fields/field-rules';
 import { defaultConsultSlots, maxConsultSlots, minConsultSlots, nextConsultSlot } from './case-status';
+import { auditAction } from '../../audit/audit-log';
 import { hearingStatus, readHearing, writeHearing } from './hearing-lane';
 import { caseSections, CaseSection, docMeta, DocMeta } from './case-sections';
 import { caseBrief, CaseParty, caseNumberLabel, documentsForStage, findListedCase, ListedCase, PartyAudience, partyDocuments, partyDocumentsForStage, stageForFile, stageResult, stepLabel } from './request-cases';
@@ -65,7 +66,30 @@ export class CasePage implements OnDestroy {
 
   private interestActions(stage: string): { id: string; label: string; hint: string }[] {
     void stage;
-    return [];
+    const item = this.listed;
+    if (!item) return [];
+    const phase = inquiryPhase(item);
+    const rows: { id: string; label: string; hint: string }[] = [];
+    if (phase) {
+      rows.push({
+        id: 'hearing',
+        label: 'ขอเข้าร่วมแถลงการณ์ / รับฟังความคิดเห็น',
+        hint: 'แจ้งความจำนงตาม e-TR 6.1 / 6.4 / 6.7 — หรือใช้แผงกระบวนการไต่สวนด้านบน',
+      });
+      rows.push({
+        id: 'opinion',
+        label: 'ส่งความเห็นเป็นหนังสือ',
+        hint: 'ส่งความเห็นฉบับเปิดเผย (ต้องมี) ตาม e-TR 6.3 / 6.6 / 6.9',
+      });
+    }
+    if (phase === 'open' || /แบบสอบถาม|เปิดไต่สวน|เปิดทบทวน/.test(item.status)) {
+      rows.push({
+        id: 'qn',
+        label: 'ไปตอบแบบสอบถาม',
+        hint: 'รับแจ้ง ตอบกลับ และขอขยายเวลาในระบบ (e-TR 6.11–6.13)',
+      });
+    }
+    return rows;
   }
 
   /** แผงกระบวนการไต่สวนตามคู่มือ e-TR บทที่ 6 สำหรับผู้ยื่นและผู้มีส่วนได้เสียที่มีสิทธิ์ในเคสนี้ */
@@ -91,8 +115,7 @@ export class CasePage implements OnDestroy {
 
   private interestLocked(): boolean {
     if (this.accounts.role !== 'interest') return false;
-    const joined = joinedCaseIds(this.accounts.username);
-    if (!joined) return false;
+    const joined = joinedCaseIds(this.accounts.username) ?? new Set<string>();
     return !joined.has(this.listed?.id ?? '') && !joined.has(this.listed?.code ?? this.code) && !joined.has(this.routeKey);
   }
 
@@ -105,6 +128,10 @@ export class CasePage implements OnDestroy {
   }
 
   protected toggleAction(id: string): void {
+    if (id === 'qn') {
+      void this.router.navigateByUrl('/requests/questionnaire');
+      return;
+    }
     this.actionOpen = this.actionOpen === id ? '' : id;
     this.actionNote = '';
   }
@@ -117,6 +144,15 @@ export class CasePage implements OnDestroy {
     if (id === 'hearing') {
       writeHearing({ caseCode: this.code, by: this.accounts.displayName, ask: text, step: 'ask', when: '', place: '', summary: '' });
     }
+    auditAction({
+      category: id === 'hearing' || id === 'opinion' ? 'inquiry' : 'case',
+      action: id === 'hearing' ? 'ขอเข้าร่วมแถลงการณ์' : id === 'opinion' ? 'ส่งความเห็นเป็นหนังสือ' : id === 'fee' ? 'บันทึกหลักฐานค่าธรรมเนียม' : id === 'withdraw' ? 'ถอนคำขอ' : `ดำเนินการ ${id}`,
+      target: this.code,
+      detail: text || 'ยืนยันแล้ว',
+      username: this.accounts.username,
+      name: this.accounts.displayName,
+      role: this.accounts.role,
+    });
     this.actionNote = '';
     this.actionOpen = '';
   }

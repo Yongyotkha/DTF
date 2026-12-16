@@ -31,11 +31,6 @@
             </div>
           </article>
         }
-        @if (desk === 'interest' && interestUser) {
-          <div class="item__foot">
-            <a routerLink="/join/AD1020">ลงทะเบียนเข้าเคส</a>
-          </div>
-        }
         @if (desk === 'interest' && staffNotice) {
           @for (row of filings; track row.id) {
             <article class="item">
@@ -72,7 +67,7 @@
           }
           <app-tabs line [labels]="interestLabels" [selected]="interestTab" (activeChange)="setInterestTab($event)" />
         }
-        @if (applicantRegister) {
+        @if (canRegisterInterest) {
           <app-tabs line [labels]="interestLabels" [selected]="interestTab" (activeChange)="setInterestTab($event)" />
         }
         @if (desk === 'proxy' && inviteLink) {
@@ -130,8 +125,11 @@
                   @if (card.grantStatus === 'suspended' && card.grantId) {
                     <app-button type="primary" label="อนุญาต" (click)="useGrant(card.grantId, true, $event)" />
                   }
-                  @if (applicantRegister && (card.band === 'wait' || card.band === 'late')) {
+                  @if (canRegisterInterest && (card.band === 'wait' || card.band === 'late')) {
                     <app-button type="primary" label="ลงทะเบียน" (click)="registerCase(card, $event)" />
+                  }
+                  @if (interestUser && card.band === 'done' && canOpen(card)) {
+                    <app-button type="primary" label="เข้า Case ID" (click)="openCard(card)" />
                   }
                   <app-button type="outline" label="ดูรายละเอียด" [state]="canOpen(card) ? 'default' : 'disabled'" (click)="openCard(card)" />
                 </div>

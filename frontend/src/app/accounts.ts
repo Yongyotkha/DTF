@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { auditLogin, auditLogout } from './audit/audit-log';
 
 const storageKey = 'dft-accounts';
 const sessionKey = 'dft-session';
@@ -57,7 +58,7 @@ export const roleHome: Record<AccountRole, string> = {
   officer: '/officer',
   bureau: '/bureau',
   committee: '/committee',
-  interest: '/requests/cases',
+  interest: '/requests/interest',
   external: '/external',
   admin: '/admin/staff',
 };
@@ -472,12 +473,22 @@ export class Accounts {
   }
 
   signIn(username: string, password: string): AccountRole | null {
-    const account = this.users.get(username.trim());
-    if (!account || account.password !== password) return null;
+    const id = username.trim();
+    const account = this.users.get(id);
+    if (!account || account.password !== password) {
+      auditLogin({ username: id, name: id, ok: false });
+      return null;
+    }
     this.signedIn = account.role;
     this.person = account.person ?? '';
-    this.userId = username.trim();
+    this.userId = id;
     sessionStorage.setItem(sessionKey, JSON.stringify({ username: this.userId, role: account.role, person: this.person, sessionVersion: account.sessionVersion ?? 0 }));
+    auditLogin({
+      username: id,
+      name: account.person || id,
+      role: account.role,
+      ok: true,
+    });
     return account.role;
   }
 
@@ -503,6 +514,13 @@ export class Accounts {
   }
 
   signOut(): void {
+    if (this.userId) {
+      auditLogout({
+        username: this.userId,
+        name: this.person || this.userId,
+        role: this.signedIn || undefined,
+      });
+    }
     this.signedIn = '';
     this.person = '';
     this.userId = '';

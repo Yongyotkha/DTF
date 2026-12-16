@@ -1,0 +1,328 @@
+<div class="admin">
+  <app-top-header class="fluid" />
+  <div class="admin__body">
+    <app-side-nav open="ตั้งค่าระบบ" active="บันทึกการใช้งานระบบ" />
+    <main>
+      <app-loading mode="page" [open]="pageLoading()" label="กำลังโหลดบันทึก…" detail="รวม log เข้าสู่ระบบ การกระทำ และการเชื่อมต่อระบบ" />
+
+      <header class="admin__head">
+        <div>
+          <h1>บันทึกการใช้งานระบบ</h1>
+          <p>ดูประวัติเข้าสู่ระบบ การกระทำ และ Integration log ทุก request — ตรวจสอบว่าส่ง/รับอะไรกับระบบภายนอก</p>
+        </div>
+        <div class="org-head-actions">
+          <app-button class="icon-before" type="outline" label="ส่งออกไฟล์ CSV" (click)="exportCsv()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 4v10M8 11l4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </app-button>
+          <app-button class="icon-before" type="outline" label="รีเซ็ตข้อมูลตัวอย่าง" (click)="resetSeed()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M8 4v4H4M16 20v-4h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </app-button>
+        </div>
+      </header>
+
+      <div class="org-content loading-host">
+        <app-loading mode="section" [open]="sectionLoading()" label="กำลังกรอง…" />
+
+        <app-tabs
+          line
+          [labels]="tabLabels()"
+          [selected]="tab() === 'login' ? 1 : tab() === 'action' ? 2 : tab() === 'integration' ? 3 : 0"
+          (activeChange)="setTab($event)"
+        />
+
+        <section class="org-filters" [class.org-filters--collapsed]="!filterOpen()" aria-label="ตัวกรองข้อมูล">
+          <div class="org-filters__head">
+            <button type="button" class="org-filters__toggle" [attr.aria-expanded]="filterOpen()" (click)="toggleFilter()">
+              <img src="assets/icons/chevron-down.svg" width="20" height="20" alt="" [class.org-rot]="filterOpen()" />
+              <span>ตัวกรองข้อมูล</span>
+            </button>
+          </div>
+          @if (filterOpen()) {
+            <div class="org-filters__row" (keydown)="onFilterKeydown($event)">
+              <div class="org-filters__fields">
+                <app-input-field
+                  class="org-filters__search block"
+                  kind="search"
+                  label="คำค้นหา"
+                  [labelled]="true"
+                  [placeholder]="showingIntegrate() ? 'endpoint, body, correlation…' : 'ผู้ใช้ การกระทำ เป้าหมาย…'"
+                  [editable]="true"
+                  [value]="queryDraft()"
+                  (valueChange)="queryDraft.set($event)"
+                />
+                @if (!showingIntegrate()) {
+                  <app-prefix-field
+                    class="org-filters__status block"
+                    label="หมวด"
+                    [required]="false"
+                    [includeBlank]="false"
+                    [options]="categoryOptions"
+                    [value]="categoryDraft()"
+                    (valueChange)="categoryDraft.set($event)"
+                  />
+                } @else {
+                  <app-prefix-field
+                    class="org-filters__status block"
+                    label="ระบบที่เชื่อม"
+                    [required]="false"
+                    [includeBlank]="false"
+                    [options]="systemOptions"
+                    [value]="systemDraft()"
+                    (valueChange)="systemDraft.set($event)"
+                  />
+                }
+                <app-prefix-field
+                  class="org-filters__status block"
+                  label="ผลลัพธ์"
+                  [required]="false"
+                  [includeBlank]="false"
+                  [options]="resultOptions"
+                  [value]="resultDraft()"
+                  (valueChange)="resultDraft.set($event)"
+                />
+              </div>
+              <div class="org-filters__actions">
+                <app-button type="outline" label="ล้างตัวกรอง" (click)="clearFilters()" />
+                <app-button type="primary" label="ค้นหา" (click)="applyFilters()" />
+              </div>
+            </div>
+          }
+        </section>
+
+        @if (!showingIntegrate()) {
+          <section class="admin__card org-table-card">
+            <div class="org-table-head">
+              <h2>รายการบันทึก</h2>
+              <span>แสดง {{ filtered().length }} รายการ</span>
+            </div>
+            <div class="admin__table-wrap">
+              <table class="admin__table">
+                <thead>
+                  <tr>
+                    <th>
+                      <button type="button" [class]="sortClass('at')" [attr.aria-sort]="ariaSort('at')" (click)="toggleSort('at')">
+                        เวลา<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('kind')" [attr.aria-sort]="ariaSort('kind')" (click)="toggleSort('kind')">
+                        ประเภท<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('category')" [attr.aria-sort]="ariaSort('category')" (click)="toggleSort('category')">
+                        หมวด<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('action')" [attr.aria-sort]="ariaSort('action')" (click)="toggleSort('action')">
+                        การกระทำ<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('actor')" [attr.aria-sort]="ariaSort('actor')" (click)="toggleSort('actor')">
+                        ผู้ใช้<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('result')" [attr.aria-sort]="ariaSort('result')" (click)="toggleSort('result')">
+                        ผล<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('target')" [attr.aria-sort]="ariaSort('target')" (click)="toggleSort('target')">
+                        เป้าหมาย<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>รายละเอียด</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (!pageRows().length) {
+                    <tr>
+                      <td colspan="8" class="admin__empty">ไม่พบบันทึกตามเงื่อนไข</td>
+                    </tr>
+                  } @else {
+                    @for (row of pageRows(); track row.id) {
+                      <tr>
+                        <td class="audit-mono">{{ formatAt(row.at) }}</td>
+                        <td><app-status-tag variant="soft" [tone]="kindTone(row.kind)" [label]="kindLabel(row.kind)" /></td>
+                        <td>{{ categoryOf(row) }}</td>
+                        <td>{{ row.action }}</td>
+                        <td>
+                          <div class="audit-actor">
+                            <strong>{{ row.actorName }}</strong>
+                            <span>{{ row.actorUsername || '—' }} · {{ row.actorRole }}</span>
+                          </div>
+                        </td>
+                        <td><app-status-tag variant="soft" [tone]="toneOf(row)" [label]="resultLabel(row.result)" /></td>
+                        <td>{{ row.target || '—' }}</td>
+                        <td class="audit-detail">{{ row.detail || row.path || '—' }}</td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="org-pager">
+              <label class="org-pager__size">
+                <span>แถวต่อหน้า</span>
+                <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)">
+                  @for (size of pageSizeOptions; track size) {
+                    <option [value]="size">{{ size }}</option>
+                  }
+                </select>
+              </label>
+              <div class="org-pager__nav">
+                <button type="button" [disabled]="page() <= 1" (click)="prevPage()">ก่อนหน้า</button>
+                <span>หน้า {{ page() }} / {{ totalPages() }}</span>
+                <button type="button" [disabled]="page() >= totalPages()" (click)="nextPage()">ถัดไป</button>
+              </div>
+            </div>
+          </section>
+        } @else {
+          <section class="admin__card org-table-card">
+            <div class="org-table-head">
+              <h2>Integration log</h2>
+              <span>แสดง {{ filteredIntegrate().length }} รายการ · กดแถวเพื่อดู request / response</span>
+            </div>
+            <div class="admin__table-wrap">
+              <table class="admin__table">
+                <thead>
+                  <tr>
+                    <th>
+                      <button type="button" [class]="sortClass('at')" [attr.aria-sort]="ariaSort('at')" (click)="toggleSort('at')">
+                        เวลา<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('system')" [attr.aria-sort]="ariaSort('system')" (click)="toggleSort('system')">
+                        ระบบ<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('method')" [attr.aria-sort]="ariaSort('method')" (click)="toggleSort('method')">
+                        Method<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('endpoint')" [attr.aria-sort]="ariaSort('endpoint')" (click)="toggleSort('endpoint')">
+                        Endpoint<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('status')" [attr.aria-sort]="ariaSort('status')" (click)="toggleSort('status')">
+                        Status<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" [class]="sortClass('duration')" [attr.aria-sort]="ariaSort('duration')" (click)="toggleSort('duration')">
+                        เวลาตอบ<span class="th-sort__icon" aria-hidden="true"></span>
+                      </button>
+                    </th>
+                    <th>สรุป</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (!pageIntegrateRows().length) {
+                    <tr>
+                      <td colspan="8" class="admin__empty">ไม่พบบันทึกการเชื่อมต่อ</td>
+                    </tr>
+                  } @else {
+                    @for (row of pageIntegrateRows(); track row.id) {
+                      <tr class="audit-row-link" (click)="openDetail(row)">
+                        <td class="audit-mono">{{ formatAt(row.at) }}</td>
+                        <td>{{ systemOf(row.system) }}</td>
+                        <td class="audit-mono">{{ row.method }} · {{ row.direction }}</td>
+                        <td class="audit-detail">{{ row.endpoint }}</td>
+                        <td>
+                          <app-status-tag variant="soft" [tone]="row.ok ? 'success' : 'danger'" [label]="'' + row.statusCode" />
+                        </td>
+                        <td class="audit-mono">{{ row.durationMs }} ms</td>
+                        <td class="audit-detail">{{ row.summary }}</td>
+                        <td><app-button type="outline" size="sm" label="ดูรับ–ส่ง" (click)="openDetail(row); $event.stopPropagation()" /></td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="org-pager">
+              <label class="org-pager__size">
+                <span>แถวต่อหน้า</span>
+                <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)">
+                  @for (size of pageSizeOptions; track size) {
+                    <option [value]="size">{{ size }}</option>
+                  }
+                </select>
+              </label>
+              <div class="org-pager__nav">
+                <button type="button" [disabled]="page() <= 1" (click)="prevPage()">ก่อนหน้า</button>
+                <span>หน้า {{ page() }} / {{ totalPages() }}</span>
+                <button type="button" [disabled]="page() >= totalPages()" (click)="nextPage()">ถัดไป</button>
+              </div>
+            </div>
+          </section>
+        }
+
+        <p class="audit-note">
+          แท็บ “เชื่อมต่อระบบ” เก็บ request/response ของ e-Office, SMTP, S3, ThaiTR, Lookup API ทุกครั้งที่เรียก —
+          เปิดรายการเพื่อตรวจว่าส่งอะไรและได้รับอะไรกลับ
+        </p>
+      </div>
+    </main>
+  </div>
+</div>
+
+@if (detail(); as row) {
+  <div class="audit-drawer" (click)="closeDetail()">
+    <section class="audit-drawer__panel" role="dialog" aria-label="รายละเอียด Integration" (click)="$event.stopPropagation()">
+      <header class="audit-drawer__head">
+        <div>
+          <h2>{{ systemOf(row.system) }} · {{ row.method }} {{ row.endpoint }}</h2>
+          <p>{{ formatAt(row.at) }} · {{ row.correlationId }} · {{ row.durationMs }} ms</p>
+        </div>
+        <button type="button" class="audit-drawer__close" aria-label="ปิด" (click)="closeDetail()">✕</button>
+      </header>
+      <dl class="audit-drawer__meta">
+        <div><dt>สถานะ</dt><dd>{{ row.statusCode }} ({{ row.ok ? 'สำเร็จ' : 'ไม่สำเร็จ' }})</dd></div>
+        <div><dt>ทิศทาง</dt><dd>{{ row.direction }}</dd></div>
+        <div><dt>ผู้เรียก</dt><dd>{{ row.actorName }} · {{ row.actorUsername || '—' }}</dd></div>
+        <div><dt>สรุป</dt><dd>{{ row.summary }}</dd></div>
+      </dl>
+      <div class="audit-drawer__cols">
+        <div>
+          <h3>Request (ที่ส่ง)</h3>
+          @if (row.request.headers) {
+            <p class="audit-drawer__label">Headers</p>
+            <pre>{{ pretty(row.request.headers) }}</pre>
+          }
+          @if (row.request.query) {
+            <p class="audit-drawer__label">Query</p>
+            <pre>{{ pretty(row.request.query) }}</pre>
+          }
+          <p class="audit-drawer__label">Body</p>
+          <pre>{{ pretty(row.request.body) }}</pre>
+        </div>
+        <div>
+          <h3>Response (ที่ได้รับ)</h3>
+          @if (row.response.headers) {
+            <p class="audit-drawer__label">Headers</p>
+            <pre>{{ pretty(row.response.headers) }}</pre>
+          }
+          @if (row.response.error) {
+            <p class="audit-drawer__label">Error</p>
+            <pre class="audit-drawer__error">{{ row.response.error }}</pre>
+          }
+          <p class="audit-drawer__label">Body</p>
+          <pre>{{ pretty(row.response.body) }}</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+}

@@ -7,7 +7,7 @@ import { thaiDateOk } from '../../fields/field-rules';
 import { ThaiDateField } from '../../fields/thai-date-field';
 import { InputField } from '../../input-field/input-field';
 import { AuthShell } from '../auth-shell/auth-shell';
-import { InterestKind, InterestPhase, InterestPurpose, interestPurposeLabel, interestPurposes, saveInterestFiling } from './interest-invite';
+import { InterestKind, InterestPhase, InterestPurpose, interestPurposeLabel, interestPurposes, rememberJoined, saveInterestFiling } from './interest-invite';
 import { archiveCases, findListedCase } from './request-cases';
 
 @Component({
@@ -130,9 +130,10 @@ export class InterestJoinPage {
     }
     if (this.acting && !this.companyReceipt) this.companyReceipt = `RN${Date.now().toString().slice(-6)}`;
     const item = findListedCase(this.caseId);
+    const caseId = item?.id ?? this.caseId;
     saveInterestFiling({
       id: `if-${Date.now()}`,
-      caseId: item?.id ?? this.caseId,
+      caseId,
       phase: this.phase,
       purposes: this.purposes,
       window: this.window,
@@ -152,6 +153,12 @@ export class InterestJoinPage {
       fixDue: '',
       via: 'system',
       ...(this.acting ? { poaFile: this.poaFile, poaDate: this.poaDate } : {}),
+    });
+    rememberJoined({
+      caseId,
+      name: this.name.trim(),
+      org: this.company.trim() || this.name.trim(),
+      username: this.taxId.trim(),
     });
     this.error = '';
     this.step = 'sent';

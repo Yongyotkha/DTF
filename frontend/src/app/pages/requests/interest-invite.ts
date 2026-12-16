@@ -144,3 +144,79 @@ function readJoined(): JoinedInterest[] {
     return [];
   }
 }
+
+/** เคสเดโมที่เปิดให้ลงทะเบียน / เข้า Case ID ฝั่งผู้มีส่วนได้เสีย (ตามคู่มือ e-TR) */
+export const interestDemoCaseIds = ['ac1002', 'ad1020', 'sg1008'] as const;
+
+type InterestDemoAccount = {
+  username: string;
+  name: string;
+  org: string;
+  cases: readonly string[];
+  kinds: InterestKind[];
+  purposes: InterestPurpose[];
+};
+
+const interestDemoAccounts: InterestDemoAccount[] = [
+  {
+    username: '1000000000123',
+    name: 'บริษัท ไทยสตีล อิมปอร์ต จำกัด',
+    org: 'ผู้นำเข้า/ผู้ใช้ในประเทศ',
+    cases: ['ac1002', 'ad1020', 'sg1008'],
+    kinds: ['importer'],
+    purposes: ['hearing', 'opinion', 'questionnaire', 'news'],
+  },
+  {
+    username: '1000000000127',
+    name: 'บริษัท สหวิริยาสตีลอินดัสตรี จำกัด (มหาชน)',
+    org: 'ผู้ผลิตภายในประเทศ',
+    cases: ['ad1020', 'sg1008'],
+    kinds: ['domestic'],
+    purposes: ['hearing', 'opinion', 'questionnaire'],
+  },
+];
+
+/**
+ * เติมข้อมูลเดโมฝั่งผู้มีส่วนได้เสียให้ครบ flow e-TR:
+ * ลงทะเบียนอนุมัติแล้ว → เข้า Case ID → ตอบแบบสอบถามได้
+ * เรียกตอนล็อกอิน role interest (idempotent)
+ */
+export function ensureInterestDemoSeed(username: string): void {
+  const account = interestDemoAccounts.find((row) => row.username === username);
+  if (!account) return;
+
+  for (const caseId of account.cases) {
+    const existing = readInterestFilings().find((row) => row.caseId === caseId && row.taxId === username);
+    if (!existing) {
+      saveInterestFiling({
+        id: `if-demo-${username}-${caseId}`,
+        caseId,
+        phase: caseId === 'ad1020' ? 'draft' : 'inquiry',
+        purposes: [...account.purposes],
+        window: 'open',
+        name: account.name,
+        taxId: username,
+        kinds: [...account.kinds],
+        acceptDocs: true,
+        signed: true,
+        receipt: `RN-DEMO-${caseId.toUpperCase()}`,
+        acting: false,
+        company: account.name,
+        companyKinds: [],
+        companyReceipt: '',
+        status: 'approved',
+        group: account.kinds[0] || '',
+        fixNote: '',
+        fixDue: '',
+        via: 'system',
+        contact: account.name,
+        partyTypes: account.kinds[0] === 'domestic' ? ['ผู้ผลิตภายในประเทศ'] : ['ผู้นำเข้า/ผู้ใช้ในประเทศ'],
+        speak: account.purposes.includes('hearing'),
+        headcount: 2,
+      });
+    } else if (existing.status !== 'approved') {
+      updateInterestFiling(existing.id, { status: 'approved', group: existing.group || account.kinds[0] || '' });
+    }
+    rememberJoined({ caseId, name: account.name, org: account.org, username });
+  }
+}

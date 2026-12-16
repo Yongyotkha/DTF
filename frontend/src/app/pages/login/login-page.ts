@@ -1,7 +1,9 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { roleHome, Accounts, type AccountRole, type DemoLogin } from '../../accounts';
-import { rememberJoined } from '../requests/interest-invite';
+import { auditLogin } from '../../audit/audit-log';
+import { ensureInterestDemoSeed, rememberJoined } from '../requests/interest-invite';
+import { ensureInterestQnDemo } from '../requests/qn-exchange';
 import { acceptGrant, grantById } from '../requests/proxy-grant';
 import { caseKey, findListedCase } from '../requests/request-cases';
 import { DftButton } from '../../button/button';
@@ -136,7 +138,16 @@ export class LoginPage implements OnDestroy {
   protected submit(): void {
     this.submitted = true;
     this.accountNotice = '';
-    if (this.taxState === 'error' || this.passwordState === 'error' || this.phase() !== 'form' || this.busy() || this.emailGate()) return;
+    if (this.taxState === 'error' || this.phase() !== 'form' || this.busy() || this.emailGate()) return;
+    if (this.passwordState === 'error') {
+      auditLogin({
+        username: this.taxId.trim(),
+        name: this.taxId.trim(),
+        ok: false,
+        detail: !this.password.trim() ? 'ไม่ได้กรอกรหัสผ่าน' : 'รหัสผ่านไม่ถูกต้อง',
+      });
+      return;
+    }
     const email = this.accounts.emailOf(this.taxId);
     if (email) this.mail = email;
     void this.start();
@@ -241,6 +252,10 @@ export class LoginPage implements OnDestroy {
       this.timer = window.setTimeout(() => {
         const role = this.accounts.role;
         const invited = this.inviteCase ? findListedCase(this.inviteCase) : undefined;
+        if (role === 'interest') {
+          ensureInterestDemoSeed(this.accounts.username);
+          ensureInterestQnDemo(this.accounts.username);
+        }
         if (this.inviteCase && role === 'interest') {
           rememberJoined({
             caseId: invited?.id ?? this.inviteCase,
