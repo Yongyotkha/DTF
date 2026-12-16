@@ -31,6 +31,9 @@ yarn-error.log
 
 # Miscellaneous
 /.angular/cache
+# Accidental Windows ng-cache paths written under frontend/
+/C:
+/AppData/
 .sass-cache/
 /connect.lock
 /coverage
