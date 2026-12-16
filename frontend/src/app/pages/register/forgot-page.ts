@@ -1,12 +1,12 @@
 import { Component, OnDestroy, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Accounts } from '../../accounts';
 import { DftButton } from '../../button/button';
-import { emailOk, passwordOk, passwordRuleChecks, type PasswordRuleId } from '../../fields/field-rules';
+import { emailOk, fieldMessage, passwordOk, passwordRuleChecks, type PasswordRuleId } from '../../fields/field-rules';
 import { InputField } from '../../input-field/input-field';
 import { OtpField } from '../../fields/otp-field';
 import { DftModal } from '../../modal/modal';
-import { AuthShell } from '../auth-shell/auth-shell';
+import { TopHeader } from '../../top-header/top-header';
 
 type ResetAccount = { handle: string; masked: string; label: string };
 type ResetResponse = {
@@ -24,6 +24,7 @@ type ResetResponse = {
 };
 
 const demoOtp = '256901';
+const demoPassword = 'Dft@2569';
 type Step = 1 | 2 | 3;
 type Notice = 'otp-ok' | 'password-ok' | null;
 
@@ -31,23 +32,23 @@ const api = 'http://127.0.0.1:4000';
 const passwordRuleOrder: PasswordRuleId[] = ['length', 'upper', 'lower', 'digit', 'special'];
 const passwordRuleLabels: Record<PasswordRuleId, string> = {
   length: 'ความยาว 8–16 ตัวอักษร',
-  upper: 'ตัวอักษรพิมพ์ใหญ่ (A-Z)',
-  lower: 'ตัวอักษรพิมพ์เล็ก (a-z)',
+  upper: 'มีตัวอักษรภาษาอังกฤษพิมพ์ใหญ่อย่างน้อย 1 ตัว (A–Z)',
+  lower: 'มีตัวอักษรภาษาอังกฤษพิมพ์เล็กอย่างน้อย 1 ตัว (a–z)',
   digit: 'ตัวเลข (0-9)',
   special: 'อักขระพิเศษ',
 };
 
 @Component({
   selector: 'app-forgot-page',
-  imports: [AuthShell, InputField, DftButton, RouterLink, OtpField, DftModal],
+  imports: [TopHeader, InputField, DftButton, OtpField, DftModal],
   templateUrl: './forgot-page.html',
   styleUrl: './forgot-page.css',
 })
 export class ForgotPage implements OnDestroy {
   protected email = 'support@datamining.co.th';
   protected otp = '';
-  protected password = '';
-  protected confirm = '';
+  protected password = demoPassword;
+  protected confirm = demoPassword;
   protected chosen = '';
   protected accounts: ResetAccount[] = [];
   protected maskedEmail = '';
@@ -55,10 +56,12 @@ export class ForgotPage implements OnDestroy {
   protected readonly step = signal<Step>(1);
   protected readonly sso = signal(false);
   protected readonly busy = signal(false);
+  protected readonly verifying = signal(false);
   protected readonly error = signal('');
   protected readonly otpLeft = signal(0);
   protected readonly resetLeft = signal(0);
   protected readonly tried = signal(false);
+  protected readonly passwordTried = signal(false);
   /** Success alerts only — form steps stay on the full page. */
   protected readonly notice = signal<Notice>(null);
   private resetToken = '';
@@ -77,6 +80,10 @@ export class ForgotPage implements OnDestroy {
 
   ngOnDestroy(): void {
     window.clearInterval(this.clock);
+  }
+
+  protected toLogin(): void {
+    void this.router.navigateByUrl('/login');
   }
 
   protected stepState(n: Step): 'done' | 'current' | 'todo' {
@@ -106,8 +113,26 @@ export class ForgotPage implements OnDestroy {
     return this.password.length > 0 && this.password === this.confirm;
   }
 
-  protected get canSave(): boolean {
-    return passwordOk(this.password) && this.passwordsMatch && !!this.chosen && this.resetLeft() > 0 && !this.busy();
+  protected get confirmFieldState(): 'default' | 'error' {
+    if (this.passwordTried() && !this.confirm.trim()) return 'error';
+    if (this.confirm && !this.passwordsMatch) return 'error';
+    return 'default';
+  }
+
+  protected get confirmFieldHelper(): string {
+    if (this.passwordTried() && !this.confirm.trim()) return fieldMessage('confirm', '');
+    if (this.confirm && !this.passwordsMatch) return 'รหัสผ่านไม่ตรงกัน';
+    return '';
+  }
+
+  protected get passwordFieldState(): 'default' | 'error' {
+    if (!this.passwordTried()) return 'default';
+    return this.password.trim() && passwordOk(this.password) ? 'default' : 'error';
+  }
+
+  protected get passwordFieldHelper(): string {
+    if (this.passwordFieldState !== 'error') return '';
+    return fieldMessage('password', this.password);
   }
 
   protected clockLabel(total: number): string {
@@ -143,8 +168,10 @@ export class ForgotPage implements OnDestroy {
     this.error.set('');
     if (this.otp.replace(/\D/g, '').length !== 6 || this.busy()) return;
     this.busy.set(true);
+    this.verifying.set(true);
     const result = await this.post('/api/password-reset/verify', { email: this.email.trim(), otp: this.otp });
     this.busy.set(false);
+    this.verifying.set(false);
     if (!result.ok || !result.resetToken || !Array.isArray(result.accounts) || !result.accounts.length) {
       this.error.set('รหัส OTP ไม่ถูกต้องหรือหมดอายุ');
       return;
@@ -152,8 +179,9 @@ export class ForgotPage implements OnDestroy {
     this.resetToken = result.resetToken;
     this.accounts = result.accounts;
     this.chosen = result.accounts[0]?.handle || '';
-    this.password = '';
-    this.confirm = '';
+    this.password = demoPassword;
+    this.confirm = demoPassword;
+    this.passwordTried.set(false);
     this.step.set(3);
     this.startClock('reset', Number(result.expiresIn) || 600);
     this.notice.set('otp-ok');
@@ -161,7 +189,13 @@ export class ForgotPage implements OnDestroy {
 
   protected async save(): Promise<void> {
     this.error.set('');
-    if (!this.canSave) return;
+    this.passwordTried.set(true);
+    if (this.busy()) return;
+    if (!this.password.trim() || !this.confirm.trim() || !passwordOk(this.password) || !this.passwordsMatch) return;
+    if (!this.chosen || this.resetLeft() <= 0) {
+      this.error.set('สิทธิ์ตั้งรหัสผ่านใหม่หมดอายุแล้ว กรุณาเริ่มใหม่');
+      return;
+    }
     this.busy.set(true);
     const result = await this.post('/api/password-reset/complete', {
       email: this.email.trim(),
@@ -177,8 +211,6 @@ export class ForgotPage implements OnDestroy {
     }
     this.accountsStore.applyPasswordReset(result.username, this.password);
     this.resetToken = '';
-    this.password = '';
-    this.confirm = '';
     window.clearInterval(this.clock);
     this.notice.set('password-ok');
   }
@@ -193,6 +225,7 @@ export class ForgotPage implements OnDestroy {
 
   protected back(): void {
     this.error.set('');
+    this.passwordTried.set(false);
     this.sso.set(false);
     this.notice.set(null);
     if (this.step() === 2) {

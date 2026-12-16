@@ -46,6 +46,8 @@ const storagePrefix = 'dft-profile-draft:';
 @Injectable({ providedIn: 'root' })
 export class ProfileDraftStore {
   private memory: ProfileDraft | null = null;
+  /** Username the in-memory draft belongs to. Empty means a signed-out session. */
+  private owner = '';
   private writer: (() => void) | null = null;
   private flushing = false;
 
@@ -79,33 +81,39 @@ export class ProfileDraftStore {
   persist(accounts: Accounts, draft?: ProfileDraft): void {
     const next = draft ?? this.load(accounts);
     this.memory = { ...next };
-    const username = accounts.username.trim() || next.cardNo.trim();
-    if (!username) return;
+    this.owner = accounts.username.trim();
+    const key = this.storageKey(accounts, next.cardNo);
+    if (!key) return;
     try {
-      localStorage.setItem(storagePrefix + username, JSON.stringify(this.memory));
+      localStorage.setItem(storagePrefix + key, JSON.stringify(this.memory));
     } catch {
       /* ignore quota */
     }
   }
 
   private load(accounts: Accounts): ProfileDraft {
-    if (this.memory) return this.memory;
-
     const username = accounts.username.trim();
-    if (username) {
+    if (this.memory && this.owner === username) return this.memory;
+
+    const seeded = this.defaults(accounts);
+    const key = this.storageKey(accounts, seeded.cardNo);
+    let draft = seeded;
+    if (key) {
       try {
-        const raw = localStorage.getItem(storagePrefix + username);
-        if (raw) {
-          this.memory = { ...this.defaults(accounts), ...JSON.parse(raw) };
-          return this.memory;
-        }
+        const raw = localStorage.getItem(storagePrefix + key);
+        if (raw) draft = { ...seeded, ...JSON.parse(raw) };
       } catch {
         /* ignore bad cache */
       }
     }
-
-    this.memory = this.defaults(accounts);
+    this.memory = draft;
+    this.owner = username;
     return this.memory;
+  }
+
+  /** Same key for save and load. Signed-out drafts use the id number on the form. */
+  private storageKey(accounts: Accounts, cardNo = ''): string {
+    return accounts.username.trim() || cardNo.trim();
   }
 
   private defaults(accounts: Accounts): ProfileDraft {

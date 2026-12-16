@@ -25,7 +25,7 @@
   @if (accountNotice) {
     <p class="form-error" role="alert">{{ accountNotice }}</p>
   }
-  <a class="forgot" routerLink="/forgot-password">ลืมรหัสผ่าน</a>
+  <a class="forgot" routerLink="/forgot-password">ลืมรหัสผ่าน ?</a>
   <app-button
     class="wide login-submit"
     size="lg"
@@ -33,9 +33,7 @@
     [loading]="busy()"
     [state]="busy() ? 'disabled' : 'default'"
     (click)="submit()"
-  >
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12H21" fill="none" stroke="currentColor" stroke-linecap="round" /><path d="M15 18L21 12L15 6" fill="none" stroke="currentColor" stroke-linecap="round" /></svg>
-  </app-button>
+  />
   <p class="or">หรือ</p>
   <app-button class="wide" type="outline" label="เข้าสู่ระบบด้วย SSO" [state]="busy() ? 'disabled' : 'default'" (click)="continueWithSso()" />
   <a class="register" routerLink="/register/individual/2">ลงทะเบียนสมาชิก</a>

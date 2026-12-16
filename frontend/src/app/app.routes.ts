@@ -46,10 +46,16 @@ import { AdminStaffFormPage } from './pages/admin/admin-staff-form-page';
 import { AdminSystemSettingsPage } from './pages/admin/admin-system-settings-page';
 import { AdminAuditLogPage } from './pages/admin/admin-audit-log-page';
 import { StaffPasswordPage } from './pages/admin/staff-password-page';
+import { Error403Page } from './pages/error/error-403-page';
+import { Error404Page } from './pages/error/error-404-page';
+import { Error500Page } from './pages/error/error-500-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginPage },
+  { path: 'error/403', component: Error403Page },
+  { path: 'error/404', component: Error404Page },
+  { path: 'error/500', component: Error500Page },
   { path: 'join/:code', component: InterestJoinPage },
   { path: 'act/:id', component: ProxyJoinPage },
   { path: 'cofile/:id', component: CofilerJoinPage },

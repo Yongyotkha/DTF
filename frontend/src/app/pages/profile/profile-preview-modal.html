@@ -43,26 +43,6 @@
         </section>
 
         <section class="preview-group">
-          <h3>สถานะและช่องทางการยืนยันตัวตน</h3>
-          <div class="preview-grid">
-            <div class="preview-field">
-              <span class="preview-field__label">สถานะยืนยันตัวตน</span>
-              <span class="preview-field__value">{{ verifyBadgeLabel }}</span>
-            </div>
-            <div class="preview-field">
-              <span class="preview-field__label">ช่องทางการยืนยัน</span>
-              <span class="preview-field__value">{{ verifyChannelLabel }}</span>
-            </div>
-            @if (identity.at) {
-              <div class="preview-field">
-                <span class="preview-field__label">อัปเดตล่าสุด</span>
-                <span class="preview-field__value">{{ identity.at }}</span>
-              </div>
-            }
-          </div>
-        </section>
-
-        <section class="preview-group">
           <h3>ข้อมูลส่วนบุคคล</h3>
           <div class="preview-grid">
             <div class="preview-field">
@@ -206,8 +186,9 @@
                     </div>
                   </div>
                   <div class="preview-docs__acts">
-                    <button type="button" class="preview-docs__btn" (click)="previewDoc(doc.file)">Preview</button>
-                    <button type="button" class="preview-docs__btn preview-docs__btn--primary" (click)="downloadDoc(doc.file)">ดาวน์โหลด</button>
+                    <app-button class="icon-before" type="primary" size="sm" label="ดาวน์โหลด" (click)="downloadDoc(doc.file)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></svg>
+                    </app-button>
                   </div>
                 </li>
               }
@@ -219,8 +200,9 @@
       </div>
 
       <footer class="profile-preview__foot">
-        <app-button type="outline" label="ปิด" (click)="close()" />
-        <app-button type="primary" label="แก้ไขข้อมูล" (click)="edit()" />
+        <app-button class="icon-before" type="primary" label="แก้ไขข้อมูล" (click)="edit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z" /><path d="M12 6l4 4" /></svg>
+        </app-button>
       </footer>
     </section>
   </div>

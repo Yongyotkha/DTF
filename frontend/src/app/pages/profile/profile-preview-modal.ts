@@ -17,6 +17,7 @@ export class ProfilePreviewModal implements OnChanges {
 
   @Input() open = false;
   @Output() closed = new EventEmitter<void>();
+  @Output() editProfile = new EventEmitter<void>();
 
   protected draft: ProfileDraft = this.drafts.ensure(this.accounts);
 
@@ -51,14 +52,6 @@ export class ProfilePreviewModal implements OnChanges {
       channel.includes('thaiid') ||
       channel.includes('thaid')
     );
-  }
-
-  protected get verifyChannelLabel(): string {
-    if (this.verifyBadgeThaiId) return 'ThaiID';
-    const note = (this.identity.note || '').toLowerCase();
-    if (/\bsso\b/.test(note)) return 'SSO';
-    if (this.identity.path === 'foreign') return 'แนบเอกสารยืนยันตัวตน';
-    return this.identity.path === 'thaiid' ? 'ThaiID' : 'SSO';
   }
 
   protected get registrantLabel(): string {
@@ -125,13 +118,7 @@ export class ProfilePreviewModal implements OnChanges {
   }
 
   protected edit(): void {
-    this.closed.emit();
-  }
-
-  protected previewDoc(file: string): void {
-    const url = this.stubUrl(file);
-    window.open(url, '_blank', 'noopener');
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    this.editProfile.emit();
   }
 
   protected downloadDoc(file: string): void {

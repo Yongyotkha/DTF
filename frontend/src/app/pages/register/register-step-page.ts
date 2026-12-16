@@ -1350,8 +1350,16 @@ export class RegisterStepPage implements OnInit, OnDestroy {
     this.submitOtp();
   }
 
-  /** Cancel OTP page → return to account setup without resending OTP. */
+  /** Cancel on the login email-verify link returns to the previous page. */
   protected cancelOtp(): void {
+    if (this.route.snapshot.queryParamMap.get('verifyEmail') === '1') {
+      if (window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+      void this.router.navigateByUrl('/login');
+      return;
+    }
     this.otpEntry.set(false);
     this.otpTried.set(false);
     if (this.step === 4 && this.kind !== 'individual') {

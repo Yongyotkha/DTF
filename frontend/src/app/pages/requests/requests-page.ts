@@ -90,6 +90,10 @@ export class RequestsPage implements OnDestroy {
     document.body.classList.remove('chooser-open');
   }
 
+  protected get tabLabels(): string[] {
+    return [`รายการยื่นคำขอ (${this.filedRows.length})`, `ฉบับร่าง (${this.draftRows.length})`];
+  }
+
   /**
    * ซ่อนเคสตัวอย่างอื่นไว้ก่อน — แสดงคำขอที่เริ่มยื่นในรอบนี้ กับเคสตัวอย่างที่เปิดในรอบนี้
    * AD1046 / AD1022 / AC1001 และ SG1008 / SG1006 / SG1004 / SG1003 (แบบคำขอ SG แยกจาก AD จนผลขั้นสุดท้าย)

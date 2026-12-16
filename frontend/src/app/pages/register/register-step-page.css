@@ -1953,13 +1953,13 @@ h2 {
 /* OTP verification — full page section under stepper (not a floating modal) */
 .otp-page {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   box-sizing: border-box;
   width: 100%;
-  min-height: calc(100vh - 200px);
+  min-height: 0;
   margin: 0 0 -48px;
-  padding: 56px 24px 80px;
+  padding: 8px 24px 80px;
   background: var(--color-white);
 }
 
@@ -2089,8 +2089,7 @@ h2 {
 
 @media (max-width: 768px) {
   .otp-page {
-    min-height: calc(100vh - 220px);
-    padding: 40px 20px 64px;
+    padding: 8px 20px 64px;
   }
 }
 

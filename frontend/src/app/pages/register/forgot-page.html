@@ -1,28 +1,49 @@
-<app-auth-shell look="showcase">
-  <div class="reset">
-    <ol class="track" aria-label="ขั้นตอนลืมรหัสผ่าน">
-      @for (item of steps; track item.n) {
-        <li class="track__item" [attr.data-state]="stepState(item.n)">
-          <span class="track__no">{{ stepState(item.n) === 'done' ? '✓' : item.n }}</span>
-          <span class="track__label">{{ item.label }}</span>
-        </li>
-      }
-    </ol>
+<div class="forgot">
+  <app-top-header class="fluid" [account]="false" />
+  <div class="forgot__body">
+    <div class="forgot__cluster">
+    <nav class="reg-stepper" aria-label="ขั้นตอนลืมรหัสผ่าน">
+      <ol class="reg-stepper__list">
+        @for (item of steps; track item.n) {
+          <li
+            class="reg-stepper__item"
+            [class.reg-stepper__item--done]="stepState(item.n) === 'done'"
+            [class.reg-stepper__item--current]="stepState(item.n) === 'current'"
+          >
+            <span class="reg-stepper__mark" aria-hidden="true">
+              @if (stepState(item.n) === 'done') {
+                <svg viewBox="0 0 16 16" width="16" height="16">
+                  <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              } @else {
+                <span>{{ item.n }}</span>
+              }
+            </span>
+            <span class="reg-stepper__title">{{ item.label }}</span>
+          </li>
+        }
+      </ol>
+    </nav>
+    <div class="forgot__panel reset">
 
     @if (step() === 1 && !sso()) {
       <h1>ลืมรหัสผ่าน</h1>
       <p class="lead">กรอกอีเมลที่ใช้ลงทะเบียนไว้ ระบบจะส่งรหัส OTP เพื่อยืนยันก่อนตั้งรหัสผ่านใหม่</p>
       <app-input-field class="block" label="อีเมล" placeholder="name@email.com" inputType="email" [required]="true" [editable]="true" [state]="emailState" [helper]="emailState === 'error' ? 'รูปแบบอีเมลไม่ถูกต้อง' : ''" [value]="email" (valueChange)="email = $event" />
       @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
-      <app-button class="wide" [label]="busy() ? 'กำลังส่งรหัส OTP' : 'ส่งรหัส OTP'" [state]="busy() ? 'disabled' : 'default'" (click)="sendOtp()" />
-      <a class="back" routerLink="/login">กลับหน้าเข้าสู่ระบบ</a>
+      <app-button class="wide" [class.icon-before]="busy()" [label]="busy() ? 'กำลังส่งรหัส OTP' : 'ส่งรหัส OTP'" [state]="busy() ? 'disabled' : 'default'" (click)="sendOtp()">
+        @if (busy()) {
+          <svg class="otp-spin" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 1-4.6 1.9" /></svg>
+        }
+      </app-button>
+      <app-button class="wide" type="outline" label="กลับหน้าเข้าสู่ระบบ" (click)="toLogin()" />
     }
 
     @if (step() === 1 && sso()) {
       <h1>กู้คืนบัญชีผ่านผู้ให้บริการ</h1>
       <p class="lead">บัญชีที่เข้าสู่ระบบผ่านผู้ให้บริการภายนอกเท่านั้น ไม่สามารถตั้งรหัสผ่านในระบบนี้ได้ กรุณากู้คืนบัญชีผ่าน {{ provider }}</p>
       <button type="button" class="text" (click)="sso.set(false)">ใช้อีเมลอื่น</button>
-      <a class="back" routerLink="/login">กลับหน้าเข้าสู่ระบบ</a>
+      <app-button class="wide" type="outline" label="กลับหน้าเข้าสู่ระบบ" (click)="toLogin()" />
     }
 
     @if (step() === 2) {
@@ -30,18 +51,15 @@
       <p class="lead">หากอีเมลนี้มีบัญชีที่สามารถตั้งรหัสผ่านใหม่ได้ ระบบได้ส่งรหัส OTP 6 หลักไปยัง <b>{{ maskedEmail }}</b></p>
       <app-otp-field label="รหัส OTP" [value]="otp" [state]="error() ? 'error' : 'default'" [helper]="error()" (valueChange)="otp = $event; error.set('')" />
       <p class="timer" [class.timer--end]="otpLeft() === 0">รหัสหมดอายุภายใน {{ clockLabel(otpLeft()) }}</p>
-      <app-button class="wide" [label]="busy() ? 'กำลังตรวจสอบ' : 'ยืนยันรหัส OTP'" [state]="busy() || otp.length !== 6 ? 'disabled' : 'default'" (click)="verifyOtp()" />
       <button type="button" class="text" [disabled]="otpLeft() > 0 || busy()" (click)="sendOtp()">ขอรหัส OTP ใหม่</button>
-      <button type="button" class="text" (click)="back()">กลับไปกรอกอีเมล</button>
+      <app-button class="wide" label="ยืนยันรหัส OTP" [loading]="verifying()" [state]="!verifying() && (busy() || otp.length !== 6) ? 'disabled' : 'default'" (click)="verifyOtp()" />
+      <app-button class="wide" type="outline" label="กลับไปกรอกอีเมล" (click)="back()" />
     }
 
     @if (step() === 3) {
       <h1>กำหนดรหัสผ่านใหม่</h1>
-      @if (accounts[0]) {
-        <p class="account">บัญชี {{ accounts[0].masked }} · {{ accounts[0].label }}</p>
-      }
-      <app-input-field class="block" label="รหัสผ่านใหม่" placeholder="ระบุรหัสผ่านใหม่" inputType="password" [reveal]="true" [required]="true" [editable]="true" [value]="password" (valueChange)="password = $event" />
-      <app-input-field class="block" label="ยืนยันรหัสผ่านใหม่" placeholder="ยืนยันรหัสผ่านใหม่" inputType="password" [reveal]="true" [required]="true" [editable]="true" [state]="confirm && !passwordsMatch ? 'error' : 'default'" [helper]="confirm && !passwordsMatch ? 'รหัสผ่านไม่ตรงกัน' : ''" [value]="confirm" (valueChange)="confirm = $event" />
+      <app-input-field class="block" label="รหัสผ่านใหม่" placeholder="ระบุรหัสผ่านใหม่" inputType="password" [reveal]="true" [required]="true" [editable]="true" [state]="passwordFieldState" [helper]="passwordFieldHelper" [value]="password" (valueChange)="password = $event" />
+      <app-input-field class="block" label="ยืนยันรหัสผ่านใหม่" placeholder="ยืนยันรหัสผ่านใหม่" inputType="password" [reveal]="true" [required]="true" [editable]="true" [state]="confirmFieldState" [helper]="confirmFieldHelper" [value]="confirm" (valueChange)="confirm = $event" />
       <div class="pass-check" aria-live="polite">
         <div class="pass-check__head">
           <span class="pass-check__title">ข้อกำหนดในการตั้งรหัสผ่าน</span>
@@ -68,10 +86,12 @@
         </ul>
       </div>
       @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
-      <app-button class="wide" [label]="busy() ? 'กำลังบันทึก' : 'บันทึกรหัสผ่านใหม่'" [state]="canSave ? 'default' : 'disabled'" (click)="save()" />
+      <app-button class="wide" [label]="busy() ? 'กำลังบันทึก' : 'บันทึกรหัสผ่านใหม่'" [state]="busy() ? 'disabled' : 'default'" (click)="save()" />
     }
+    </div>
+    </div>
   </div>
-</app-auth-shell>
+</div>
 
 @if (notice()) {
   <div class="notice">
@@ -87,7 +107,7 @@
         kind="success"
         heading="เปลี่ยนรหัสผ่านสำเร็จ"
         detail="ท่านสามารถเข้าสู่ระบบด้วยรหัสผ่านใหม่ได้ทันที"
-        primaryLabel="ไปยังหน้าเข้าสู่ระบบ"
+        primaryLabel="กลับหน้าเข้าสู่ระบบ"
         (choose)="closeNotice()"
       />
     }

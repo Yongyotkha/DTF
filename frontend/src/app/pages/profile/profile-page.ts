@@ -1,5 +1,6 @@
+import { Location } from '@angular/common';
 import { Component, OnDestroy, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Accounts } from '../../accounts';
 import { DftButton } from '../../button/button';
 import { CountryField, nationalityOptions } from '../../fields/country-field';
@@ -38,7 +39,6 @@ const passwordRuleLabels: Record<(typeof passwordRuleOrder)[number], string> = {
     InputField,
     DftButton,
     DftModal,
-    RouterLink,
     FileField,
     PrefixField,
     AddressSelect,
@@ -56,6 +56,7 @@ export class ProfilePage implements OnDestroy {
   private readonly drafts = inject(ProfileDraftStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly pushDraft = () => this.writeDraft();
 
   protected readonly englishPrefixes = englishPrefixOptions;
@@ -119,9 +120,30 @@ export class ProfilePage implements OnDestroy {
     this.ensureVerified();
   }
 
+  /** ปิดหรือยกเลิกจากหน้าต่างรายละเอียด — กลับหน้าที่เปิดมา ไม่ค้างที่ /profile */
   protected closePreview(): void {
+    const returnTo = this.previewReturnTo();
+    if (returnTo) {
+      this.location.back();
+      return;
+    }
     this.previewOpen = false;
     void this.router.navigate(['/profile'], { queryParams: {}, replaceUrl: true });
+  }
+
+  /** แก้ไขข้อมูล — ปิดหน้าต่างแล้วอยู่หน้าฟอร์มโปรไฟล์ */
+  protected editPreview(): void {
+    this.previewOpen = false;
+    void this.router.navigate(['/profile'], { queryParams: {}, replaceUrl: true });
+  }
+
+  /** หน้าในระบบที่กดเปิดหน้าต่างนี้มา ไม่วนกลับเข้า /profile */
+  private previewReturnTo(): string {
+    const state = history.state as { profileReturnTo?: unknown } | null;
+    const url = state?.profileReturnTo;
+    if (typeof url !== 'string' || !url.startsWith('/')) return '';
+    if (url === '/profile' || url.startsWith('/profile?') || url.startsWith('/profile#')) return '';
+    return url;
   }
 
   ngOnDestroy(): void {

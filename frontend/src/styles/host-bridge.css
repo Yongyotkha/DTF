@@ -8,7 +8,9 @@ app-button.wide {
 }
 
 .profile-preview__foot app-button {
-  min-width: 120px;
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
 }
 
 @media (max-width: 640px) {
@@ -20,6 +22,16 @@ app-button.wide {
 
 app-button.wide .btn {
   width: 100%;
+}
+
+app-button.error-page__back {
+  display: inline-flex;
+  min-width: 160px;
+}
+
+app-button.error-page__back .btn {
+  width: 100%;
+  min-width: 160px;
 }
 
 app-button.icon-before .btn {
@@ -166,6 +178,10 @@ app-top-header.fluid .top-header__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+app-error-500-page app-top-header .top-header__actions {
+  display: none;
 }
 
 /* —— app-side-nav —— */
